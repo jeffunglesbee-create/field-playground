@@ -1,0 +1,36 @@
+probe_at: 2026-11-30T21:55:22.325Z
+endpoint: https://field-relay-nba.jeffunglesbee.workers.dev/context/date/{date}
+method: for every game with both opening_odds and closing_odds, compare
+  captured_at timestamps AND whether the actual odds values differ
+
+
+RESULT
+  total games seen: 721
+  games with both opening_odds AND closing_odds present: 476
+  same-cron duplicates (delta < 300s): 6
+  genuine time-separated pairs (delta >= 300s): 470
+  of those with both present, values actually differ: 323
+
+--- same-cron duplicate examples (up to 5) ---
+  2026-11-20 Columbus Crew @ Inter Miami CF: delta 0s, values identical
+  2026-11-21 GA Southern @ Troy: delta 0s, values identical
+  2026-11-21 Columbus Crew @ Inter Miami CF: delta 0s, values identical
+  2026-11-27 Colorado Avalanche @ Minnesota Wild: delta 0s, values identical
+  2026-11-28 Jax State @ Delaware: delta 0s, values identical
+
+--- genuinely time-separated examples (up to 8) ---
+  2026-11-16 Magic @ Celtics: delta 13.8h, values CHANGED
+  2026-11-16 Bulls @ Cavaliers: delta 13.8h, values CHANGED
+  2026-11-16 Grizzlies @ Wizards: delta 13.8h, values CHANGED
+  2026-11-16 76ers @ Nets: delta 14.3h, values CHANGED
+  2026-11-16 Rockets @ Heat: delta 14.3h, values CHANGED
+  2026-11-16 Trail Blazers @ Timberwolves: delta 14.8h, values CHANGED
+  2026-11-16 Warriors @ Pelicans: delta 14.8h, values CHANGED
+  2026-11-16 Suns @ Nuggets: delta 15.8h, values CHANGED
+
+If sameCronDuplicate is the large majority of bothPresent, chat's
+finding holds at the broader sample too: a naive line-movement
+feature comparing open vs close as-is would report noise as "no
+movement" on most games. The fix (gate on captured_at delta, exclude
+games below the threshold rather than reporting them) should apply
+to whatever real feature reads these fields.
