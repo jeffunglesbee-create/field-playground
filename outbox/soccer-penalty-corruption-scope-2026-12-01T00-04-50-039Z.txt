@@ -1,0 +1,80 @@
+probe_at: 2026-12-01T00:04:50.039Z
+purpose: scope WHICH archived soccer games carry a corrupted drama_arc from the confirmed
+penalty-dropping filter, and act as the standing regression detector once a fix ships.
+window: 30 real days back from 2026-12-01; max 60 soccer games profiled
+
+=== POPULATION ===
+real games in window:            1341
+real soccer games:               144
+  ...carrying an espn_event_id:  91  (only these can be checked)
+  ...WITHOUT one:                53  <- unverifiable by this method, reported not hidden
+
+NOTE: capped at 60 of 91 eligible games (PROBE_MAX_GAMES).
+31 eligible games were NOT checked -- this is a sample, not a census.
+
+=== PER-GAME: real scoring events vs what the relay filter keeps ===
+profiled 60 games successfully, 0 failed to fetch
+real scoring events (scoringPlay === true): 179
+kept by the relay's real filter:            166
+DROPPED:                                    13   (7.3% of real goals)
+
+=== CORRUPTED ROWS (>=1 real goal dropped -> drama_arc wrong from that point on) ===
+These are the rows a reset->refill would need to target. Reviewable list, not an estimate.
+  2026-11-29  Villarreal @ Celta Vigo
+      game_id=La Liga_2026-11-29_e401882795  espn_event_id=401882795  sport=La Liga  drama_peak=62
+      real=3 kept=2 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 3'
+  2026-11-29  RB Leipzig @ Freiburg
+      game_id=Bundesliga_2026-11-29_e401884724  espn_event_id=401884724  sport=Bundesliga  drama_peak=78
+      real=4 kept=2 DROPPED=2 -> Penalty - Scored | Penalty - Scored
+      corruption begins at clock: 43'
+  2026-11-28  New England @ Philadelphia
+      game_id=MLS_2026-11-28_e401933723  espn_event_id=401933723  sport=MLS  drama_peak=70
+      real=1 kept=0 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 86'
+  2026-11-28  Atlético @ Elche
+      game_id=La Liga_2026-11-28_e401882793  espn_event_id=401882793  sport=La Liga  drama_peak=62
+      real=5 kept=4 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 5'
+  2026-11-28  Schalke @ Paderborn
+      game_id=Bundesliga_2026-11-28_e401884719  espn_event_id=401884719  sport=Bundesliga  drama_peak=52
+      real=9 kept=8 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 85'
+  2026-11-27  Gladbach @ Bremen
+      game_id=Bundesliga_2026-11-27_e401884720  espn_event_id=401884720  sport=Bundesliga  drama_peak=63
+      real=6 kept=5 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 27'
+  2026-11-23  LAFC @ St. Louis
+      game_id=MLS_2026-11-23_e401933728  espn_event_id=401933728  sport=MLS  drama_peak=52
+      real=5 kept=4 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 85'
+  2026-11-22  Real Sociedad @ Racing
+      game_id=La Liga_2026-11-22_e401882800  espn_event_id=401882800  sport=La Liga  drama_peak=70
+      real=5 kept=4 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 68'
+  2026-11-22  Atlético @ Getafe
+      game_id=La Liga_2026-11-22_e401882803  espn_event_id=401882803  sport=La Liga  drama_peak=52
+      real=3 kept=2 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 90'+2'
+  2026-11-21  Columbus @ Miami
+      game_id=MLS_2026-11-21_e401933739  espn_event_id=401933739  sport=MLS  drama_peak=52
+      real=3 kept=2 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 9'
+  2026-11-21  RB Leipzig @ Union Berlin
+      game_id=Bundesliga_2026-11-21_e401884732  espn_event_id=401884732  sport=Bundesliga  drama_peak=57
+      real=6 kept=5 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 18'
+  2026-11-19  Cincinnati @ Orlando
+      game_id=MLS_2026-11-19_e401933535  espn_event_id=401933535  sport=MLS  drama_peak=62
+      real=4 kept=3 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 43'
+
+=== SIGNAL CHECK: did this window contain any droppable event type at all? ===
+  "Penalty - Scored" x13
+
+=== VERDICT ===
+BUG STILL LIVE. 12 of 60 profiled soccer games carry a
+corrupted drama_arc. The listed rows are the reset->refill target set.
+Fix is un-applied by design: it lives in field-relay-nba, where a push to
+scripts/** auto-deploys and rewriting history collides with the drama_peak
+immutability guard. Human go/no-go, not this probe's call.
