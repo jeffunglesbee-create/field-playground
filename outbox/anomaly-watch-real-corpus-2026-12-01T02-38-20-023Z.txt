@@ -1,0 +1,64 @@
+probe_at: 2026-12-01T02:38:20.048Z
+purpose: exercise AnomalyWatch's SHIPPED analysis against the real uncensored corpus.
+The dev mock carries 3 distinct drama_peak values; the real corpus carries ~34, so the
+percentile path cannot be validated locally at all.
+window: 30 real days back from 2026-12-01
+
+days fetched OK: 30 / 30;  real games: 1341
+
+=== REAL PER-SPORT BASELINES (shipped buildBaselines) ===
+  sport                  n  distinct  resolution     p10  median   p90  medRange  medTurns
+  cfb                   269         1  tier             0      0     0      null      null
+  nhl                   217         1  tier             0      0     0      null      null
+  nba                   208         1  tier             0      0     0      null      null
+  efl championship       60         1  tier             0      0     0      null      null
+  nfl                    58         1  tier             0      0     0      null      null
+  fa cup                 40         1  tier             0      0     0      null      null
+  efl league two         37         6  tier            52     55    70        25         1
+  efl league one         36         6  tier            52     52    70        33         1
+  uefa europa league     36         7  tier            52     57    70        28         1
+  uefa europa conference league   36         7  tier            52     52    70        26         1
+  uefa champions league   36         6  tier            52     52    63        25         1
+  mls                    33         7  tier            52     55    70        26         1
+  epl                    31         7  tier            52     57    70        25         1
+  la liga                30         6  tier            52     57    70        25         2
+  serie a                30         1  tier             0      0     0      null      null
+  ligue 1                28         6  tier            52     52    63        25         1
+  efl trophy             28         1  tier             0      0     0      null      null
+  bundesliga             27         7  tier            52     55    63        30         1
+  cfl                     3         1  tier             0      0     0      null      null
+  aflw                    1         1  tier             0      0     0      null      null
+  duplicate rows dropped before building: 0
+
+=== EXCLUSION CHECK ===
+  "golf" -> EXCLUDED (drama never computed for this sport)
+  "pga tour" -> EXCLUDED (drama never computed for this sport)
+
+=== FINDING RATES ACROSS THE WHOLE REAL CORPUS ===
+  games judged (status ok): 1240 of 1341
+  games with >=1 finding:   1127  (90.9%)
+    rare-high         0  (0.0% of judged games)   <- never fires on real data
+    rare-low          0  (0.0% of judged games)   <- never fires on real data
+    tier-top        933  (75.2% of judged games)
+    late-surge      125  (10.1% of judged games)
+    fizzle            1  (0.1% of judged games)
+    flat-tension     72  (5.8% of judged games)
+    volatile        123  (9.9% of judged games)
+  status breakdown: unscored=71, ok=1240, no-baseline=4, not-measured=26
+
+=== WHAT THE COMPONENT WOULD SHOW for its default slate (2026-11-30) ===
+  games on slate: 17;  flagged: 0
+
+=== VERDICT ===
+NO SPORT REACHES PERCENTILE RESOLUTION on real data. The percentile path is dead code
+in production and the feature is tier-only -- which the UI should state outright rather
+than implying a precision no sport supports.
+
+CONDITIONS THAT NEVER FIRE on this real corpus: rare-high, rare-low
+A condition that never fires is decoration, not a finding. Either its test is wrong,
+or the corpus genuinely lacks that shape -- distinguish before shipping it as a feature.
+
+=== DEFINITIONAL SELF-CONSISTENCY on real data ===
+
+CONDITIONS FIRING ON >50% OF JUDGED GAMES: tier-top (933)
+An "anomaly" that describes most games is not an anomaly. Worth tightening.
