@@ -1,0 +1,38 @@
+mode: CHECK — re-measure live shape, diff against committed schema
+
+=== context-date-games ===
+  live records: 464  (schema built from 270)
+  new required field(s) in "mls": league  (schema is stale, not wrong)
+  VARIANT GONE: "mlb" existed in the schema and produced no records now
+  VARIANT GONE: "wnba" existed in the schema and produced no records now
+  VARIANT GONE: "pga tour" existed in the schema and produced no records now
+  VARIANT GONE: "efl cup" existed in the schema and produced no records now
+  new required field(s) in "golf": drama_arc, drama_peak, start_time  (schema is stale, not wrong)
+  NEW VARIANT: "nba" (n=65) — unknown to the schema
+  NEW VARIANT: "nhl" (n=74) — unknown to the schema
+  NEW VARIANT: "la liga" (n=15) — unknown to the schema
+  NEW VARIANT: "serie a" (n=16) — unknown to the schema
+  NEW VARIANT: "nfl" (n=28) — unknown to the schema
+  NEW VARIANT: "epl" (n=13) — unknown to the schema
+  NEW VARIANT: "bundesliga" (n=11) — unknown to the schema
+  NEW VARIANT: "ligue 1" (n=12) — unknown to the schema
+  NEW VARIANT: "efl championship" (n=25) — unknown to the schema
+  NEW VARIANT: "efl league one" (n=16) — unknown to the schema
+  NEW VARIANT: "efl league two" (n=14) — unknown to the schema
+  NEW VARIANT: "cfb" (n=69) — unknown to the schema
+  NEW VARIANT: "aflw" (n=1) — unknown to the schema
+  NEW VARIANT: "uefa europa league" (n=18) — unknown to the schema
+  NEW VARIANT: "uefa europa conference league" (n=18) — unknown to the schema
+  NEW VARIANT: "uefa champions league" (n=18) — unknown to the schema
+  NEW VARIANT: "efl trophy" (n=5) — unknown to the schema
+
+=== bsd-incidents ===
+  live records: 121  (schema built from 117)
+  DRIFT "card": required field(s) no longer reliably present: player_id
+  NEW VARIANT: "penalty_missed" (n=2) — unknown to the schema
+  NEW VARIANT: "varDecision" (n=1) — unknown to the schema
+
+=== VERDICT ===
+5 drift(s) detected. A field the code treats as guaranteed has stopped being
+guaranteed, or changed type. This is the failure that costs days: it does not throw,
+it produces wrong values downstream. Fix the consumer or regenerate deliberately.
