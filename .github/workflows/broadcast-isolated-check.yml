@@ -38,5 +38,11 @@ jobs:
           git config user.name "broadcast-isolated-check-bot"
           git config user.email "actions@github.com"
           git add outbox/
-          git diff --cached --quiet || git commit -m "chore: broadcast-isolated-check results [skip ci]"
-          git push
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: broadcast-isolated-check results [skip ci]"
+          for i in 1 2 3 4 5; do
+            if git push; then echo "pushed on attempt $i"; exit 0; fi
+            git pull --rebase --autostash origin main || true
+            sleep $((i * 3))
+          done
+          exit 1
