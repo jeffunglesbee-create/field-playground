@@ -1,0 +1,15 @@
+drift_check_at: 2026-12-02T10:27:57.717Z
+purpose: check the FROZEN, already-shipped estimator weights against real games
+  it has never seen -- not the static validation-lab sample, real drift detection
+
+candidate real Final games, 2026-11-22 to 2026-12-01: 0 (capped at 10)
+
+
+=== SKIPPED ===
+
+real games with joined data: 0 / 0
+total fresh points (never used to fit or validate before): 0
+
+Too few fresh points to say anything meaningful this run -- not enough
+recent completed MLB games resolved. Stopping here rather than reporting a
+drift number from a handful of points.
