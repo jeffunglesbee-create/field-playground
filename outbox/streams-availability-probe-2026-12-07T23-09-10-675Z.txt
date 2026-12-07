@@ -1,0 +1,166 @@
+Extracted from src/components/Arbitrage/index.jsx: PRICES (17 keys), SERVICE_MAP (38 patterns)
+probe_at: 2026-12-07T23:09:10.679Z
+endpoint: https://field-relay-nba.jeffunglesbee.workers.dev/context/date/{date}
+method: for every game, check game.streams; parse with the real SERVICE_MAP/PRICES
+
+
+--- per-date counts ---
+  2026-11-16: 12 games, 10 with streams
+  2026-11-17: 21 games, 18 with streams
+  2026-11-18: 17 games, 16 with streams
+  2026-11-19: 21 games, 20 with streams
+  2026-11-20: 31 games, 16 with streams
+  2026-11-21: 147 games, 104 with streams
+  2026-11-22: 47 games, 39 with streams
+  2026-11-23: 25 games, 22 with streams
+  2026-11-24: 37 games, 15 with streams
+  2026-11-25: 46 games, 31 with streams
+  2026-11-26: 41 games, 40 with streams
+  2026-11-27: 57 games, 46 with streams
+  2026-11-28: 137 games, 99 with streams
+  2026-11-29: 49 games, 40 with streams
+  2026-11-30: 17 games, 16 with streams
+  2026-12-01: 49 games, 16 with streams
+  2026-12-02: 40 games, 24 with streams
+  2026-12-03: 26 games, 17 with streams
+  2026-12-04: 20 games, 17 with streams
+  2026-12-05: 80 games, 51 with streams
+  2026-12-06: 57 games, 47 with streams
+  2026-12-07: 14 games, 13 with streams
+  2026-12-08: 0 games, 0 with streams
+  2026-12-09: 0 games, 0 with streams
+  2026-12-10: 0 games, 0 with streams
+  2026-12-11: 0 games, 0 with streams
+  2026-12-12: 1 games, 0 with streams
+  2026-12-13: 0 games, 0 with streams
+  2026-12-14: 0 games, 0 with streams
+
+RESULT
+  total games seen: 992
+  games with a non-empty streams field: 717
+  distinct raw stream labels seen: 94
+  label mentions matched to a PRICES key: 544
+  label mentions unmatched by SERVICE_MAP: 637
+
+--- most common raw labels (up to 20) ---
+  201x  "ESPN+"
+  99x  "Paramount+"
+  32x  "ESPN Deportes"
+  27x  "Fandango"
+  26x  "Fox"
+  25x  "Apple TV"
+  24x  "Peacock"
+  23x  "ESPN"
+  23x  "Scripps Sports"
+  22x  "Prime Video (Local)"
+  22x  "USA Net"
+  21x  "CBS"
+  17x  "CBSSN"
+  17x  "FS1"
+  16x  "MNMT"
+  16x  "NBC"
+  15x  "MSGSN"
+  15x  "NHL Net"
+  15x  "beIn Sports"
+  14x  "ABC"
+
+--- unmatched labels (SERVICE_MAP has no pattern for these) ---
+  "DAZN CLE"
+  "MNMT"
+  "DAZN (YES)"
+  "KUNP 16"
+  "BlazerVision"
+  "DAZN MIN"
+  "GCSEN"
+  "Pelicans.com"
+  "Suns Live"
+  "Arizona's Family 3TV"
+  "TNT"
+  "truTV"
+  "Utah 16"
+  "Mammoth+"
+  "ClipperVision"
+  "KJZZ-TV"
+  "Jazz+"
+  "Spectrum Sports Net"
+  "Spectrum Sports Net +"
+  "ABTV"
+  "NESN"
+  "Scripps Sports"
+  "MSGSN"
+  "CBJNHL"
+  "MSGB"
+  "NBC Sports Phil"
+  "KTTV"
+  "Blues App"
+  "BN+"
+  "MINNHL"
+  "KSTC"
+  "NBC Sports BA"
+  "ESPN2"
+  "CBSSN"
+  "ESPNU"
+  "DAZN MEM"
+  "DAZN IND"
+  "MyMi"
+  "Bucks App"
+  "KSBI"
+  "Thunder App"
+  "KFAA-TV"
+  "MavsTV"
+  "Altitude Sports"
+  "DAZN SAS"
+  "KTLA"
+  "ABC32"
+  "CARNHL"
+  "CHSN"
+  "KCOP"
+  "Fox 11 Plus"
+  "KTVD-TV (My20)"
+  "KUSA-TV (9NEWS)"
+  "KONG"
+  "ESPN Deportes"
+  "USA Net"
+  "Fandango"
+  "CW"
+  "NHL Net"
+  "MSG2"
+  "DSN"
+  "Universo"
+  "Tele"
+  "SEC Network"
+  "SECN+"
+  "ACC Network"
+  "BTN"
+  "MSG"
+  "The Spot - MTN"
+  "NBC Sports Phil +"
+  "KDFI"
+  "MNMT2"
+  "MW+"
+  "WWHO"
+  "WRAL-TV"
+  "NBA League Pass"
+
+--- example parsed rows (up to 12) ---
+  2026-11-16 Magic @ Celtics: "NBCSN" -> nbcsn($undefined)
+  2026-11-16 Bulls @ Cavaliers: "DAZN CLE" -> DAZN CLE(unmatched)
+  2026-11-16 Grizzlies @ Wizards: "MNMT" -> MNMT(unmatched)
+  2026-11-16 76ers @ Nets: "DAZN (YES)" -> DAZN (YES)(unmatched)
+  2026-11-16 Trail Blazers @ Timberwolves: "KUNP 16, BlazerVision, DAZN MIN" -> KUNP 16(unmatched), BlazerVision(unmatched), DAZN MIN(unmatched)
+  2026-11-16 Warriors @ Pelicans: "GCSEN, Pelicans.com" -> GCSEN(unmatched), Pelicans.com(unmatched)
+  2026-11-16 Suns @ Nuggets: "Suns Live, Arizona's Family 3TV" -> Suns Live(unmatched), Arizona's Family 3TV(unmatched)
+  2026-11-16 Canadiens @ Rangers: "TNT, truTV" -> TNT(unmatched), truTV(unmatched)
+  2026-11-16 Canucks @ Mammoth: "ESPN+, Utah 16, Mammoth+" -> espnplus($11.99), Utah 16(unmatched), Mammoth+(unmatched)
+  2026-11-16 Chargers @ Ravens: "ESPN" -> espn($undefined)
+  2026-11-17 Trail Blazers @ Timberwolves: "BlazerVision, DAZN MIN" -> BlazerVision(unmatched), DAZN MIN(unmatched)
+  2026-11-17 Pistons @ Spurs: "NBC" -> nbc($undefined)
+
+If gamesWithStreams is 0 across this whole -21/+7 window, the
+6-day-back live check was not a fluke -- something changed about
+the streams field itself, worth a follow-up. If it is nonzero,
+TonightsPick's cost badges and Arbitrage's My Services modal
+will actually appear on those real dates, and the unmatched-
+labels list above shows exactly what SERVICE_MAP is currently
+missing against live data, not just the 3 hardcoded examples in
+Arbitrage's own header comment.
