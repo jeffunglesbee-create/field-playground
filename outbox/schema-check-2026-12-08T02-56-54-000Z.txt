@@ -1,0 +1,34 @@
+mode: CHECK — re-measure live shape, diff against committed schema
+
+=== context-date-games ===
+  live records: 352  (schema built from 270)
+  new required field(s) in "mls": league  (schema is stale, not wrong)
+  VARIANT GONE: "mlb" existed in the schema and produced no records now
+  VARIANT GONE: "wnba" existed in the schema and produced no records now
+  VARIANT GONE: "pga tour" existed in the schema and produced no records now
+  VARIANT GONE: "efl cup" existed in the schema and produced no records now
+  new required field(s) in "golf": drama_arc, drama_peak, start_time  (schema is stale, not wrong)
+  NEW VARIANT: "nba" (n=58) — unknown to the schema
+  NEW VARIANT: "nhl" (n=65) — unknown to the schema
+  NEW VARIANT: "la liga" (n=17) — unknown to the schema
+  NEW VARIANT: "serie a" (n=16) — unknown to the schema
+  NEW VARIANT: "fa cup" (n=20) — unknown to the schema
+  NEW VARIANT: "nfl" (n=25) — unknown to the schema
+  NEW VARIANT: "epl" (n=26) — unknown to the schema
+  NEW VARIANT: "bundesliga" (n=12) — unknown to the schema
+  NEW VARIANT: "ligue 1" (n=12) — unknown to the schema
+  NEW VARIANT: "efl championship" (n=13) — unknown to the schema
+  NEW VARIANT: "efl league one" (n=13) — unknown to the schema
+  NEW VARIANT: "efl league two" (n=13) — unknown to the schema
+  NEW VARIANT: "cfb" (n=10) — unknown to the schema
+
+=== bsd-incidents ===
+  live records: 123  (schema built from 117)
+  new required field(s) in "card": reason  (schema is stale, not wrong)
+  NEW VARIANT: "penalty_missed" (n=1) — unknown to the schema
+  NEW VARIANT: "varDecision" (n=3) — unknown to the schema
+
+=== VERDICT ===
+4 drift(s) detected. A field the code treats as guaranteed has stopped being
+guaranteed, or changed type. This is the failure that costs days: it does not throw,
+it produces wrong values downstream. Fix the consumer or regenerate deliberately.
