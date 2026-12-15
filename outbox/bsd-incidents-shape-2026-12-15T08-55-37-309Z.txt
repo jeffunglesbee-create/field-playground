@@ -1,0 +1,86 @@
+probe_at: 2026-12-15T08:55:37.309Z
+purpose: measure the LIVE per-incident field shape of BSD /incidents/, because the
+preferred soccer fix rests on home_score/away_score being present -- and the same
+source doc's ESPN field list was already measured stale in the same session.
+
+=== DISCOVERY: real MLS event IDs ===
+  by-date 2026-12-13 -> event 656671  (returned date: ?)
+  by-date 2026-12-12 -> event 656668  (returned date: ?)
+  by-date 2026-12-06 -> event 656636  (returned date: ?)
+  by-date 2026-12-06 -> event 656635  (returned date: ?)
+  by-date 2026-12-06 -> event 656560  (returned date: ?)
+  by-date 2026-12-06 -> event 656634  (returned date: ?)
+  event IDs to profile: 656671, 656668, 656636, 656635, 656560, 656634, 209914
+
+=== PER-EVENT: real /incidents/ responses ===
+  event 656671: top-level keys [event_id, incidents] -> 17 real incidents
+  event 656668: top-level keys [event_id, incidents] -> 17 real incidents
+  event 656636: top-level keys [event_id, incidents] -> 27 real incidents
+  event 656635: top-level keys [event_id, incidents] -> 21 real incidents
+  event 656560: top-level keys [event_id, incidents] -> 22 real incidents
+  event 656634: top-level keys [event_id, incidents] -> 21 real incidents
+  event 209914: top-level keys [event_id, incidents] -> 0 real incidents
+
+=== REAL FIELD SHAPE across 125 real incidents ===
+  field                 present   non-null        sample values
+  type                    125     125 (100%)   period | card | injuryTime | substitution | goal
+  minute                  125     125 (100%)   90 | 88 | 86 | 85 | 71
+  is_home                 101     101 ( 81%)   false | true
+  added_time              101       9 (  7%)   5 | 1 | 4 | 2 | 7
+  player                   51      51 ( 41%)   C. Durkin | J. Sang-bin | O. Larraz | D. Polvara | B. White
+  player_id                51      51 ( 41%)   9420 | 9425 | 9408 | 6653 | 9118
+  player_in                50      50 ( 40%)   C. T. Sabaly | Y. Diaby | T. Ostrák | D. Downs | J. Sang-bin
+  player_out               50      50 ( 40%)   R. Gauld | B. Quiñonez | D. Edelman | S. Becher | T. Totland
+  player_in_id             50      50 ( 40%)   2790 | 16927 | 9438 | 6867 | 9425
+  player_out_id            50      50 ( 40%)   9122 | 21424 | 9610 | 9444 | 9412
+  away_score               31      31 ( 25%)   0 | 2 | 1
+  home_score               31      31 ( 25%)   2 | 1 | 4 | 3 | 0
+  reason                   30      30 ( 24%)   Violent conduct | Foul | Time wasting | saved | Professional
+  card_type                29      29 ( 23%)   red | yellow | yellowRed
+  sequence                 19      19 ( 15%)   
+  goal_type                19      19 ( 15%)   regular | penalty
+  assist                   13      13 ( 10%)   B. Quiñonez | J. Harrison | R. Gauld | E. Sabbi | L. MacNaug
+  text                     12      12 ( 10%)   FT | HT
+  is_live                  12      12 ( 10%)   false
+  length                   12      12 ( 10%)   6 | 1 | 4 | 7 | 5
+  decision                  2       2 (  2%)   cardUpgrade | penaltyNotAwarded
+  confirmed                 2       2 (  2%)   false
+
+=== DOC-VS-REALITY: the June 26 claimed field list ===
+  claimed AND present: type, minute, is_home, player_in, player_out, player_id, card_type, goal_type, assist, home_score, away_score
+  claimed but ABSENT:  (none)
+  present but UNDOCUMENTED: text, is_live, player, reason, added_time, length, player_in_id, player_out_id, sequence, decision, confirmed
+
+=== INCIDENT TYPES actually seen ===
+  substitution         x50
+  card                 x29
+  goal                 x19
+  period               x12
+  injuryTime           x12
+  varDecision          x2   <- not in the doc's claimed type list
+  penalty_missed       x1   <- not in the doc's claimed type list
+
+=== SCORE FIELDS BY INCIDENT TYPE (the denominator that actually matters) ===
+  type                 n     home_score     away_score
+  substitution         50     0/50  (  0%)     0/50  (  0%)
+  card                 29     0/29  (  0%)     0/29  (  0%)
+  goal                 19    19/19  (100%)    19/19  (100%)
+  period               12    12/12  (100%)    12/12  (100%)
+  injuryTime           12     0/12  (  0%)     0/12  (  0%)
+  varDecision           2     0/2   (  0%)     0/2   (  0%)
+  penalty_missed        1     0/1   (  0%)     0/1   (  0%)
+
+=== VERDICT ===
+  home_score: present, non-null on 31/125 incidents overall (25%)
+  away_score: present, non-null on 31/125 incidents overall (25%)
+  on GOAL incidents specifically: home_score 19/19 (100%), away_score 19/19 (100%)
+
+CONFIRMED. home_score/away_score are present on real goal incidents. The preferred fix
+(source soccer states from BSD incidents) is viable on measured data, not on a doc.
+The running score is given per incident, so no accumulation and no goal-type filter
+is needed -- which is what makes the dropped-goal bug class structurally impossible
+rather than merely fixed.
+
+This probe deliberately stops at measurement. It does not propose an implementation --
+designing against unverified fields is the mistake this repo's probe discipline exists
+to prevent, and it is the mistake that produced the stale doc being checked here.
