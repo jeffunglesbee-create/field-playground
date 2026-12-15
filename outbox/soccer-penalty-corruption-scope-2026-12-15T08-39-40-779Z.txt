@@ -1,0 +1,99 @@
+probe_at: 2026-12-15T08:39:40.779Z
+purpose: scope WHICH archived soccer games carry a corrupted drama_arc from the confirmed
+penalty-dropping filter, and act as the standing regression detector once a fix ships.
+window: 30 real days back from 2026-12-15; max 60 soccer games profiled
+
+=== POPULATION ===
+real games in window:            1281
+real soccer games:               176
+  ...carrying an espn_event_id:  111  (only these can be checked)
+  ...WITHOUT one:                65  <- unverifiable by this method, reported not hidden
+
+NOTE: capped at 60 of 111 eligible games (PROBE_MAX_GAMES).
+51 eligible games were NOT checked -- this is a sample, not a census.
+
+=== PER-GAME: real scoring events vs what the relay filter keeps ===
+profiled 55 games successfully, 5 failed to fetch
+real scoring events (scoringPlay === true): 197
+kept by the relay's real filter:            178
+DROPPED:                                    19   (9.6% of real goals)
+
+=== CORRUPTED ROWS (>=1 real goal dropped -> drama_arc wrong from that point on) ===
+These are the rows a reset->refill would need to target. Reviewable list, not an estimate.
+  2026-12-13  Getafe @ Real Sociedad
+      game_id=La Liga_2026-12-13_e401882768  espn_event_id=401882768  sport=La Liga  drama_peak=52
+      real=2 kept=1 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 63'
+  2026-12-13  Osasuna @ Real Madrid
+      game_id=La Liga_2026-12-13_e401882769  espn_event_id=401882769  sport=La Liga  drama_peak=52
+      real=5 kept=4 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 23'
+  2026-12-13  Bayern @ Hoffenheim
+      game_id=Bundesliga_2026-12-13_e401884707  espn_event_id=401884707  sport=Bundesliga  drama_peak=52
+      real=4 kept=3 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 19'
+  2026-12-12  Alavés @ Levante
+      game_id=La Liga_2026-12-12_e401882771  espn_event_id=401882771  sport=La Liga  drama_peak=78
+      real=6 kept=4 DROPPED=2 -> Penalty - Scored | Penalty - Scored
+      corruption begins at clock: 64'
+  2026-12-12  Barcelona @ Málaga
+      game_id=La Liga_2026-12-12_e401882770  espn_event_id=401882770  sport=La Liga  drama_peak=52
+      real=6 kept=5 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 45'+4'
+  2026-12-12  RB Leipzig @ Cologne
+      game_id=Bundesliga_2026-12-12_e401884703  espn_event_id=401884703  sport=Bundesliga  drama_peak=52
+      real=5 kept=4 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 36'
+  2026-12-06  Elche @ Osasuna
+      game_id=La Liga_2026-12-06_e401882781  espn_event_id=401882781  sport=La Liga  drama_peak=52
+      real=2 kept=1 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 50'
+  2026-12-06  Valencia @ Getafe
+      game_id=La Liga_2026-12-06_e401882782  espn_event_id=401882782  sport=La Liga  drama_peak=52
+      real=3 kept=2 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 65'
+  2026-12-06  Betis @ Atlético
+      game_id=La Liga_2026-12-06_e401882784  espn_event_id=401882784  sport=La Liga  drama_peak=62
+      real=11 kept=10 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 81'
+  2026-12-05  Columbus @ New England
+      game_id=MLS_2026-12-05_e401937601  espn_event_id=401937601  sport=MLS  drama_peak=52
+      real=3 kept=1 DROPPED=2 -> Penalty - Scored | Penalty - Scored
+      corruption begins at clock: 40'
+  2026-12-05  Hamburg @ Union Berlin
+      game_id=Bundesliga_2026-12-05_e401884712  espn_event_id=401884712  sport=Bundesliga  drama_peak=78
+      real=3 kept=2 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 17'
+  2026-12-05  Gladbach @ Leverkusen
+      game_id=Bundesliga_2026-12-05_e401884716  espn_event_id=401884716  sport=Bundesliga  drama_peak=62
+      real=4 kept=2 DROPPED=2 -> Penalty - Scored | Penalty - Scored
+      corruption begins at clock: 80'
+  2026-12-04  Espanyol @ Alavés
+      game_id=La Liga_2026-12-04_e401882786  espn_event_id=401882786  sport=La Liga  drama_peak=52
+      real=4 kept=2 DROPPED=2 -> Penalty - Scored | Penalty - Scored
+      corruption begins at clock: 11'
+  2026-12-02  Atlético @ Barcelona
+      game_id=La Liga_2026-12-02_e401882700  espn_event_id=401882700  sport=La Liga  drama_peak=62
+      real=3 kept=2 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 27'
+  2026-11-29  Villarreal @ Celta Vigo
+      game_id=La Liga_2026-11-29_e401882795  espn_event_id=401882795  sport=La Liga  drama_peak=62
+      real=3 kept=2 DROPPED=1 -> Penalty - Scored
+      corruption begins at clock: 3'
+
+=== SIGNAL CHECK: did this window contain any droppable event type at all? ===
+  "Penalty - Scored" x19
+
+=== FETCH FAILURES (reported, not silently dropped) ===
+  2026-12-02 event 401933720: HTTP 404
+  2026-12-02 event 401933718: HTTP 404
+  2026-12-02 event 401933716: HTTP 404
+  2026-12-02 event 401933736: HTTP 404
+  2026-12-02 event 401933717: HTTP 404
+
+=== VERDICT ===
+BUG STILL LIVE. 15 of 55 profiled soccer games carry a
+corrupted drama_arc. The listed rows are the reset->refill target set.
+Fix is un-applied by design: it lives in field-relay-nba, where a push to
+scripts/** auto-deploys and rewriting history collides with the drama_peak
+immutability guard. Human go/no-go, not this probe's call.
