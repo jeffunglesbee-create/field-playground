@@ -1,0 +1,161 @@
+Extracted from src/components/Arbitrage/index.jsx: PRICES (17 keys), SERVICE_MAP (38 patterns)
+probe_at: 2026-12-15T06:54:53.992Z
+endpoint: https://field-relay-nba.jeffunglesbee.workers.dev/context/date/{date}
+method: for every game, check game.streams; parse with the real SERVICE_MAP/PRICES
+
+
+--- per-date counts ---
+  2026-11-24: 37 games, 15 with streams
+  2026-11-25: 46 games, 31 with streams
+  2026-11-26: 41 games, 40 with streams
+  2026-11-27: 57 games, 46 with streams
+  2026-11-28: 137 games, 99 with streams
+  2026-11-29: 49 games, 40 with streams
+  2026-11-30: 17 games, 16 with streams
+  2026-12-01: 49 games, 16 with streams
+  2026-12-02: 40 games, 24 with streams
+  2026-12-03: 26 games, 17 with streams
+  2026-12-04: 20 games, 17 with streams
+  2026-12-05: 80 games, 51 with streams
+  2026-12-06: 57 games, 47 with streams
+  2026-12-07: 14 games, 13 with streams
+  2026-12-08: 39 games, 24 with streams
+  2026-12-09: 18 games, 14 with streams
+  2026-12-10: 63 games, 57 with streams
+  2026-12-11: 12 games, 10 with streams
+  2026-12-12: 86 games, 45 with streams
+  2026-12-13: 49 games, 41 with streams
+  2026-12-14: 23 games, 18 with streams
+  2026-12-15: 0 games, 0 with streams
+  2026-12-16: 0 games, 0 with streams
+  2026-12-17: 0 games, 0 with streams
+  2026-12-18: 1 games, 0 with streams
+  2026-12-19: 1 games, 0 with streams
+  2026-12-20: 0 games, 0 with streams
+  2026-12-21: 0 games, 0 with streams
+  2026-12-22: 0 games, 0 with streams
+
+RESULT
+  total games seen: 962
+  games with a non-empty streams field: 681
+  distinct raw stream labels seen: 89
+  label mentions matched to a PRICES key: 555
+  label mentions unmatched by SERVICE_MAP: 554
+
+--- most common raw labels (up to 20) ---
+  184x  "ESPN+"
+  165x  "Paramount+"
+  32x  "ESPN Deportes"
+  27x  "Scripps Sports"
+  26x  "Fandango"
+  23x  "Prime Video (Local)"
+  23x  "Fox"
+  23x  "Peacock"
+  22x  "CBS"
+  19x  "USA Net"
+  18x  "Apple TV"
+  16x  "ESPN"
+  15x  "NHL Net"
+  15x  "beIn Sports"
+  14x  "MNMT"
+  14x  "CBSSN"
+  13x  "NBC"
+  13x  "MSGSN"
+  12x  "Prime Video"
+  12x  "ABC"
+
+--- unmatched labels (SERVICE_MAP has no pattern for these) ---
+  "KFAA-TV"
+  "MavsTV"
+  "TNT"
+  "ESPN2"
+  "DAZN CLE"
+  "ClipperVision"
+  "DAZN (YES)"
+  "MyMi"
+  "Bucks App"
+  "Suns Live"
+  "Arizona's Family 3TV"
+  "KUNP 16"
+  "BlazerVision"
+  "NESN"
+  "MSG2"
+  "MSGB"
+  "truTV"
+  "Scripps Sports"
+  "MSGSN"
+  "Blues App"
+  "BN+"
+  "NBC Sports Phil +"
+  "MNMT"
+  "CBJNHL"
+  "DSN"
+  "KDFI"
+  "Utah 16"
+  "Mammoth+"
+  "MINNHL"
+  "Altitude Sports"
+  "KTVD-TV (My20)"
+  "CHSN"
+  "KONG"
+  "NBC Sports BA"
+  "KCOP"
+  "Fox 11 Plus"
+  "DAZN MIN"
+  "DAZN MEM"
+  "KJZZ-TV"
+  "Jazz+"
+  "GCSEN"
+  "Pelicans.com"
+  "NHL Net"
+  "The Spot - MTN"
+  "NBC Sports Phil"
+  "ABTV"
+  "USA Net"
+  "Universo"
+  "ESPN Deportes"
+  "Fandango"
+  "CBSSN"
+  "ESPNU"
+  "CW"
+  "MNMT2"
+  "DAZN IND"
+  "Thunder App"
+  "MSG"
+  "CARNHL"
+  "Tele"
+  "ACC Network"
+  "BTN"
+  "SEC Network"
+  "MW+"
+  "Spectrum Sports Net"
+  "Spectrum Sports Net +"
+  "DAZN SAS"
+  "KSBI"
+  "WWHO"
+  "WRAL-TV"
+  "NBA League Pass"
+  "Altitude 2 Sports"
+
+--- example parsed rows (up to 12) ---
+  2026-11-24 Celtics @ Wizards: "NBC" -> nbc($undefined)
+  2026-11-24 Mavericks @ Nuggets: "NBC, KFAA-TV, MavsTV" -> nbc($undefined), KFAA-TV(unmatched), MavsTV(unmatched)
+  2026-11-24 Golden Knights @ Oilers: "TNT" -> TNT(unmatched)
+  2026-11-24 Houston @ San Jose: "FS1, Apple TV" -> fs1($undefined), apple($9.99)
+  2026-11-24 LASK Linz @ Bodo/Glimt: "Paramount+" -> paramount($7.99)
+  2026-11-24 Aston Villa @ Galatasaray: "Paramount+" -> paramount($7.99)
+  2026-11-24 Dortmund @ Arsenal: "Paramount+" -> paramount($7.99)
+  2026-11-24 AEK Athens @ Como: "Paramount+" -> paramount($7.99)
+  2026-11-24 FC Porto @ Feyenoord: "Paramount+" -> paramount($7.99)
+  2026-11-24 Napoli @ Man City: "Paramount+" -> paramount($7.99)
+  2026-11-24 Lens @ RB Leipzig: "Paramount+" -> paramount($7.99)
+  2026-11-24 PSV @ Real Madrid: "Paramount+" -> paramount($7.99)
+
+If gamesWithStreams is 0 across this whole -21/+7 window, the
+6-day-back live check was not a fluke -- something changed about
+the streams field itself, worth a follow-up. If it is nonzero,
+TonightsPick's cost badges and Arbitrage's My Services modal
+will actually appear on those real dates, and the unmatched-
+labels list above shows exactly what SERVICE_MAP is currently
+missing against live data, not just the 3 hardcoded examples in
+Arbitrage's own header comment.
