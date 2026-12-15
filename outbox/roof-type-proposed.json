@@ -128,11 +128,11 @@
   {
     "name": "Guaranteed Rate Field",
     "currentRoofType": "open",
-    "wikipediaRoofType": "open",
-    "leadSentence": "Rate Field is a baseball stadium on the South Side of Chicago, Illinois.",
-    "agree": true,
+    "wikipediaRoofType": null,
+    "leadSentence": null,
+    "agree": null,
     "knownUnfixable": false,
-    "note": null
+    "note": "no Wikipedia data resolved (no title variant resolved)"
   },
   {
     "name": "Rate Field",
@@ -218,6 +218,15 @@
   {
     "name": "American Family Field",
     "currentRoofType": "retractable",
+    "wikipediaRoofType": "retractable",
+    "leadSentence": "American Family Field is a retractable roof stadium in Milwaukee, Wisconsin.",
+    "agree": true,
+    "knownUnfixable": false,
+    "note": null
+  },
+  {
+    "name": "Minute Maid Park",
+    "currentRoofType": "retractable",
     "wikipediaRoofType": null,
     "leadSentence": null,
     "agree": null,
@@ -225,22 +234,13 @@
     "note": "no Wikipedia data resolved (no title variant resolved)"
   },
   {
-    "name": "Minute Maid Park",
-    "currentRoofType": "retractable",
-    "wikipediaRoofType": "retractable",
-    "leadSentence": "Daikin Park is a retractable roof stadium in Houston, Texas, United States.",
-    "agree": true,
-    "knownUnfixable": false,
-    "note": null
-  },
-  {
     "name": "Daikin Park",
     "currentRoofType": "retractable",
-    "wikipediaRoofType": "retractable",
-    "leadSentence": "Daikin Park is a retractable roof stadium in Houston, Texas, United States.",
-    "agree": true,
+    "wikipediaRoofType": null,
+    "leadSentence": null,
+    "agree": null,
     "knownUnfixable": false,
-    "note": null
+    "note": "no Wikipedia data resolved (no title variant resolved)"
   },
   {
     "name": "T-Mobile Park",
@@ -335,11 +335,11 @@
   {
     "name": "Chase Stadium",
     "currentRoofType": "open",
-    "wikipediaRoofType": null,
-    "leadSentence": null,
-    "agree": null,
+    "wikipediaRoofType": "open",
+    "leadSentence": "Inter Miami CF Stadium is a soccer-specific stadium in Fort Lauderdale, Florida, United States.",
+    "agree": true,
     "knownUnfixable": false,
-    "note": "no Wikipedia data resolved (no title variant resolved)"
+    "note": null
   },
   {
     "name": "Subaru Park",
@@ -353,11 +353,11 @@
   {
     "name": "Bank of America Stadium",
     "currentRoofType": "open",
-    "wikipediaRoofType": "open",
-    "leadSentence": "Bank of America Stadium is a multi-purpose stadium located in the Uptown section of Charlotte, North Carolina, United States.",
-    "agree": true,
+    "wikipediaRoofType": null,
+    "leadSentence": null,
+    "agree": null,
     "knownUnfixable": false,
-    "note": null
+    "note": "no Wikipedia data resolved (no title variant resolved)"
   },
   {
     "name": "Audi Field",
@@ -372,7 +372,7 @@
     "name": "Lower.com Field",
     "currentRoofType": "open",
     "wikipediaRoofType": "open",
-    "leadSentence": "ScottsMiracle-Gro Field is a soccer-specific stadium in Columbus, Ohio, United States, that serves primarily as the home stadium of the Columbus Crew of Major League Soccer and an expansion team of the National Women's Soccer League.",
+    "leadSentence": "ScottsMiracle-Gro Field is a soccer-specific stadium in Columbus, Ohio, United States, that serves primarily as the home stadium of the Columbus Crew of Major League Soccer and the future Columbus Flight of the National Women's Soccer League.",
     "agree": true,
     "knownUnfixable": false,
     "note": null
@@ -452,11 +452,11 @@
   {
     "name": "Providence Park",
     "currentRoofType": "open",
-    "wikipediaRoofType": null,
-    "leadSentence": null,
-    "agree": null,
+    "wikipediaRoofType": "open",
+    "leadSentence": "Providence Park is an outdoor soccer venue located in the Goose Hollow neighborhood of Portland, Oregon, United States.",
+    "agree": true,
     "knownUnfixable": false,
-    "note": "no Wikipedia data resolved (no title variant resolved)"
+    "note": null
   },
   {
     "name": "PayPal Park",
@@ -533,20 +533,20 @@
   {
     "name": "Craven Cottage",
     "currentRoofType": "open",
-    "wikipediaRoofType": "open",
-    "leadSentence": "Craven Cottage is a football stadium in Fulham, West London, England, which has been the home of Fulham F.C. since 1896.",
-    "agree": true,
+    "wikipediaRoofType": null,
+    "leadSentence": null,
+    "agree": null,
     "knownUnfixable": false,
-    "note": null
+    "note": "no Wikipedia data resolved (no title variant resolved)"
   },
   {
     "name": "Amex Stadium",
     "currentRoofType": "open",
-    "wikipediaRoofType": "open",
-    "leadSentence": "Falmer Stadium, currently known as the American Express Stadium for sponsorship reasons and more commonly referred to as the Amex, is a football stadium in Brighton and Hove, East Sussex, England.",
-    "agree": true,
+    "wikipediaRoofType": null,
+    "leadSentence": null,
+    "agree": null,
     "knownUnfixable": false,
-    "note": null
+    "note": "no Wikipedia data resolved (no title variant resolved)"
   },
   {
     "name": "Stadium of Light",
@@ -569,20 +569,20 @@
   {
     "name": "Turf Moor",
     "currentRoofType": "open",
-    "wikipediaRoofType": null,
-    "leadSentence": null,
-    "agree": null,
+    "wikipediaRoofType": "open",
+    "leadSentence": "Turf Moor is an association football stadium in Burnley, Lancashire, England, which has been the home of Burnley F.C. since 1883.",
+    "agree": true,
     "knownUnfixable": false,
-    "note": "no Wikipedia data resolved (no title variant resolved)"
+    "note": null
   },
   {
     "name": "Selhurst Park",
     "currentRoofType": "open",
-    "wikipediaRoofType": null,
-    "leadSentence": null,
-    "agree": null,
+    "wikipediaRoofType": "open",
+    "leadSentence": "Selhurst Park is a football stadium in Selhurst, in the London Borough of Croydon, England.",
+    "agree": true,
     "knownUnfixable": false,
-    "note": "no Wikipedia data resolved (no title variant resolved)"
+    "note": null
   },
   {
     "name": "City Ground",
@@ -632,20 +632,20 @@
   {
     "name": "Allianz Arena",
     "currentRoofType": "open",
-    "wikipediaRoofType": "open",
-    "leadSentence": "Allianz Arena is a football stadium in Munich, Germany, with a 70,000 seating capacity for international matches and 75,000 for domestic matches.",
-    "agree": true,
+    "wikipediaRoofType": null,
+    "leadSentence": null,
+    "agree": null,
     "knownUnfixable": false,
-    "note": null
+    "note": "no Wikipedia data resolved (no title variant resolved)"
   },
   {
     "name": "Europa-Park Stadion",
     "currentRoofType": "open",
-    "wikipediaRoofType": "open",
-    "leadSentence": "Europa-Park Stadion, also known as the Mooswald-Stadion, is a stadium in Freiburg im Breisgau, Germany, that serves mainly as the home of football club SC Freiburg, replacing the Dreisamstadion in this role.",
-    "agree": true,
+    "wikipediaRoofType": null,
+    "leadSentence": null,
+    "agree": null,
     "knownUnfixable": false,
-    "note": null
+    "note": "no Wikipedia data resolved (no title variant resolved)"
   },
   {
     "name": "Stade de la Meinau",
@@ -677,11 +677,11 @@
   {
     "name": "TIO Stadium",
     "currentRoofType": "open",
-    "wikipediaRoofType": null,
-    "leadSentence": null,
-    "agree": null,
+    "wikipediaRoofType": "open",
+    "leadSentence": "Marrara Stadium is a multi-purpose stadium in the Darwin suburb of Marrara.",
+    "agree": true,
     "knownUnfixable": false,
-    "note": "no Wikipedia data resolved (no title variant resolved)"
+    "note": null
   },
   {
     "name": "People First Stadium",
@@ -740,11 +740,11 @@
   {
     "name": "Aronimink Golf Club",
     "currentRoofType": "open",
-    "wikipediaRoofType": "open",
-    "leadSentence": "Aronimink Golf Club is a private country club in the eastern United States, located in Newtown Square, Pennsylvania, a suburb west of Philadelphia.",
-    "agree": true,
+    "wikipediaRoofType": null,
+    "leadSentence": null,
+    "agree": null,
     "knownUnfixable": false,
-    "note": null
+    "note": "no Wikipedia data resolved (no title variant resolved)"
   },
   {
     "name": "Augusta National Golf Club",
@@ -776,11 +776,11 @@
   {
     "name": "TPC Sawgrass",
     "currentRoofType": "open",
-    "wikipediaRoofType": null,
-    "leadSentence": null,
-    "agree": null,
+    "wikipediaRoofType": "open",
+    "leadSentence": "The Tournament Players Club at Sawgrass is a golf course in the southeastern United States, located in Ponte Vedra Beach, Florida, southeast of Jacksonville.",
+    "agree": true,
     "knownUnfixable": false,
-    "note": "no Wikipedia data resolved (no title variant resolved)"
+    "note": null
   },
   {
     "name": "Riviera Country Club",
@@ -870,15 +870,15 @@
     "leadSentence": null,
     "agree": null,
     "knownUnfixable": false,
-    "note": "no Wikipedia data resolved (no title variant resolved)"
+    "note": "no Wikipedia data resolved (disambiguation)"
   },
   {
     "name": "TPC Twin Cities",
     "currentRoofType": "open",
-    "wikipediaRoofType": null,
-    "leadSentence": null,
-    "agree": null,
+    "wikipediaRoofType": "open",
+    "leadSentence": "TPC Twin Cities is a private golf club in the north central United States, located within the subdivision of Deacon’s Walk in Blaine, Minnesota, a suburb north of Minneapolis.",
+    "agree": true,
     "knownUnfixable": false,
-    "note": "no Wikipedia data resolved (no title variant resolved)"
+    "note": null
   }
 ]
