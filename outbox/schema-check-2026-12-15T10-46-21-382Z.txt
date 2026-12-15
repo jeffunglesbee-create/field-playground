@@ -1,0 +1,39 @@
+mode: CHECK — re-measure live shape, diff against committed schema
+
+=== context-date-games ===
+  live records: 381  (schema built from 270)
+  new required field(s) in "mls": away_score, bsd_event_id, finalized_at, home_score, league  (schema is stale, not wrong)
+  VARIANT GONE: "mlb" existed in the schema and produced no records now
+  VARIANT GONE: "wnba" existed in the schema and produced no records now
+  VARIANT GONE: "pga tour" existed in the schema and produced no records now
+  DRIFT "efl cup": required field(s) no longer reliably present: away_score, drama_arc, drama_peak, finalized_at, home_score
+  new required field(s) in "efl cup": away_team_id, bsd_event_id, home_team_id, phase, streams  (schema is stale, not wrong)
+  new required field(s) in "golf": drama_arc, drama_peak, start_time  (schema is stale, not wrong)
+  NEW VARIANT: "nba" (n=57) — unknown to the schema
+  NEW VARIANT: "nhl" (n=78) — unknown to the schema
+  NEW VARIANT: "efl league one" (n=15) — unknown to the schema
+  NEW VARIANT: "efl league two" (n=13) — unknown to the schema
+  NEW VARIANT: "cfb" (n=4) — unknown to the schema
+  NEW VARIANT: "nfl" (n=28) — unknown to the schema
+  NEW VARIANT: "epl" (n=13) — unknown to the schema
+  NEW VARIANT: "la liga" (n=16) — unknown to the schema
+  NEW VARIANT: "serie a" (n=16) — unknown to the schema
+  NEW VARIANT: "bundesliga" (n=11) — unknown to the schema
+  NEW VARIANT: "ligue 1" (n=12) — unknown to the schema
+  NEW VARIANT: "efl championship" (n=25) — unknown to the schema
+  NEW VARIANT: "uefa europa league" (n=18) — unknown to the schema
+  NEW VARIANT: "uefa europa conference league" (n=18) — unknown to the schema
+  NEW VARIANT: "efl trophy" (n=11) — unknown to the schema
+  NEW VARIANT: "uefa champions league" (n=18) — unknown to the schema
+  NEW VARIANT: "fa cup" (n=5) — unknown to the schema
+
+=== bsd-incidents ===
+  live records: 125  (schema built from 117)
+  new required field(s) in "card": reason  (schema is stale, not wrong)
+  NEW VARIANT: "penalty_missed" (n=1) — unknown to the schema
+  NEW VARIANT: "varDecision" (n=2) — unknown to the schema
+
+=== VERDICT ===
+4 drift(s) detected. A field the code treats as guaranteed has stopped being
+guaranteed, or changed type. This is the failure that costs days: it does not throw,
+it produces wrong values downstream. Fix the consumer or regenerate deliberately.
