@@ -1,4 +1,4 @@
-probe_at: 2026-12-07T23:26:26Z
+probe_at: 2026-12-15T07:09:59Z
 
 Verifies two changes to src/data/weather.js's VENUE_COORDS, both run
 from a GitHub Actions runner because this sandbox's egress allowlist
@@ -14,26 +14,6 @@ Coordinates below are read directly out of src/data/weather.js's
 VENUE_COORDS at run time (not a hand-copied fixture) so this probe
 can't silently drift from the table it's meant to verify.
 
-Globe Life Field [retractable]: http=200 temp_f=52.0
-loanDepot park [retractable]: http=200 temp_f=76.5
-Rogers Centre [retractable]: http=200 temp_f=35.9
-Daikin Park [retractable]: http=200 temp_f=53.1
-Tropicana Field [dome]: http=200 temp_f=74.4
-PNC Park [open]: http=200 temp_f=36.3
-Citi Field [open]: http=200 temp_f=45.0
-Sutter Health Park [open]: http=200 temp_f=56.4
-Comerica Park [open]: http=200 temp_f=34.7
-Nationals Park [open]: http=200 temp_f=47.3
-Great American Ball Park [open]: http=200 temp_f=37.6
-Rate Field [open]: http=200 temp_f=34.1
-Busch Stadium [open]: http=200 temp_f=41.3
-Angel Stadium [open]: http=200 temp_f=69.3
-Oracle Park [open]: http=200 temp_f=57.4
-TPC Twin Cities [open]: http=200 temp_f=34.1
-
-=== VERDICT ===
-All 16 venues resolved: http=200 and a real
-temperature, roofType included, sourced straight from
-src/data/weather.js. Confirms the retractable/dome-roof reversal
-works: every site has real, fetchable weather regardless of roof
-status, including Tropicana Field, the one true fixed dome.
+Globe Life Field [retractable]: http=200 temp_f=39.0
+loanDepot park [retractable]: http=200 temp_f=76.4
+Rogers Centre [retractable]: http=200 temp_f=37.5
