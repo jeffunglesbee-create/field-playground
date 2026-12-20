@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NFL Drive Chart 3D — all 22 players (2022 week 2)</title>
+<meta name="claude:search" content="Interactive 3D football drive charts. Pick a 2022 week 2 NFL game, see every drive as a lane on a three.js field, open a drive and step through its plays with all 22 players placed from real tracking data at the snap and at the pass release. Dark panels, a mid-poly stadium, camera presets, player cards, and down, distance, formation and coverage context. Also called an all-22 coaches film viewer or play-by-play field visualiser.">
+<style>
+:root {
+  --bg: #0e1116; --panel: #151a21; --panel2: #1b222b; --line: #262e39;
+  --text: #e8ecf1; --dim: #97a2b0; --faint: #66717f; --accent: #5aa9ff;
+  --off: #ffb347; --def: #7fb7ff; --good: #54c7a2; --bad: #ef5b5b;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+#app { position: fixed; inset: 0; }
+#gl { position: absolute; left: 312px; right: 352px; top: 46px; bottom: 0; width: calc(100% - 664px); height: calc(100% - 46px); display: block; outline: none; }
+#labels { position: absolute; left: 312px; right: 352px; top: 46px; bottom: 0; pointer-events: none; overflow: hidden; }
+.lbl { position: absolute; transform: translate(-50%, -100%); font: 700 11px var(--mono); color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: nowrap; padding: 0 2px; }
+.lbl { letter-spacing: .01em; } .lbl.off { color: #ffd9a0; } .lbl.def { color: #cfe4ff; } .lbl.sel { color: #fff; font-size: 12px; }
+.lbl.lane { transform: translate(0, -50%); font-weight: 600; color: #fff; }
+.num { font-variant-numeric: tabular-nums; }
+
+#top { position: absolute; left: 0; right: 0; top: 0; height: 46px; display: flex; align-items: center; gap: 14px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--line); z-index: 5; }
+#top .brand { font-weight: 700; letter-spacing: .01em; }
+#top .brand span { color: var(--dim); font-weight: 500; }
+select, button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+select:focus-visible, button:focus-visible, .chip:focus-visible, .drv:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button:hover, select:hover { border-color: #3a4656; }
+button.on { background: #22446b; border-color: var(--accent); }
+button:disabled { opacity: .4; cursor: default; }
+.seg { display: inline-flex; } .seg button { border-radius: 0; margin-left: -1px; } .seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .seg button:last-child { border-radius: 0 6px 6px 0; }
+#scoreline { margin-left: auto; display: flex; gap: 16px; align-items: baseline; color: var(--dim); }
+#scoreline b { color: var(--text); font-size: 15px; }
+
+aside { position: absolute; top: 46px; bottom: 0; background: var(--panel); z-index: 4; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2c3642 transparent; }
+#left { left: 0; width: 312px; border-right: 1px solid var(--line); }
+#right { right: 0; width: 352px; border-left: 1px solid var(--line); }
+aside h3 { margin: 0; padding: 12px 14px 6px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.drv { display: block; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; padding: 8px 14px 9px; }
+.drv:hover { background: var(--panel2); } .drv.sel { background: #1e2f45; }
+.drv .r1 { display: flex; gap: 8px; align-items: baseline; }
+.drv .r1 .n { color: var(--faint); width: 22px; } .drv .r1 .t { font-weight: 700; } .drv .r1 .res { margin-left: auto; font-weight: 600; }
+.drv .r2 { color: var(--dim); font-size: 12px; margin-top: 1px; display: flex; gap: 10px; }
+.mini { position: relative; height: 8px; margin-top: 6px; background: #10151b; border-radius: 2px; }
+.mini i { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
+.mini u { position: absolute; top: -2px; bottom: -2px; width: 1px; background: #38424f; text-decoration: none; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: baseline; }
+
+#right section { padding: 4px 14px 12px; border-bottom: 1px solid var(--line); }
+#desc { font-size: 13px; line-height: 1.45; margin: 6px 0 2px; }
+.kv { display: grid; grid-template-columns: 112px 1fr; gap: 3px 10px; margin: 6px 0 0; }
+.kv dt { color: var(--faint); } .kv dd { margin: 0; }
+.bar { height: 6px; background: #10151b; border-radius: 2px; position: relative; margin-top: 4px; }
+.bar i { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
+.pl { display: grid; grid-template-columns: 30px 1fr 34px; gap: 6px; padding: 3px 14px; align-items: baseline; cursor: pointer; border: 0; background: none; width: 100%; text-align: left; border-radius: 0; }
+.pl:hover, .pl.hov { background: var(--panel2); } .pl.sel { background: #1e2f45; }
+.pl .j { font-family: var(--mono); color: var(--faint); text-align: right; } .pl .p { color: var(--dim); font-size: 12px; }
+.pl.tgt .nm::after { content: " target"; color: var(--good); font-size: 11px; } .pl.psr .nm::after { content: " passer"; color: var(--off); font-size: 11px; }
+.sub { padding: 8px 14px 2px; font-size: 12px; color: var(--dim); display: flex; gap: 8px; align-items: center; }
+.sub b { color: var(--text); }
+#card { padding: 10px 14px 12px; }
+#card .nm { font-size: 16px; font-weight: 700; } #card .meta { color: var(--dim); }
+#card .empty { color: var(--faint); }
+
+#bottom { position: absolute; left: 312px; right: 352px; bottom: 0; z-index: 4; display: flex; flex-direction: column; gap: 8px; padding: 0 12px 12px; pointer-events: none; }
+#bottom > * { pointer-events: auto; }
+#strip { display: flex; gap: 6px; overflow-x: auto; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; scrollbar-width: thin; }
+.chip { flex: 0 0 auto; min-width: 86px; text-align: left; padding: 5px 8px 6px; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; }
+.chip.sel { background: #1e2f45; border-color: var(--accent); }
+.chip .a { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; } .chip .b { color: var(--dim); font-size: 11px; display: flex; justify-content: space-between; gap: 8px; }
+.trk { width: 7px; height: 7px; display: inline-block; border: 1.5px solid var(--faint); border-radius: 1px; } .trk.y { background: var(--good); border-color: var(--good); }
+#ctl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+#ctl label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+#ctl input[type=range] { accent-color: var(--accent); width: 130px; }
+#ctl .grp { display: inline-flex; gap: 8px; align-items: center; }
+#morphLbl { font: 12px var(--mono); color: var(--dim); min-width: 190px; }
+#tip { position: fixed; z-index: 9; pointer-events: none; background: #0b0e12; border: 1px solid #333c49; border-radius: 6px; padding: 6px 9px; font-size: 12px; display: none; max-width: 260px; }
+#note { position: absolute; left: 324px; top: 56px; z-index: 3; max-width: 480px; color: #cfd6df; background: #11161c; border: 1px solid var(--line); border-radius: 6px; padding: 8px 11px; font-size: 12px; }
+#note b { color: #fff; }
+#loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); z-index: 20; color: var(--dim); }
+@media (max-width: 1100px) { #left { width: 230px; } #right { width: 290px; } #bottom { left: 230px; right: 290px; } #note { left: 242px; } #gl, #labels { left: 230px; right: 290px; } #gl { width: calc(100% - 520px); } }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl" tabindex="0" aria-label="3D drive chart"></canvas>
+  <div id="labels"></div>
+  <header id="top">
+    <div class="brand">Drive Chart 3D <span>/ all 22 players</span></div>
+    <select id="gameSel" aria-label="Game"></select>
+    <div class="seg" role="group" aria-label="View">
+      <button id="modeBoard">Game board</button><button id="modeDrive">Drive</button>
+    </div>
+    <div id="scoreline"></div>
+  </header>
+  <aside id="left"><h3>Drives</h3><div id="drives"></div></aside>
+  <aside id="right">
+    <section><h3 style="padding-left:0">Play</h3><div id="desc"></div><div id="playMeta"></div></section>
+    <section><h3 style="padding-left:0">Situation and model</h3><dl class="kv" id="sit"></dl></section>
+    <section id="card"><h3 style="padding:0 0 6px">Player</h3><div id="cardBody"></div></section>
+    <div id="rosterBox"></div>
+  </aside>
+  <div id="bottom">
+    <div id="strip" role="listbox" aria-label="Plays in drive"></div>
+    <div id="ctl">
+      <span class="grp seg" id="camSeg"></span>
+      <span class="grp"><button id="play">Play</button><input id="morph" type="range" min="0" max="1000" value="0" aria-label="Snap to release"><span id="morphLbl"></span></span>
+      <span class="grp"><label><input type="checkbox" id="optLabels" checked> labels</label><label><input type="checkbox" id="optNames" checked> names</label><label><input type="checkbox" id="optVec" checked> movement</label><label><input type="checkbox" id="optBody" checked> real height/weight</label></span>
+      <span class="grp"><label>player size <input id="size" type="range" min="10" max="30" value="14"></label></span>
+    </div>
+  </div>
+  <div id="note"></div>
+  <div id="tip"></div>
+  <div id="loading">Loading data…</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,86 @@
+{
+ "at": "2026-12-20T23:52:32.044Z",
+ "out": [
+  {
+   "name": "drop-one-player",
+   "caught": true,
+   "exit": 1,
+   "failed": [
+    "sweep: 22 players on every tracked play (11 offense + 11 defense)",
+    "sweep: roster panel lists 22, strip lists every play",
+    "sweep: no position drift or id order mismatch",
+    "labels: all 22 on-field labels read \"jersey Surname\" from the roster",
+    "card: selecting each of the 22 shows that player's record"
+   ]
+  },
+  {
+   "name": "flip-field-axis",
+   "caught": true,
+   "exit": 1,
+   "failed": [
+    "sweep: rendered positions equal the data at the snap",
+    "sweep: rendered positions equal the data at the release",
+    "sweep: no position drift or id order mismatch",
+    "morph: t=0.5 is the midpoint and is labelled interpolated"
+   ]
+  },
+  {
+   "name": "los-off-by-ten",
+   "caught": true,
+   "exit": 1,
+   "failed": [
+    "sweep: LOS and first-down lines are drawn where the data puts them"
+   ]
+  },
+  {
+   "name": "players-never-visible",
+   "caught": true,
+   "exit": 1,
+   "failed": [
+    "pixels: hiding the players changes the frame"
+   ]
+  },
+  {
+   "name": "release-reads-wrong-column",
+   "caught": true,
+   "exit": 1,
+   "failed": [
+    "sweep: rendered positions equal the data at the release",
+    "sweep: no position drift or id order mismatch",
+    "morph: t=0.5 is the midpoint and is labelled interpolated"
+   ]
+  },
+  {
+   "name": "roster-join-off-by-one",
+   "caught": true,
+   "exit": 1,
+   "failed": [
+    "sweep: every tracked player has roster name and jersey number"
+   ]
+  },
+  {
+   "name": "interpolation-unlabelled",
+   "caught": true,
+   "exit": 1,
+   "failed": [
+    "morph: t=0.5 is the midpoint and is labelled interpolated"
+   ]
+  },
+  {
+   "name": "label-shows-neighbours-name",
+   "caught": true,
+   "exit": 1,
+   "failed": [
+    "labels: all 22 on-field labels read \"jersey Surname\" from the roster"
+   ]
+  },
+  {
+   "name": "selection-shows-wrong-player",
+   "caught": true,
+   "exit": 1,
+   "failed": [
+    "card: selecting each of the 22 shows that player's record"
+   ]
+  }
+ ]
+}

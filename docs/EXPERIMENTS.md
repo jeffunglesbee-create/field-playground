@@ -18,6 +18,7 @@ own file, or in `docs/outbox/` for the batch entries — this is the
 | [`seasons-ground-mockups`](EXPERIMENT-seasons-ground-mockups.md) | Built | Product-concept mockups, not architecture tests. Seasons: MLB + MLS real and live; World Cup real but concluded; NFL/EPL sample. Ground: pure UI mockup. |
 | [`chip-density-stress`](EXPERIMENT-chip-density-stress.md) | Considered, not started | Same bug class as `desk-ambient-rebuild`. |
 | [`fieldjs-module-migration`](EXPERIMENT-fieldjs-module-migration.md) | Considered, not started | Different kind of task; never a live edit path from here. |
+| [`nfl-drive-chart-3d`](EXPERIMENT-nfl-drive-chart-3d.md) | Built | three.js drive charts with all 22 players: 164 drives, 545 tracked plays (dropbacks only), every join and render position asserted, 8 mutations. Tracking covers 51% of plays. |
 
 **Adding a new one:** new file as `EXPERIMENT-{name}.md`, same shape as
 the existing ones (question, scope, explicit non-goals, done condition
