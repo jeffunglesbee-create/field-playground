@@ -1,0 +1,65 @@
+probe_at: 2026-12-21T21:10:01.281Z
+purpose: exercise AnomalyWatch's SHIPPED analysis against the real uncensored corpus.
+The dev mock carries 3 distinct drama_peak values; the real corpus carries ~34, so the
+percentile path cannot be validated locally at all.
+window: 30 real days back from 2026-12-21
+
+days fetched OK: 30 / 30;  real games: 1279
+
+=== REAL PER-SPORT BASELINES (shipped buildBaselines) ===
+  sport                  n  distinct  resolution     p10  median   p90  medRange  medTurns
+  nhl                   240         1  tier             0      0     0      null      null
+  nba                   191         1  tier             0      0     0      null      null
+  cfb                    93         1  tier             0      0     0      null      null
+  efl championship       73         7  tier             0      0    62        30         1
+  nfl                    72         1  tier             0      0     0      null      null
+  efl league one         56         7  tier            52     55    70        25         1
+  uefa europa conference league   54         7  tier            52     52    70        33         1
+  epl                    52         7  tier            52     57    70        33         1
+  efl league two         52         7  tier            52     55    70        25         1
+  la liga                47         7  tier            52     52    63        35         1
+  serie a                46         6  tier             0      0    62        25         2
+  bundesliga             38         7  tier            52     52    63        35         1
+  uefa europa league     36         6  tier            52     57    70        25         1
+  uefa champions league   36         7  tier            52     57    70        25         1
+  ligue 1                30         6  tier            52     55    63        33         1
+  mls                    23         5  tier            52     52    63        26         1
+  fa cup                 20         1  tier             0      0     0      null      null
+  efl trophy             15         1  tier             0      0     0      null      null
+  efl cup                 4         1  tier            52     52    52        49         1
+  aflw                    1         1  tier             0      0     0      null      null
+  duplicate rows dropped before building: 0
+
+=== EXCLUSION CHECK ===
+  "golf" -> EXCLUDED (drama never computed for this sport)
+
+=== FINDING RATES ACROSS THE WHOLE REAL CORPUS ===
+  games judged (status ok): 1159 of 1279
+  games with >=1 finding:   944  (81.4%)
+    rare-high         0  (0.0% of judged games)   <- never fires on real data
+    rare-low          0  (0.0% of judged games)   <- never fires on real data
+    tier-top        639  (55.1% of judged games)
+    late-surge      181  (15.6% of judged games)
+    fizzle            1  (0.1% of judged games)
+    flat-tension    126  (10.9% of judged games)
+    volatile        187  (16.1% of judged games)
+  status breakdown: unscored=78, ok=1159, no-baseline=21, not-measured=21
+
+=== WHAT THE COMPONENT WOULD SHOW for its default slate (2026-12-21) ===
+  games on slate: 20;  flagged: 1
+  App State @ MTSU (cfb)
+      Top tier: reached the highest drama level any real cfb game hit in this window (1 distinct levels exist for this sport, so this is a tier, not a percentile)
+
+=== VERDICT ===
+NO SPORT REACHES PERCENTILE RESOLUTION on real data. The percentile path is dead code
+in production and the feature is tier-only -- which the UI should state outright rather
+than implying a precision no sport supports.
+
+CONDITIONS THAT NEVER FIRE on this real corpus: rare-high, rare-low
+A condition that never fires is decoration, not a finding. Either its test is wrong,
+or the corpus genuinely lacks that shape -- distinguish before shipping it as a feature.
+
+=== DEFINITIONAL SELF-CONSISTENCY on real data ===
+
+CONDITIONS FIRING ON >50% OF JUDGED GAMES: tier-top (639)
+An "anomaly" that describes most games is not an anomaly. Worth tightening.
