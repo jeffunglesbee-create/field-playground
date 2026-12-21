@@ -1,9 +1,9 @@
 {
- "at": "2026-12-21T01:44:38.571Z",
+ "at": "2026-12-21T02:16:10.717Z",
  "stride": 12,
- "sourceMutants": 29,
+ "sourceMutants": 36,
  "buildMutants": 5,
- "caught": 34,
+ "caught": 41,
  "out": [
   {
    "name": "decode-ignores-deltas",
@@ -337,6 +337,114 @@
     "playback: 2x advances twice the frames of 1x, 1x twice those of 0.5x, in the same wall time"
    ],
    "checks": 35
+  },
+  {
+   "name": "hosted-fetches-the-wrong-file",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: 22 rigs on every tracked play, ids in the capture's order, 11 offense and 11 defense",
+    "sweep: play record equals the capture (frame count, first frame, snap, events, frame types)",
+    "sweep: the page unpacks every play to the capture's own numbers",
+    "sweep: every tracked player has roster name, jersey number and the archive position",
+    "sweep: 23 trails and 22 velocity arrows are built for every tracked play",
+    "sweep: LOS and first-down lines are drawn where the data puts them",
+    "sweep: the tracked ball at the snap sits on the pbp line of scrimmage",
+    "sweep: no unexplained mismatch"
+   ],
+   "checks": null
+  },
+  {
+   "name": "hosted-ignores-the-http-status",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "hosted: a missing frames file is a named error on the page, not a blank"
+   ],
+   "checks": 38
+  },
+  {
+   "name": "hosted-never-caches-a-game",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "hosted: every game was fetched, once"
+   ],
+   "checks": 38
+  },
+  {
+   "name": "hosted-never-reads-the-declaration",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: 22 rigs on every tracked play, ids in the capture's order, 11 offense and 11 defense",
+    "sweep: play record equals the capture (frame count, first frame, snap, events, frame types)",
+    "sweep: the page unpacks every play to the capture's own numbers",
+    "sweep: rendered position of every player equals the capture at the sampled frames",
+    "sweep: body orientation equals the capture (0 = +y, clockwise)",
+    "sweep: the football is drawn where the capture has it",
+    "sweep: recorded samples are labelled recorded",
+    "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
+    "sweep: every tracked player has roster name, jersey number and the archive position",
+    "sweep: 23 trails and 22 velocity arrows are built for every tracked play",
+    "sweep: LOS and first-down lines are drawn where the data puts them"
+   ],
+   "checks": null
+  },
+  {
+   "name": "hosted-build-writes-gzip-as-json",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "hosted: each frames file is, byte for byte, the capture embedded JSON",
+    "sweep: 22 rigs on every tracked play, ids in the capture's order, 11 offense and 11 defense",
+    "sweep: play record equals the capture (frame count, first frame, snap, events, frame types)",
+    "sweep: the page unpacks every play to the capture's own numbers",
+    "sweep: rendered position of every player equals the capture at the sampled frames",
+    "sweep: body orientation equals the capture (0 = +y, clockwise)",
+    "sweep: the football is drawn where the capture has it",
+    "sweep: recorded samples are labelled recorded",
+    "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
+    "sweep: every tracked player has roster name, jersey number and the archive position",
+    "sweep: 23 trails and 22 velocity arrows are built for every tracked play",
+    "sweep: LOS and first-down lines are drawn where the data puts them"
+   ],
+   "checks": null
+  },
+  {
+   "name": "hosted-build-still-embeds-the-frames",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "hosted: the page is within the 16 MiB a hosted page may be, embeds no frames, and has asked only for its own files"
+   ],
+   "checks": 38
+  },
+  {
+   "name": "hosted-build-omits-the-declaration",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: 22 rigs on every tracked play, ids in the capture's order, 11 offense and 11 defense",
+    "sweep: play record equals the capture (frame count, first frame, snap, events, frame types)",
+    "sweep: the page unpacks every play to the capture's own numbers",
+    "sweep: rendered position of every player equals the capture at the sampled frames",
+    "sweep: body orientation equals the capture (0 = +y, clockwise)",
+    "sweep: the football is drawn where the capture has it",
+    "sweep: recorded samples are labelled recorded",
+    "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
+    "sweep: every tracked player has roster name, jersey number and the archive position",
+    "sweep: 23 trails and 22 velocity arrows are built for every tracked play",
+    "sweep: LOS and first-down lines are drawn where the data puts them"
+   ],
+   "checks": null
   },
   {
    "name": "pose-ignores-speed",

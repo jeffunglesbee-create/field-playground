@@ -92,7 +92,7 @@ function loadGame(i) {
   sky = buildSkyDome(L); scene.add(sky)
   scene.fog = new THREE.Fog(L.night ? 0x0a1020 : L.dome ? 0x12151b : 0xc6d4df, 120, 380)
   S.di = null; S.pi = 0; S.sel = null; S.PF = null; S.tl = null; S.token++
-  loadGameFrames(g.id).then(() => { if (S.gi === i && S.mode === 'board') setNote() }, e => showError(`Tracking for this game could not be unpacked: ${e.message}`))
+  loadGameFrames(g.id).then(() => { if (S.gi === i && S.mode === 'board') setNote() }, e => showError(`Tracking for this game could not be read: ${e.message}`))
   renderDriveList(); setMode('board', true)
   const home = team(g.home), away = team(g.away)
   $('scoreline').innerHTML = `<span>${esc(g.away)} <b class="num">${g.awayScore}</b></span><span>${esc(g.home)} <b class="num">${g.homeScore}</b></span><span>${esc(g.date)} · ${esc(g.stadium ?? '')}</span><span>${esc(g.roof ?? '')} · ${esc(g.surface ?? '')}${g.temp != null ? ` · ${g.temp}°F` : ''}${g.wind != null ? ` · wind ${g.wind}` : ''}</span>`

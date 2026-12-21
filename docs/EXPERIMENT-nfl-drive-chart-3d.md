@@ -13,7 +13,9 @@ body orientation of 22 players and the football for every frame of every
 tracked play; captured by the client repo, `jubilant-bassoon`
 `outbox/bdb-full-frames/` at commit `5a1157a`, and read at that pin), joined to
 nflverse play-by-play, participation, rosters and games. 7 games, 164 drives,
-1,066 plays, 839 tracked plays, 134,779 frames.
+1,066 plays, 839 tracked plays, 134,779 frames. A second, hosted build keeps the page itself at
+1.8 MiB and fetches one game's frames at a time (a hosted page may be at most 16
+MiB; the single-file page with every game embedded is 17.5 MiB).
 
 **Explicitly not doing:** anything that ships (this repo never does), any
 fabricated motion, any value that reads as a watch recommendation. Pose is

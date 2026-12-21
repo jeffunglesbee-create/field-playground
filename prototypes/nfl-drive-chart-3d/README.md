@@ -20,8 +20,12 @@ npm install                 # three only; esbuild comes from the playground's no
 npm run data                # joins the sources into data/drives-2022-w2.json and data/frames/*.json.gz
 npm run build               # dist/index.html: one file with the tracking embedded, no network at runtime
 npm run verify              # opens dist/index.html in Chromium, every tracked play, every check prints its denominator
-node scripts/mutate.mjs     # each mutation of the decoder, the page and the build must turn a check red
+npm run build:hosted        # dist-hosted/: index.html (1.8 MiB) + frames/<game>.json (7 files, 41.6 MiB), for a page that must stay under 16 MiB
+npm run verify:hosted       # the same checks on dist-hosted/ served over http, plus its frames files
+npm run mutate              # each mutation of the decoder, the page and the builds must turn a check red
 ```
+
+The two builds are one page. `dist/index.html` embeds every game's tracking (17.5 MiB, works from `file://` with no network). `dist-hosted/` declares `<meta name="field-frames" content="files:frames/">` and the page fetches the one game it needs when you pick it (5 to 7 MB); the loader reads that declaration, so there is exactly one source per build and no fallback between them. A hosted artifact page may be at most 16 MiB, which is why the second build exists.
 
 In a container whose Chromium is not the revision Playwright expects, set `PW_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium`.
 `npm run data` needs the capture's files at a pinned commit of the client repo (`scripts/frames-lib.mjs`): it reads them from a local checkout when one holds the pin, else through `gh api`. The frames are not committed here (they are tracking data from a Kaggle archive, so they are rebuilt from the pin; `data/frames/` and `dist/` are gitignored).

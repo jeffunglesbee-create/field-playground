@@ -26,13 +26,27 @@ async function gunzipText(b64) {
 
 const games = new Map() // gameId -> Promise of { raw: Map(playId -> raw play), dec: Map(playId -> PlayFrames), meta }
 
-// Reads <script id="frames-GAME"> (base64 of the gzipped game file) once; concurrent callers share it.
+// Where a game's frames come from is declared by the page itself, one source per build and never both:
+//   no <meta name="field-frames">      each game is embedded as <script id="frames-GAME"> (base64 of the gzipped file)
+//   <meta name="field-frames" content="files:DIR/">   the hosted build: DIR/GAME.json beside the page (the same
+//                                       JSON, not gzipped), because a hosted page may be at most 16 MiB.
+// Read once per game; concurrent callers share it.
 export function loadGameFrames(gameId, doc = document) {
   if (!games.has(gameId)) {
     games.set(gameId, (async () => {
-      const node = doc.getElementById(`frames-${gameId}`)
-      if (!node) throw new Error(`no embedded tracking for game ${gameId}`)
-      const body = JSON.parse(await gunzipText(node.textContent.trim()))
+      const source = doc.querySelector('meta[name="field-frames"]')?.getAttribute('content') ?? 'embedded'
+      let text
+      if (source === 'embedded') {
+        const node = doc.getElementById(`frames-${gameId}`)
+        if (!node) throw new Error(`no embedded tracking for game ${gameId}`)
+        text = await gunzipText(node.textContent.trim())
+      } else if (source.startsWith('files:')) {
+        const url = `${source.slice('files:'.length)}${gameId}.json`
+        const res = await fetch(url)
+        if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`)
+        text = await res.text()
+      } else throw new Error(`unknown frames source "${source}"`)
+      const body = JSON.parse(text)
       if (body.g !== gameId) throw new Error(`embedded file for ${gameId} says game ${body.g}`)
       if (body.intervalMs !== FRAME_MS) throw new Error(`frame interval ${body.intervalMs} ms, expected ${FRAME_MS}`)
       return { raw: new Map(body.plays.map(p => [p.p, p])), dec: new Map(), meta: { fields: body.fields, scale: body.scale, plays: body.plays.length } }

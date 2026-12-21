@@ -5,22 +5,29 @@
 // commit by scripts/frames-lib.mjs, whose decode reproduces the capture's own checksum for every game),
 // decoded in Node. What the page unpacks, draws, labels and animates is compared with that.
 //
-// Usage: node scripts/verify.mjs [--dist <path>] [--shots <dir>] [--stride N] [--result <path>]
+// Usage: node scripts/verify.mjs [--dist <path>] [--hosted] [--shots <dir>] [--stride N] [--result <path>]
+//   --hosted    the page is the hosted build (scripts/build.mjs --hosted): it is served over http from its
+//               own folder, and the frames files it fetches are checked against the capture (default
+//               --dist dist-hosted/index.html, default --result data/verify-result-hosted.json).
 //   --stride N  sweep every Nth play (the mutation harness uses it; the result file says SAMPLE and the
 //               check lines print "of <population>"). The default, 1, sweeps all of them.
 // exit 1 on any FAIL
 import fs from 'node:fs'
+import http from 'node:http'
+import os from 'node:os'
 import path from 'node:path'
+import zlib from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import * as L from './frames-lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d }
-const DIST = path.resolve(arg('dist', path.join(ROOT, 'dist/index.html')))
+const HOSTED = process.argv.includes('--hosted')
+const DIST = path.resolve(arg('dist', path.join(ROOT, HOSTED ? 'dist-hosted/index.html' : 'dist/index.html')))
 const SHOTS = arg('shots', null)
 const STRIDE = Math.max(1, Number(arg('stride', '1')))
-const RESULT = path.resolve(arg('result', path.join(ROOT, 'data/verify-result.json')))
+const RESULT = path.resolve(arg('result', path.join(ROOT, HOSTED ? 'data/verify-result-hosted.json' : 'data/verify-result.json')))
 const CHROME = process.env.PW_CHROMIUM_EXECUTABLE || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined)
 const CLIENT = path.resolve(arg('client', path.join(ROOT, '../../../jubilant-bassoon')))
 
@@ -67,7 +74,21 @@ page.on('pageerror', e => errors.push('pageerror: ' + e.message))
 page.on('requestfailed', r => errors.push('requestfailed: ' + r.url()))
 const requests = []; page.on('request', r => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) requests.push(r.url()) })
 
-await page.goto('file://' + DIST)
+// The hosted build is served from its own folder over http, as the artifact host serves it. A browser asks
+// for /favicon.ico on its own; the answer is an empty 204 so that it is not a console error.
+const serve = dir => new Promise(resolve => {
+  const root = path.resolve(dir)
+  const srv = http.createServer((req, res) => {
+    const u = decodeURIComponent(new URL(req.url, 'http://x').pathname)
+    if (u === '/favicon.ico') { res.writeHead(204); res.end(); return }
+    const f = path.resolve(root, '.' + u)
+    if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); res.end('not found'); return }
+    res.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.json') ? 'application/json' : 'application/octet-stream' }); res.end(fs.readFileSync(f))
+  }).listen(0, '127.0.0.1', () => resolve({ srv, base: `http://127.0.0.1:${srv.address().port}/` }))
+})
+const hosted = HOSTED ? await serve(path.dirname(DIST)) : null
+
+await page.goto(HOSTED ? hosted.base + path.basename(DIST) : 'file://' + DIST)
 await page.waitForFunction(() => window.__drive && window.__drive.info().frames > 5, null, { timeout: 120000 })
 await page.waitForTimeout(1500)
 await page.evaluate(src => { window.__mkHasher = (0, eval)(src) }, HASH_SRC)
@@ -75,7 +96,18 @@ const shot = async name => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true 
 
 // ---- V1 the page is self-contained
 const pageSize = fs.statSync(DIST).size
-check('self-contained: no network requests, tracking embedded', requests.length === 0, `${requests.length} non-file requests; page ${(pageSize / 1048576).toFixed(1)} MB with ${await page.evaluate(() => document.querySelectorAll('script[id^=frames-]').length)} embedded games`)
+if (!HOSTED) check('self-contained: no network requests, tracking embedded', requests.length === 0, `${requests.length} non-file requests; page ${(pageSize / 1048576).toFixed(1)} MB with ${await page.evaluate(() => document.querySelectorAll('script[id^=frames-]').length)} embedded games`)
+else {
+  // the page is a hosted artifact page: at most 16 MiB, no embedded frames, and it asks only for its own files
+  const root = path.dirname(DIST), embedded = await page.evaluate(() => document.querySelectorAll('script[id^=frames-]').length)
+  const paths = requests.map(u => new URL(u).pathname)
+  check('hosted: the page is within the 16 MiB a hosted page may be, embeds no frames, and has asked only for its own files', pageSize < 16 * 1048576 && embedded === 0 && requests.every(u => u.startsWith(hosted.base)) && paths.every(p => p === '/' + path.basename(DIST) || /^\/frames\/\d+\.json$/.test(p)),
+    `page ${(pageSize / 1048576).toFixed(2)} MiB of 16; ${embedded} embedded games; ${requests.length} requests, ${requests.filter(u => u.startsWith(hosted.base)).length} to its own origin: ${paths.join(' ')}`)
+  // the bytes it serves are the capture's: sha256 of each frames file equals that of the embedded JSON built from the verified capture
+  let eq = 0, files = 0
+  for (const [g, gm] of cap.games) { files++; const f = path.join(root, 'frames', `${g}.json`); if (fs.existsSync(f) && L.sha256(fs.readFileSync(f)) === L.sha256(zlib.gunzipSync(L.embedGame(gm.env)))) eq++ }
+  check('hosted: each frames file is, byte for byte, the capture embedded JSON', eq === files && files === cap.games.size, `${eq}/${files} files equal the sha256 of the verified capture's embedded form (${fs.readdirSync(path.join(root, 'frames')).length} files in frames/)`)
+}
 
 // ---- V2 board: lanes
 const boardInfo = await page.evaluate(() => {
@@ -279,7 +311,6 @@ const withP = await page.screenshot({ clip }); await shot('drive-all22.png')
 await page.evaluate(() => { window.__drive.api.rigGroup.visible = false }); await page.waitForTimeout(350)
 const noP = await page.screenshot({ clip })
 await page.evaluate(() => { window.__drive.api.rigGroup.visible = true })
-const { default: zlib } = await import('node:zlib')
 const decode = buf => { // minimal PNG -> RGBA
   let p = 8; const idat = []; let w = 0, h = 0
   while (p < buf.length) { const len = buf.readUInt32BE(p), type = buf.toString('ascii', p + 4, p + 8); if (type === 'IHDR') { w = buf.readUInt32BE(p + 8); h = buf.readUInt32BE(p + 12) } if (type === 'IDAT') idat.push(buf.subarray(p + 8, p + 8 + len)); p += 12 + len }
@@ -348,10 +379,27 @@ await page.evaluate(() => { const A = window.__drive.api; A.setFrame(Math.min(A.
 const follow = await page.waitForFunction(() => { const A = window.__drive.api; const b = A.ball().position, t = A.controls.target; return Math.hypot(b.x - t.x, b.z - t.z) < 2 }, null, { timeout: 30000 }).then(() => true, () => false)
 check('cameras: follow-ball keeps the ball within 2 yd of the camera target after the ball moves', follow, `ball moved to frame snap+40; target settled: ${follow}`)
 
+if (HOSTED) {
+  const fetched = requests.map(u => new URL(u).pathname).filter(p => p.startsWith('/frames/'))
+  const per = new Map(); for (const p of fetched) per.set(p, (per.get(p) ?? 0) + 1)
+  check('hosted: every game was fetched, once', per.size === cap.games.size && [...per.values()].every(n => n === 1), `${per.size}/${cap.games.size} frames files requested, ${fetched.length} requests`)
+  // a frames file that is not there is a named error on the page, and no players are drawn from nothing
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hosted-missing-')); fs.cpSync(path.dirname(DIST), tmp, { recursive: true })
+  const gone = [...cap.games.keys()].sort().at(-1); fs.rmSync(path.join(tmp, 'frames', `${gone}.json`))
+  const miss = await serve(tmp), p2 = await browser.newPage({ viewport: { width: 1200, height: 800 } })
+  const gi = await page.evaluate(g => window.__drive.DATA.games.findIndex(x => String(x.id) === String(g)), gone)
+  await p2.goto(miss.base + path.basename(DIST)); await p2.waitForFunction(() => window.__drive?.api, null, { timeout: 60000 })
+  await p2.evaluate(i => window.__drive.api.loadGame(i), gi)
+  const note = await p2.waitForFunction(() => { const n = document.getElementById('note'); return /Not shown/.test(n?.textContent ?? '') ? n.textContent : null }, null, { timeout: 15000 }).then(h => h.jsonValue(), () => null)
+  const drawn = await p2.evaluate(() => window.__drive.api.rigs().length)
+  check('hosted: a missing frames file is a named error on the page, not a blank', !!note && note.includes(`frames/${gone}.json: HTTP 404`) && drawn === 0, `game ${gone}: ${note ? JSON.stringify(note.slice(0, 120)) : 'no error shown'}; ${drawn} players drawn`)
+  await p2.close(); miss.srv.close(); fs.rmSync(tmp, { recursive: true, force: true })
+}
+
 // ---- V8 errors
 check('console: no errors or warnings', errors.length === 0, `${errors.length} messages${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`)
 
-await browser.close()
+await browser.close(); hosted?.srv.close()
 const failed = results.filter(r => !r.ok)
 console.log(`\n${results.length - failed.length}/${results.length} checks passed on ${path.relative(process.cwd(), DIST)}${STRIDE === 1 ? '' : ` (SAMPLE: every ${STRIDE}th play)`}`)
 fs.writeFileSync(RESULT, JSON.stringify({ at: new Date().toISOString(), dist: path.basename(path.dirname(DIST)) + '/' + path.basename(DIST), stride: STRIDE, population: { plays: refPlays, frames: refFrames, games: cap.games.size, pin: L.PIN }, unpackMs: agg.unpackMs, results }, null, 1))

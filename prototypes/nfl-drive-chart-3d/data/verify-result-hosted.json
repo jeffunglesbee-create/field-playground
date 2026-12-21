@@ -1,0 +1,212 @@
+{
+ "at": "2026-12-21T02:00:46.165Z",
+ "dist": "dist-hosted/index.html",
+ "stride": 1,
+ "population": {
+  "plays": 839,
+  "frames": 134779,
+  "games": 7,
+  "pin": "5a1157afe68972d2a104161016e1260a711cc7ba"
+ },
+ "unpackMs": {
+  "2022091500": 115,
+  "2022091800": 29,
+  "2022091801": 17,
+  "2022091802": 111,
+  "2022091803": 15,
+  "2022091804": 137,
+  "2022091805": 91
+ },
+ "results": [
+  {
+   "name": "hosted: the page is within the 16 MiB a hosted page may be, embeds no frames, and has asked only for its own files",
+   "ok": true,
+   "detail": "page 1.84 MiB of 16; 0 embedded games; 2 requests, 2 to its own origin: /index.html /frames/2022091500.json"
+  },
+  {
+   "name": "hosted: each frames file is, byte for byte, the capture embedded JSON",
+   "ok": true,
+   "detail": "7/7 files equal the sha256 of the verified capture's embedded form (7 files in frames/)"
+  },
+  {
+   "name": "board: one lane per drive, every game",
+   "ok": true,
+   "detail": "7 games, 163 lanes, 164 list rows"
+  },
+  {
+   "name": "sweep: plays covered",
+   "ok": true,
+   "detail": "all 839 tracked plays: 839 swept (1065 plays incl. 226 untracked)"
+  },
+  {
+   "name": "sweep: 22 rigs on every tracked play, ids in the capture's order, 11 offense and 11 defense",
+   "ok": true,
+   "detail": "rigs 839/839, ids 839/839, sides 839/839"
+  },
+  {
+   "name": "sweep: play record equals the capture (frame count, first frame, snap, events, frame types)",
+   "ok": true,
+   "detail": "record 839/839, n/snap/pass_forward 839/839"
+  },
+  {
+   "name": "sweep: the page unpacks every play to the capture's own numbers",
+   "ok": true,
+   "detail": "839/839 plays equal on x, y, s, a, o of 23 entities; 134779 frames"
+  },
+  {
+   "name": "sweep: rendered position of every player equals the capture at the sampled frames",
+   "ok": true,
+   "detail": "120692/120692 player-frames (5486 sampled frames), max error 0.0e+0 yd"
+  },
+  {
+   "name": "sweep: body orientation equals the capture (0 = +y, clockwise)",
+   "ok": true,
+   "detail": "120692/120692 player-frames, max error 8.5e-6 deg"
+  },
+  {
+   "name": "sweep: measured speed reaches the rig and equals the capture",
+   "ok": true,
+   "detail": "120692/120692 player-frames"
+  },
+  {
+   "name": "sweep: the football is drawn where the capture has it",
+   "ok": true,
+   "detail": "5486/5486 sampled frames"
+  },
+  {
+   "name": "sweep: recorded samples are labelled recorded",
+   "ok": true,
+   "detail": "5486/5486 sampled frames"
+  },
+  {
+   "name": "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
+   "ok": true,
+   "detail": "839/839 plays x 22 players"
+  },
+  {
+   "name": "sweep: scrubber event ticks are the capture's events at their frames",
+   "ok": true,
+   "detail": "names/frames 839/839, positions 839/839 within 0.001% of the bar"
+  },
+  {
+   "name": "sweep: top speed and distance run of each player equal the capture",
+   "ok": true,
+   "detail": "18458/18458 player-plays"
+  },
+  {
+   "name": "sweep: every tracked player has roster name, jersey number and the archive position",
+   "ok": true,
+   "detail": "18458/18458 player-slots; roster panel lists 22 on 839/839 plays"
+  },
+  {
+   "name": "sweep: 23 trails and 22 velocity arrows are built for every tracked play",
+   "ok": true,
+   "detail": "trails 839/839, arrows 839/839"
+  },
+  {
+   "name": "sweep: untracked plays show no players, a disabled transport and the no-tracking note",
+   "ok": true,
+   "detail": "226/226 untracked plays"
+  },
+  {
+   "name": "sweep: LOS and first-down lines are drawn where the data puts them",
+   "ok": true,
+   "detail": "LOS 1065/1065 plays; first-down 1027/1027 plays with a down"
+  },
+  {
+   "name": "sweep: the tracked ball at the snap sits on the pbp line of scrimmage",
+   "ok": true,
+   "detail": "839 plays: median 0.33 yd, 95th percentile 1.59 yd (limit 2.0), max 4.42 yd"
+  },
+  {
+   "name": "sweep: ball on the ground at frame 0; carried at pass_forward; an arc in between",
+   "ok": true,
+   "detail": "ground 839/839 plays; carry at release 491/491; mid-flight above 2.15 491/491 passes"
+  },
+  {
+   "name": "sweep: still linemen take the three-point stance when the line is set; the fastest player runs a stride",
+   "ok": true,
+   "detail": "stance 4165/4165 linemen-plays; stride 617/617 plays with a 7+ yd/s player"
+  },
+  {
+   "name": "sweep: no unexplained mismatch",
+   "ok": true,
+   "detail": "0 bad"
+  },
+  {
+   "name": "transport: Snap, Release, Start, End jump to the snap, pass_forward, first and last frame",
+   "ok": true,
+   "detail": "snap true, release true, start true, end true on a 171-frame pass play"
+  },
+  {
+   "name": "transport: \".\" and \",\" step exactly one frame; the scrubber maps tenths of a frame and says interpolated",
+   "ok": true,
+   "detail": "forward true, back true, scrub 12.3 true, max true"
+  },
+  {
+   "name": "transport: a play with no pass_forward has Release disabled",
+   "ok": true,
+   "detail": "disabled true"
+  },
+  {
+   "name": "playback: 2x advances twice the frames of 1x, 1x twice those of 0.5x, in the same wall time",
+   "ok": true,
+   "detail": "frames in 2.5 s: 0.5x 12.2, 1x 24.0, 2x 46.0"
+  },
+  {
+   "name": "playback: stops on the last frame and the button says Play",
+   "ok": true,
+   "detail": "frame 170 of 170, playing false, button \"Play\""
+  },
+  {
+   "name": "pixels: hiding the players changes the frame",
+   "ok": true,
+   "detail": "60528 of 621504 pixels differ with players hidden (need > 1500)"
+  },
+  {
+   "name": "pixels: frame is not blank",
+   "ok": true,
+   "detail": "luminance stddev 78.9 over 621504 pixels (need > 25)"
+  },
+  {
+   "name": "labels: all 22 on-field labels read \"jersey Surname\" from the roster",
+   "ok": true,
+   "detail": "22/22 players matched, 22 label nodes, e.g. [\"87 Kelce\",\"52 Mack\",\"23 Callahan\"]"
+  },
+  {
+   "name": "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run",
+   "ok": true,
+   "detail": "66/66 cards"
+  },
+  {
+   "name": "card: the live speed row follows the scrubber",
+   "ok": true,
+   "detail": "66/66 cards"
+  },
+  {
+   "name": "cameras: seven presets settle at finite, sensible distances",
+   "ok": true,
+   "detail": "7/7"
+  },
+  {
+   "name": "cameras: follow-ball keeps the ball within 2 yd of the camera target after the ball moves",
+   "ok": true,
+   "detail": "ball moved to frame snap+40; target settled: true"
+  },
+  {
+   "name": "hosted: every game was fetched, once",
+   "ok": true,
+   "detail": "7/7 frames files requested, 7 requests"
+  },
+  {
+   "name": "hosted: a missing frames file is a named error on the page, not a blank",
+   "ok": true,
+   "detail": "game 2022091805: \"Not shown. Tracking for this game could not be read: frames/2022091805.json: HTTP 404\"; 0 players drawn"
+  },
+  {
+   "name": "console: no errors or warnings",
+   "ok": true,
+   "detail": "0 messages"
+  }
+ ]
+}

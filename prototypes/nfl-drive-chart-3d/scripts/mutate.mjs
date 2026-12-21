@@ -1,9 +1,10 @@
 // Mutation harness (Rule 90): break the thing each check exists to catch, require the verifier to go red.
 //
 // Two kinds of mutant, each run in a throwaway copy so the working tree is never touched:
-//   source  - one edit in src/, rebuilt into a temp dist, then scripts/verify.mjs is run on it (a sample
-//             of every STRIDE-th play, the same checks as the full run); it must exit 1 and one of the
-//             FAILED checks must be the one the mutant is aimed at.
+//   source  - one edit in src/ (or, for `script`, in scripts/build.mjs), rebuilt into a temp dist (the
+//             hosted build, with `hosted`), then scripts/verify.mjs is run on it (a sample of every
+//             STRIDE-th play, the same checks as the full run); it must exit 1 and one of the FAILED
+//             checks must be the one the mutant is aimed at.
 //   build   - one edit in scripts/frames-lib.mjs, or one flipped byte in a cached capture file, then
 //             scripts/build-drive-data.mjs runs on a temp copy; it must exit non-zero with an ASSERT
 //             FAILED line naming what it is aimed at.
@@ -17,6 +18,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawn, execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d }
@@ -55,6 +57,14 @@ const SRC = [
   { name: 'event-tick-misplaced', file: 'main.js', find: 't.style.left = `${(i / (S.PF.n - 1)) * 100}%`', rep: 't.style.left = `${(i / S.PF.n) * 100}%`', expect: /event ticks/ },
   { name: 'snap-button-off-by-one', file: 'main.js', find: "$('toSnap').addEventListener('click', () => jump(S.tl.sn))", rep: "$('toSnap').addEventListener('click', () => jump(S.tl.sn + 1))", expect: /transport: Snap/ },
   { name: 'playback-ignores-speed', file: 'main.js', find: '(dt * 1000 * S.speed) / FRAME_MS', rep: '(dt * 1000) / FRAME_MS', expect: /playback: 2x/ },
+  // the hosted build: where the frames come from
+  { name: 'hosted-fetches-the-wrong-file', hosted: true, file: 'frames.js', find: "const url = `${source.slice('files:'.length)}${gameId}.json`", rep: "const url = `${source.slice('files:'.length)}2022091500.json`", expect: /unpacks every play|22 rigs|fetched, once/ },
+  { name: 'hosted-ignores-the-http-status', hosted: true, file: 'frames.js', find: 'if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`)', rep: '', expect: /missing frames file/ },
+  { name: 'hosted-never-caches-a-game', hosted: true, file: 'frames.js', find: 'if (!games.has(gameId)) {', rep: 'if (true) {', expect: /fetched, once/ },
+  { name: 'hosted-never-reads-the-declaration', hosted: true, file: 'frames.js', find: "doc.querySelector('meta[name=\"field-frames\"]')", rep: "doc.querySelector('meta[name=\"field-framez\"]')", expect: /unpacks every play|22 rigs|missing frames file/ },
+  { name: 'hosted-build-writes-gzip-as-json', hosted: true, script: 'build.mjs', find: "fs.writeFileSync(path.join(HOSTED, 'frames', `${g}.json`), zlib.gunzipSync(gz)); return ''", rep: "fs.writeFileSync(path.join(HOSTED, 'frames', `${g}.json`), gz); return ''", expect: /byte for byte/ },
+  { name: 'hosted-build-still-embeds-the-frames', hosted: true, script: 'build.mjs', find: "zlib.gunzipSync(gz)); return '' }", rep: "zlib.gunzipSync(gz)) }", expect: /16 MiB/ },
+  { name: 'hosted-build-omits-the-declaration', hosted: true, script: 'build.mjs', find: "html = html.replace(head, () => '<meta name=\"field-frames\" content=\"files:frames/\">\\n</head>')", rep: '', expect: /unpacks every play|22 rigs|missing frames file/ },
   // pose from the measured speed and position
   { name: 'pose-ignores-speed', file: 'players.js', find: 'cyclePose(speed, ph), smoothstep(0.8, 3.0, speed))', rep: 'cyclePose(speed, ph), smoothstep(0.8, 3.0, 0))', expect: /still linemen/ },
   { name: 'linemen-lose-the-stance', file: 'players.js', find: "const OL = ['T', 'G', 'C', 'OT', 'OG']", rep: "const OL = ['OT', 'OG']", expect: /still linemen/ },
@@ -89,10 +99,21 @@ async function runSource(m) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-'))
   try {
     fs.cpSync(path.join(ROOT, 'src'), path.join(tmp, 'src'), { recursive: true })
-    applyEdit(path.join(tmp, 'src', m.file), m)
-    const dist = path.join(tmp, 'dist/index.html')
-    execFileSync('node', [path.join(ROOT, 'scripts/build.mjs'), '--src', path.join(tmp, 'src'), '--out', dist], { stdio: 'pipe', maxBuffer: 1 << 28 })
-    const r = await run('node', [path.join(ROOT, 'scripts/verify.mjs'), '--dist', dist, '--stride', String(STRIDE), '--result', path.join(tmp, 'r.json')])
+    let build = path.join(ROOT, 'scripts/build.mjs')
+    if (m.script) {
+      // a mutant of the build script itself: a copy of scripts/ beside symlinks to the real data and node_modules
+      fs.cpSync(path.join(ROOT, 'scripts'), path.join(tmp, 'scripts'), { recursive: true })
+      fs.symlinkSync(path.join(ROOT, 'data'), path.join(tmp, 'data'))
+      // esbuild comes from the playground's node_modules (above this prototype), three from the prototype's own
+      fs.mkdirSync(path.join(tmp, 'node_modules'))
+      fs.symlinkSync(path.join(ROOT, 'node_modules/three'), path.join(tmp, 'node_modules/three'))
+      fs.symlinkSync(path.dirname(createRequire(path.join(ROOT, 'scripts/build.mjs')).resolve('esbuild/package.json')), path.join(tmp, 'node_modules/esbuild'))
+      applyEdit(path.join(tmp, 'scripts', m.script), m); build = path.join(tmp, 'scripts', m.script)
+    } else applyEdit(path.join(tmp, 'src', m.file), m)
+    const dist = m.hosted ? path.join(tmp, 'dist-hosted/index.html') : path.join(tmp, 'dist/index.html')
+    try { execFileSync('node', [build, '--src', path.join(tmp, 'src'), ...(m.hosted ? ['--hosted', path.dirname(dist)] : ['--out', dist])], { stdio: 'pipe', maxBuffer: 1 << 28 }) }
+    catch (e) { console.error(`BUILD OF THE MUTANT FAILED for ${m.name} (a mutant must build): ${String(e.stderr).split('\n').slice(0, 6).join(' | ')}`); process.exit(2) }
+    const r = await run('node', [path.join(ROOT, 'scripts/verify.mjs'), '--dist', dist, ...(m.hosted ? ['--hosted'] : []), '--stride', String(STRIDE), '--result', path.join(tmp, 'r.json')])
     const red = r.out.split('\n').filter(l => l.startsWith('FAIL')).map(l => l.replace(/^FAIL\s+/, '').replace(/\s+\[.*$/, ''))
     const total = (r.out.match(/(\d+)\/(\d+) checks passed/) ?? [])[2]
     return { name: m.name, kind: 'source', caught: r.code === 1 && red.some(l => m.expect.test(l)), exit: r.code, red, checks: Number(total) || null }
@@ -125,7 +146,7 @@ const jobs = [...SRC.map(m => () => runSource(m)), ...BUILD.map(m => () => runBu
 const names = [...SRC, ...BUILD].map(m => m.name)
 if (new Set(names).size !== names.length) { console.error('duplicate mutant name'); process.exit(2) }
 // Validate every anchor BEFORE the first run, so a bad anchor is found in a second and not after an hour.
-for (const m of SRC) { const s = fs.readFileSync(path.join(ROOT, 'src', m.file), 'utf8'); const n = s.split(m.find).length - 1; if (n !== 1) { console.error(`ANCHOR NOT UNIQUE (${n}x) for ${m.name} in src/${m.file}`); process.exit(2) } if (m.find === m.rep) { console.error(`NO-OP MUTATION ${m.name}`); process.exit(2) } }
+for (const m of SRC) { const s = fs.readFileSync(path.join(ROOT, m.script ? 'scripts' : 'src', m.script ?? m.file), 'utf8'); const n = s.split(m.find).length - 1; if (n !== 1) { console.error(`ANCHOR NOT UNIQUE (${n}x) for ${m.name} in ${m.script ? 'scripts' : 'src'}/${m.script ?? m.file}`); process.exit(2) } if (m.find === m.rep) { console.error(`NO-OP MUTATION ${m.name}`); process.exit(2) } }
 for (const m of BUILD) if (!m.tamper) { const s = fs.readFileSync(path.join(ROOT, 'scripts', m.file), 'utf8'); const n = s.split(m.find).length - 1; if (n !== 1) { console.error(`ANCHOR NOT UNIQUE (${n}x) for ${m.name} in scripts/${m.file}`); process.exit(2) } }
 
 const picked = jobs.map((j, i) => ({ j, name: names[i] })).filter(x => !only || x.name === only)
