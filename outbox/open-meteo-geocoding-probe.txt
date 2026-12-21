@@ -1,4 +1,4 @@
-probe_at: 2026-12-15T07:09:55Z
+probe_at: 2026-12-21T19:35:35Z
 base: https://geocoding-api.open-meteo.com/v1/search
 
 Testing whether geocoding-by-name can replace this repo's hand-maintained
@@ -42,7 +42,7 @@ http_code: 200
 === CORS check (geocoding-api is a DIFFERENT host than api.open-meteo.com --
 the forecast endpoint's open CORS policy doesn't automatically apply here) ===
 http_code: 200
-access-control-allow-origin: *
+Access-Control-Allow-Origin: *
 VERDICT: CORS-OPEN on geocoding-api.open-meteo.com too -- browser can call it directly
 
 === VERDICT ===
