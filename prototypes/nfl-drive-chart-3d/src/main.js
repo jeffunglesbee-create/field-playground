@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { FIELD_W, HALF_W, toWorld, paintGround, buildStadium, buildGoalpost, buildPylons, buildBoards, buildSkyDome } from './field.js'
-import { makePlayer, makeKit, makeBall, poseFor, lerpPose } from './players.js'
+import { makePlayer, makeKit, makeBall, poseAt } from './players.js'
+import { loadGameFrames, framesFor, timeline, sampleAt, headingAt, ballHeight, frameName, lastEvent, FRAME_MS } from './frames.js'
 
 const DATA = JSON.parse(document.getElementById('data').textContent)
 const $ = id => document.getElementById(id)
@@ -9,6 +10,8 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 const ORD = ['', '1st', '2nd', '3rd', '4th']
 const YPS_TO_MPH = 2.0455
+const SPEEDS = [0.25, 0.5, 1, 2]
+const yawFromDeg = deg => Math.PI / 2 - (deg * Math.PI) / 180 // body angle (0 = +y, clockwise) -> rotation.y, forward = +X
 
 // result categories: colour AND a text label are always shown together
 const RESULT = {
@@ -23,8 +26,8 @@ const resOf = d => RESULT[d.kind === 'patOnly' ? 'PAT only' : d.result] ?? { c: 
 
 // ------------------------------------------------------------------ state
 const S = {
-  gi: 0, mode: 'board', di: null, pi: 0, t: 0, cam: 'all22', sel: null, hov: null,
-  labels: true, names: true, vec: true, body: true, size: 1.4, playing: false, speed: 0.5,
+  gi: 0, mode: 'board', di: null, pi: 0, f: 0, PF: null, tl: null, token: 0, cam: 'all22', sel: null, hov: null,
+  labels: true, names: true, vec: true, trails: true, body: true, size: 1.4, playing: false, speed: 1,
 }
 const game = () => DATA.games[S.gi]
 const drive = () => (S.di == null ? null : game().drives[S.di])
@@ -88,7 +91,8 @@ function loadGame(i) {
   if (sky) scene.remove(sky)
   sky = buildSkyDome(L); scene.add(sky)
   scene.fog = new THREE.Fog(L.night ? 0x0a1020 : L.dome ? 0x12151b : 0xc6d4df, 120, 380)
-  S.di = null; S.pi = 0; S.sel = null
+  S.di = null; S.pi = 0; S.sel = null; S.PF = null; S.tl = null; S.token++
+  loadGameFrames(g.id).then(() => { if (S.gi === i && S.mode === 'board') setNote() }, e => showError(`Tracking for this game could not be unpacked: ${e.message}`))
   renderDriveList(); setMode('board', true)
   const home = team(g.home), away = team(g.away)
   $('scoreline').innerHTML = `<span>${esc(g.away)} <b class="num">${g.awayScore}</b></span><span>${esc(g.home)} <b class="num">${g.homeScore}</b></span><span>${esc(g.date)} · ${esc(g.stadium ?? '')}</span><span>${esc(g.roof ?? '')} · ${esc(g.surface ?? '')}${g.temp != null ? ` · ${g.temp}°F` : ''}${g.wind != null ? ` · wind ${g.wind}` : ''}</span>`
@@ -120,47 +124,41 @@ function selectDrive(i) {
   setGround(off, def, team(g.home), g.surface)
   buildDriveStrip(); renderStrip()
   const first = d.plays.findIndex(p => p.trk)
-  selectPlay(first >= 0 ? first : 0, true)
+  const done = selectPlay(first >= 0 ? first : 0, true)
   renderDriveListSel()
+  return done
 }
 
-// ------------------------------------------------------------------ the 22 players for the current play
+// ------------------------------------------------------------------ the 22 players and the ball for the current play
 let rigs = []
-function clearRigs() { disposeGroup(rigG); rigs = [] }
-function lerpAngle(a, b, t) { let d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return a + d * t }
-const faceOf = (dx, dy) => Math.atan2(dy, dx) // dy in world Z; rotation.y = atan2(-dz, dx) handled by caller
+function clearRigs() { disposeGroup(rigG); rigs = []; ballMesh = null }
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
+const throwWindow = (f, pf) => (pf == null ? 0 : Math.max(0, 1 - Math.abs(f - pf) / 4)) // frames around pass_forward
 
 function buildRigs() {
   clearRigs()
   const p = play(), d = drive(), g = game()
-  if (!p?.trk) return
-  const T = p.trk, n = T.ids.length
+  if (!p?.trk || !S.PF) return
+  const T = p.trk, PF = S.PF, tl = S.tl
   const offTeam = team(d.team), defTeam = team(d.def)
   kitO = makeKit(offTeam, d.team === g.home); kitD = makeKit(defTeam, d.def === g.home)
-  const hasRel = !!T.r
   const idxOf = id => T.ids.indexOf(id)
   const target = p.recvId != null ? idxOf(p.recvId) : -1
   const passer = p.passerId != null ? idxOf(p.passerId) : -1
-  for (let i = 0; i < n; i++) {
-    const id = T.ids[i], side = T.side[i], pos = T.pos[i]
-    const info = DATA.players[id] ?? {}
-    const sx = T.s[i * 2], sy = T.s[i * 2 + 1]
-    const rx = hasRel ? T.r[i * 2] : sx, ry = hasRel ? T.r[i * 2 + 1] : sy
-    const moved = Math.hypot(rx - sx, ry - sy)
+  const gunAt = tl.lineSet ?? tl.sn
+  for (let i = 0; i < T.ids.length; i++) {
+    const id = T.ids[i], side = T.side[i]
+    const info = DATA.players[id]
+    const pos = info.p
     const rig = makePlayer({ kit: side === 'O' ? kitO : kitD, number: info.j, nflId: id })
-    const faceSnap = side === 'O' ? 0 : Math.PI
-    // facing at release is inferred: the way the player travelled, QB toward the target, otherwise unchanged
-    let faceRel = faceSnap
-    if (moved > 1.5) faceRel = Math.atan2(ry - sy, rx - sx) * -1 // y(football) up = -Z, so negate for rotation.y
-    if (i === passer && target >= 0 && hasRel) faceRel = Math.atan2(T.r[target * 2 + 1] - ry, T.r[target * 2] - rx) * -1
-    const o = { i, id, side, pos, info, rig, sx, sy, rx, ry, moved, faceSnap, faceRel, isPasser: i === passer, isTarget: i === target,
-      poseA: poseFor(pos, side, 'snap', 0, i === passer), poseB: hasRel ? poseFor(pos, side, 'release', moved, i === passer) : poseFor(pos, side, 'snap', 0, i === passer) }
+    const o = { i, id, side, pos, info, rig, sx: PF.x[i][tl.sn], sy: PF.y[i][tl.sn], isPasser: i === passer, isTarget: i === target, gun: false, live: null }
     rig.root.userData.rigIndex = i
     rigG.add(rig.root); rigs.push(o)
   }
+  // shotgun is read from the tracking: the quarterback stands more than 2.5 yd from the ball when the line is set
+  for (const o of rigs) if (o.side === 'O' && o.pos === 'QB') o.gun = Math.hypot(PF.x[o.i][gunAt] - PF.x[22][gunAt], PF.y[o.i][gunAt] - PF.y[22][gunAt]) > 2.5
   applyBodies()
-  // the ball: at the centre's hands at the snap, with the passer at release (inferred, the extract has no ball)
-  ballMesh = makeBall(); rigG.add(ballMesh)
+  ballMesh = makeBall(); ballMesh.userData.yaw = 0; rigG.add(ballMesh)
 }
 function applyBodies() {
   for (const o of rigs) {
@@ -172,28 +170,30 @@ function applyBodies() {
 function parseHeightIn(h) { const m = /^(\d+)'(\d+)"$/.exec(h ?? ''); return m ? Number(m[1]) * 12 + Number(m[2]) : 73 }
 
 const ease = t => t * t * (3 - 2 * t)
+const phaseAt = (tl, f) => (tl.lineSet != null && f < tl.lineSet ? 'huddle' : f < tl.sn ? 'set' : 'play')
 function updateRigs() {
-  const t = S.t, te = ease(t)
+  const PF = S.PF, tl = S.tl
+  if (!PF || !rigs.length) return
+  const f = S.f, phase = phaseAt(tl, f)
   for (const o of rigs) {
-    const x = o.sx + (o.rx - o.sx) * t, y = o.sy + (o.ry - o.sy) * t
-    const w = toWorld(x, y)
+    const sm = sampleAt(PF, o.i, f)
+    o.live = sm
+    const w = toWorld(sm.x, sm.y)
     o.rig.root.position.set(w.x, 0, w.z)
-    o.rig.root.rotation.y = lerpAngle(o.faceSnap, o.faceRel, te)
-    o.rig.setPose(lerpPose(o.poseA, o.poseB, te))
+    o.rig.root.rotation.y = yawFromDeg(sm.o) // the measured body orientation
+    o.rig.setPose(poseAt({ pos: o.pos, side: o.side, phase, speed: sm.s, ph: sm.ph, throwK: o.isPasser ? throwWindow(f, tl.pf) : 0, gun: o.gun }))
     o.rig.ring.visible = S.sel === o.id
     o.rig.ring.material.color.set(S.sel === o.id ? 0xffffff : 0xffd24a)
     o.rig.marker.material.opacity = S.hov === o.id ? 0.75 : 0.3
   }
   if (ballMesh) {
-    const c = rigs.find(o => o.pos === 'C' && o.side === 'O'), q = rigs.find(o => o.isPasser)
-    if (!c) { ballMesh.visible = false } else {
-      ballMesh.visible = true
-      const cw = toWorld(c.sx, c.sy), qw = q ? toWorld(q.sx + (q.rx - q.sx) * t, q.sy + (q.ry - q.sy) * t) : cw
-      const k = q ? Math.min(1, t / 0.12) : 0
-      ballMesh.position.set(cw.x + (qw.x - cw.x) * ease(k), 0.32 + (q ? (t > 0.12 ? 1.5 * Math.min(1, (t - 0.12) * 6) : 0.5 * k) : 0), cw.z + (qw.z - cw.z) * ease(k))
-      ballMesh.rotation.y = 0
-    }
+    const b = sampleAt(PF, 22, f), w = toWorld(b.x, b.y)
+    ballMesh.position.set(w.x, ballHeight(PF, tl, f), w.z) // x, y tracked; height inferred
+    const hd = headingAt(PF, 22, f, 3)
+    if (hd != null) ballMesh.userData.yaw = yawFromDeg(hd)
+    ballMesh.rotation.y = ballMesh.userData.yaw
   }
+  updateOverlayLive()
 }
 
 // ------------------------------------------------------------------ per-play overlays
@@ -205,8 +205,11 @@ function curtain(x, color, h = 1.1) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(FIELD_W, h), mat(color, { op: 0.13, dw: false })); m.userData.ownMat = true
   m.rotation.y = Math.PI / 2; m.position.set(x - 60, h / 2, 0); return m
 }
+let trailObjs = [], arrowObjs = []
+const SHAFT = new THREE.BoxGeometry(1, 0.03, 0.09).translate(0.5, 0, 0); SHAFT.userData.shared = true
+const HEAD = new THREE.ConeGeometry(0.2, 0.5, 10).rotateZ(-Math.PI / 2).translate(0.25, 0, 0); HEAD.userData.shared = true
 function buildOverlay() {
-  disposeGroup(playG)
+  disposeGroup(playG); trailObjs = []; arrowObjs = []
   const p = play(); if (!p) return
   const x = losOff(p)
   playG.add(flatLine(x, 0x3b82f6, 0.24), curtain(x, 0x3b82f6))
@@ -214,38 +217,47 @@ function buildOverlay() {
     const fd = Math.min(110, x + p.ytg)
     playG.add(flatLine(fd, 0xffd400, 0.24), curtain(fd, 0xffd400))
   }
-  if (!p.trk) return
-  const T = p.trk
-  // movement vectors: straight line snap -> release (net displacement, not the path)
-  if (T.r) {
-    for (let i = 0; i < T.ids.length; i++) {
-      const a = toWorld(T.s[i * 2], T.s[i * 2 + 1]), b = toWorld(T.r[i * 2], T.r[i * 2 + 1])
-      const len = a.distanceTo(b); if (len < 0.35) continue
-      const col = T.side[i] === 'O' ? 0xffb347 : 0x7fb7ff
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(len, 0.025, 0.09), mat(col, { op: 0.9 })); bar.userData.ownMat = true
-      bar.position.copy(a).lerp(b, 0.5); bar.position.y = 0.07; bar.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x)
-      bar.userData.vec = true
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.5, 10), mat(col)); tip.userData.ownMat = true
-      tip.position.copy(b); tip.position.y = 0.08; tip.rotation.z = -Math.PI / 2; tip.rotation.order = 'YXZ'; tip.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x); tip.userData.vec = true
-      const dot = new THREE.Mesh(new THREE.CircleGeometry(0.2, 14), mat(col, { op: 0.7 })); dot.userData.ownMat = true; dot.rotation.x = -Math.PI / 2; dot.position.set(a.x, 0.06, a.z); dot.userData.vec = true
-      playG.add(bar, tip, dot)
-    }
-    // pass arc: passer at release -> landing spot (x from air yards, z from the target's release position: approximate)
-    const q = T.ids.indexOf(p.passerId), r = T.ids.indexOf(p.recvId)
-    if (q >= 0 && r >= 0 && p.ay != null) {
-      const a = toWorld(T.r[q * 2], T.r[q * 2 + 1], 2.1), b = toWorld(x + p.ay, T.r[r * 2 + 1], 1.2)
-      const dist = a.distanceTo(b)
-      const c = a.clone().lerp(b, 0.5); c.y = 2.1 + Math.min(14, 1.5 + dist * 0.22)
-      const curve = new THREE.QuadraticBezierCurve3(a, c, b)
-      const arc = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.055, 6, false), mat(0xfff2a8, { op: 0.9 })); arc.userData.ownMat = true; arc.userData.arc = true
-      const land = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.5, 24), mat(0xfff2a8, { op: 0.9 })); land.userData.ownMat = true; land.rotation.x = -Math.PI / 2; land.position.set(b.x, 0.07, b.z); land.userData.arc = true
-      playG.add(arc, land)
+  if (!p.trk || !S.PF) return
+  const PF = S.PF, tl = S.tl, n = PF.n, T = p.trk
+  for (let k = 0; k < 23; k++) {
+    const col = k === 22 ? 0xfff2a8 : T.side[k] === 'O' ? 0xffb347 : 0x7fb7ff
+    // the path travelled so far: a vertex per real sample, plus one moving vertex for the current instant
+    const arr = new Float32Array((n + 1) * 3)
+    for (let i = 0; i < n; i++) { const w = toWorld(PF.x[k][i], PF.y[k][i]); arr[i * 3] = w.x; arr[i * 3 + 1] = k === 22 ? ballHeight(PF, tl, i) : 0.07; arr[i * 3 + 2] = w.z }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr, 3)); g.setDrawRange(0, 1)
+    const line = new THREE.Line(g, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: k === 22 ? 0.95 : 0.5 }))
+    line.userData.ownMat = true; line.userData.trail = true; line.frustumCulled = false
+    playG.add(line); trailObjs.push({ k, arr, g, line })
+    if (k < 22) {
+      // velocity arrow: along the measured direction of travel, 0.4 yd per yd/s
+      const grp = new THREE.Group()
+      const shaft = new THREE.Mesh(SHAFT, mat(col, { op: 0.95 })); shaft.userData.ownMat = true
+      const head = new THREE.Mesh(HEAD, mat(col)); head.userData.ownMat = true
+      grp.add(shaft, head); grp.visible = false; playG.add(grp); arrowObjs.push({ k, grp, shaft, head })
     }
   }
   applyOverlayVisibility()
 }
+function updateOverlayLive() {
+  const PF = S.PF; if (!PF || !trailObjs.length) return
+  const f = S.f, i0 = Math.min(PF.n - 1, Math.floor(f + 1e-9))
+  for (const t of trailObjs) {
+    const sm = sampleAt(PF, t.k, f), w = toWorld(sm.x, sm.y)
+    const j = (i0 + 1) * 3
+    t.arr[j] = w.x; t.arr[j + 1] = t.k === 22 ? ballHeight(PF, S.tl, f) : 0.07; t.arr[j + 2] = w.z
+    t.g.setDrawRange(0, i0 + 2); t.g.attributes.position.needsUpdate = true
+  }
+  for (const a of arrowObjs) {
+    const sm = sampleAt(PF, a.k, f), hd = headingAt(PF, a.k, f, 0.8)
+    if (!S.vec || hd == null || sm.s < 0.8) { a.grp.visible = false; continue }
+    const len = Math.max(0.2, sm.s * 0.4), w = toWorld(sm.x, sm.y)
+    a.grp.visible = true; a.grp.position.set(w.x, 0.09, w.z); a.grp.rotation.y = yawFromDeg(hd)
+    a.shaft.scale.x = len; a.head.position.x = len
+  }
+}
 function applyOverlayVisibility() {
-  playG.traverse(o => { if (o.userData.vec) o.visible = S.vec; if (o.userData.arc) o.visible = S.t > 0.55 })
+  playG.traverse(o => { if (o.userData.trail) o.visible = S.trails })
+  updateOverlayLive()
 }
 
 // ------------------------------------------------------------------ drive strip along the near apron (drive mode)
@@ -347,6 +359,7 @@ function camPreset(name) {
     case 'qb': return { pos: V(qx.x - 8.5, 4.4, qx.z), target: V(X0 + 14, 1.1, qx.z * 0.55) }
     case 'top': return { pos: V(X0 + 2, 64, 0.01), target: V(X0 + 2, 0, 0) }
     case 'defense': return { pos: V(X0 + 31, 21, 3), target: V(X0 - 1, 0.8, 0) }
+    case 'follow': { const w = S.PF ? toWorld(sampleAt(S.PF, 22, S.f).x, sampleAt(S.PF, 22, S.f).y) : V(X0, 0, 0); return { pos: V(w.x - 15, 9, w.z + 15), target: V(w.x, 0.5, w.z) } }
     default: return { pos: V(X0 - 31, 28, 2), target: V(X0 + 6, 0, 0) } // all22: high, behind the offense
   }
 }
@@ -367,27 +380,31 @@ function setCam(name) {
 }
 
 // ------------------------------------------------------------------ selection / UI
-function selectPlay(i, keepCam) {
+async function selectPlay(i, keepCam) {
   const d = drive(); if (!d) return
-  S.pi = Math.max(0, Math.min(d.plays.length - 1, i)); S.t = 0; S.playing = false
-  const p = play()
-  S.sel = null
-  dropPlayerLabels()
-  buildRigs(); buildOverlay()
-  $('morph').disabled = !(p.trk?.r); $('morph').value = 0
-  $('play').disabled = !(p.trk?.r); $('play').textContent = 'Play'
+  S.pi = Math.max(0, Math.min(d.plays.length - 1, i)); S.playing = false
+  const p = play(), token = ++S.token
+  S.sel = null; S.PF = null; S.tl = null
+  dropPlayerLabels(); clearRigs(); disposeGroup(playG); showError(null)
+  if (p.trk) {
+    try { S.PF = await framesFor(game().id, p.id) } catch (e) { showError(`Tracking for this play could not be unpacked: ${e.message}`); return }
+    if (token !== S.token) return // another play was chosen while this one unpacked
+    S.tl = timeline(S.PF)
+    if (S.tl.sn !== p.trk.sn || S.PF.n !== p.trk.n) { showError(`The unpacked tracking (${S.PF.n} frames, snap at ${S.tl.sn}) disagrees with the play record (${p.trk.n}, ${p.trk.sn}).`); S.PF = S.tl = null; return }
+  }
+  S.f = p.trk ? (S.tl.lineSet ?? Math.max(0, S.tl.sn - 20)) : 0 // start where the line is set
+  buildRigs(); buildOverlay(); setTransport()
+  $('play').textContent = 'Play'
   updateRigs(); applyOverlayVisibility()
   const sunX = losOff(p) - 60
   sun.position.set(sunX - 18, 48, 22); sun.target.position.set(sunX + 4, 0, 0)
-  drawBoard(); setNote(); renderPlayPanel(); renderRoster(); renderCard(); renderStripSel(); renderMorph()
+  drawBoard(); setNote(); renderPlayPanel(); renderRoster(); renderCard(); renderStripSel(); renderTime()
   if (S.cam === 'drive') S.cam = 'all22'
   camTo(camPreset(S.cam), keepCam ? 1.1 : 0.8)
-  if (!keepCam) document.querySelectorAll('#camSeg button').forEach(b => b.classList.toggle('on', b.dataset.cam === S.cam))
-  else document.querySelectorAll('#camSeg button').forEach(b => b.classList.toggle('on', b.dataset.cam === S.cam))
+  document.querySelectorAll('#camSeg button').forEach(b => b.classList.toggle('on', b.dataset.cam === S.cam))
 }
 function drawBoard() {
   const p = play(), g = game(), d = drive(); if (!p) return
-  const off = d.team === g.away ? [p.sc[0], p.sc[1]] : [p.sc[0], p.sc[1]]
   const scoreAway = d.team === g.away ? p.sc[0] : p.sc[1], scoreHome = d.team === g.away ? p.sc[1] : p.sc[0]
   boards.draw([
     { text: `${g.away} ${scoreAway}`, color: '#ffffff' }, { text: `${g.home} ${scoreHome}`, color: '#ffffff', gap: 90 },
@@ -396,25 +413,47 @@ function drawBoard() {
     { text: `${d.team} ball on ${p.spot ?? ''}`, color: '#cfd6df', size: 56 },
   ])
 }
+let errorText = null
+function showError(msg) { errorText = msg; setNote() }
 function setNote() {
   const n = $('note'); const p = play()
+  if (errorText) { n.innerHTML = `<b style="color:var(--bad)">Not shown.</b> ${esc(errorText)}`; n.style.display = ''; return }
   if (S.mode === 'board') {
-    n.innerHTML = `<b>Game board.</b> Every drive of ${esc(game().away)} at ${esc(game().home)} as a lane on the field. ${esc(game().away)} drives left to right, ${esc(game().home)} right to left. White dots are plays with 22-player tracking; dark dots have none. Click a lane.`
+    n.innerHTML = `<b>Game board.</b> Every drive of ${esc(game().away)} at ${esc(game().home)} as a lane on the field. ${esc(game().away)} drives left to right, ${esc(game().home)} right to left. White dots are plays with full tracking; dark dots have none. Click a lane.`
   } else if (p?.trk) {
-    const rel = p.trk.r
-    n.innerHTML = rel ? `<b>Tracked play.</b> Real x/y for all 22 players at the snap and at the pass release. Motion between them is <b>interpolated</b>; body pose and facing are <b>inferred</b>; the ball is placed, not tracked.`
-      : `<b>Tracked at the snap only.</b> This play has no pass_forward frame in the extract (sack, scramble or no throw recorded).`
+    n.innerHTML = `<b>Tracked play, every 0.1 s.</b> Position, speed and body orientation of all 22 players and the ball are the archive's samples; between two samples the page interpolates. Stance and stride are <b>drawn</b> from the measured speed; the ball's height is <b>inferred</b>.`
   } else {
-    n.innerHTML = `<b>No tracking for this play.</b> The extract holds dropbacks only: runs, kicks and penalties have the situation and model context below but no player positions. Use the chips to move to a tracked play.`
+    n.innerHTML = `<b>No tracking for this play.</b> The archive lists scrimmage runs and passes only, and not all of those. Punts, field goals, extra points and penalty-only plays have the situation and model context below but no player positions. Use the chips to move to a tracked play.`
   }
   n.style.display = ''
 }
-function renderMorph() {
-  const p = play(); if (!p) { $('morphLbl').textContent = ''; return }
-  if (!p.trk) { $('morphLbl').textContent = 'no tracking'; return }
-  if (!p.trk.r) { $('morphLbl').textContent = 'snap frame only'; return }
-  const ttt = p.ttt
-  $('morphLbl').textContent = S.t <= 0.001 ? 'snap (real)' : S.t >= 0.999 ? 'release (real)' : `interpolated${ttt ? ` · ${(S.t * ttt).toFixed(2)}s of ${ttt.toFixed(2)}s` : ''}`
+
+// ---- time: the scrubber, the buttons, the label
+const KEY_EV = new Set(['ball_snap', 'snap_direct', 'pass_forward', 'pass_arrived', 'pass_outcome_caught', 'pass_outcome_incomplete', 'pass_outcome_interception', 'pass_outcome_touchdown', 'handoff', 'tackle', 'qb_sack', 'touchdown', 'out_of_bounds', 'fumble', 'qb_kneel'])
+function setTransport() {
+  const ok = !!(play()?.trk && S.PF)
+  for (const id of ['play', 'toStart', 'toSnap', 'toRel', 'toEnd', 'scrub']) $(id).disabled = !ok
+  const bar = $('evbar'); bar.innerHTML = ''
+  if (!ok) { $('scrub').max = 1000; $('scrub').value = 0; return }
+  $('toRel').disabled = S.tl.pf == null
+  $('scrub').max = (S.PF.n - 1) * 10
+  for (const [i, name] of S.PF.ev) {
+    const t = el('i', KEY_EV.has(name) ? 'k' : ''); t.dataset.frame = i; t.dataset.name = name
+    t.style.left = `${(i / (S.PF.n - 1)) * 100}%`
+    t.title = `${name.replace(/_/g, ' ')} · ${((i - S.tl.sn) / 10).toFixed(1)} s from snap`
+    bar.appendChild(t)
+  }
+}
+function renderTime() {
+  const p = play()
+  if (!p) { $('timeLbl').textContent = ''; return }
+  if (!p.trk) { $('timeLbl').textContent = 'no tracking'; return }
+  if (!S.PF) { $('timeLbl').textContent = 'unpacking…'; return }
+  const f = S.f, sec = (f - S.tl.sn) / 10, real = Math.abs(f - Math.round(f)) < 1e-6
+  const ev = lastEvent(S.PF, f)
+  $('timeLbl').textContent = `${sec < -0.05 ? '−' : sec > 0.05 ? '+' : ''}${Math.abs(sec).toFixed(1)} s · frame ${Math.round(f) + 1}/${S.PF.n} · ${real ? 'recorded sample' : 'interpolated'}${ev ? ` · ${ev[1].replace(/_/g, ' ')}` : ''}`
+  $('timeLbl').title = `${frameName(S.PF, f).replace('_', ' ').toLowerCase()}; seconds are measured from the snap`
+  $('scrub').value = Math.round(f * 10)
 }
 
 function renderDriveList() {
@@ -503,32 +542,43 @@ function afterSel() {
   updateRigs(); renderCard()
 }
 
+const mph = v => v * YPS_TO_MPH
 function renderCard() {
   const b = $('cardBody'); const p = play(); const o = rigs.find(r => r.id === S.sel)
-  if (!o || !p?.trk) { b.innerHTML = `<div class="empty">${p?.trk ? 'Click a player in the scene or the list.' : 'No tracked players on this play.'}</div>`; return }
-  const T = p.trk, los = losOff(p), i = o.i
+  if (!o || !p?.trk || !S.PF) { b.innerHTML = `<div class="empty">${p?.trk ? 'Click a player in the scene or the list.' : 'No tracked players on this play.'}</div>`; return }
+  const PF = S.PF, tl = S.tl, los = losOff(p), i = o.i, st = PF.stat[i], n = PF.n
   const opp = rigs.filter(r => r.side !== o.side), mates = rigs.filter(r => r.side === o.side && r.id !== o.id)
-  const nearest = (list, fx, fy) => list.map(r => ({ r, d: Math.hypot(r[fx[0]] - o[fx[0]], r[fy[0]] - o[fy[0]]) })).sort((a, b) => a.d - b.d)[0]
-  const nOppS = nearest(opp, ['sx'], ['sy']), nMateS = nearest(mates, ['sx'], ['sy'])
-  const c = rigs.find(r => r.pos === 'C' && r.side === 'O')
-  const ballY = c ? c.sy : null
+  const nearest = (list, at) => list.map(r => ({ r, d: Math.hypot(PF.x[r.i][at] - PF.x[i][at], PF.y[r.i][at] - PF.y[i][at]) })).sort((a, b) => a.d - b.d)[0]
+  const nOppS = nearest(opp, tl.sn), nMateS = nearest(mates, tl.sn)
   const depth = o.sx - los
-  const lat = ballY != null ? o.sy - ballY : null // + is the offense's left
+  const lat = o.sy - PF.y[22][tl.sn] // + is the offense's left; from the tracked ball at the snap
   const info = o.info
-  let moveHtml = ''
-  if (T.r) {
-    const nOppR = opp.map(r => ({ r, d: Math.hypot(r.rx - o.rx, r.ry - o.ry) })).sort((a, b) => a.d - b.d)[0]
-    const mph = p.ttt ? (o.moved / p.ttt) * YPS_TO_MPH : null
-    moveHtml = `<dt>Net move to release</dt><dd class="num">${o.moved.toFixed(1)} yd (${(o.rx - o.sx >= 0 ? '+' : '') + (o.rx - o.sx).toFixed(1)} downfield, ${(o.ry - o.sy >= 0 ? '+' : '') + (o.ry - o.sy).toFixed(1)} toward offense's left)</dd>
-      <dt>Avg net speed</dt><dd class="num">${mph != null ? `≥ ${mph.toFixed(1)} mph (net move ÷ time to throw; the path is not tracked)` : 'needs time to throw'}</dd>
-      <dt>Nearest opponent at release</dt><dd class="num">${nOppR.d.toFixed(1)} yd · ${esc(nOppR.r.info.n ?? '')} ${esc(nOppR.r.pos)}</dd>`
-  }
+  const at = fr => `${((fr - tl.sn) / 10).toFixed(1)} s`
+  const dSnap = PF.cum[i][n - 1] - PF.cum[i][tl.sn]
+  let rel = ''
+  if (tl.pf != null) { const nr = nearest(opp, tl.pf); rel = `<dt>Nearest opponent at release</dt><dd class="num">${nr.d.toFixed(1)} yd · ${esc(nr.r.info.n ?? '')} ${esc(nr.r.pos)}</dd>` }
+  // speed over the play, the snap marked, a cursor that follows the scrubber
+  const top = Math.max(8, st.top), W = 240, H = 44
+  const pts = Array.from(PF.s[i], (v, k) => `${((k / (n - 1)) * W).toFixed(1)},${(H - (v / top) * (H - 4) - 1).toFixed(1)}`).join(' ')
   b.innerHTML = `<div class="nm"><span class="num" style="color:var(--dim)">#${info.j ?? ''}</span> ${esc(info.n ?? 'unknown')}</div>
     <div class="meta">${esc(o.pos)} · ${esc(o.side === 'O' ? drive().team : drive().def)}${o.isPasser ? ' · passer' : ''}${o.isTarget ? ' · target' : ''}</div>
+    <dl class="kv"><dt>Now</dt><dd class="num" id="cardLive"></dd>
+    <dt>Top speed</dt><dd class="num">${mph(st.top).toFixed(1)} mph (${st.top.toFixed(1)} yd/s) at ${at(st.topAt)}</dd>
+    <dt>Peak accel.</dt><dd class="num">${st.peakA.toFixed(1)} yd/s² at ${at(st.peakAt)}</dd>
+    <dt>Distance run</dt><dd class="num">${st.dist.toFixed(1)} yd in the play · ${dSnap.toFixed(1)} yd after the snap</dd></dl>
+    <svg id="spk" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Speed over the play, snap marked"><polyline points="${pts}" fill="none" stroke="#7fb7ff" stroke-width="1.2" vector-effect="non-scaling-stroke"/><line x1="${(tl.sn / (n - 1)) * W}" x2="${(tl.sn / (n - 1)) * W}" y1="0" y2="${H}" stroke="#ffd24a" stroke-width="1" vector-effect="non-scaling-stroke"/><line id="spkCur" x1="0" x2="0" y1="0" y2="${H}" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
     <dl class="kv"><dt>Height / weight</dt><dd class="num">${esc(info.h ?? '–')} · ${info.w ?? '–'} lb</dd><dt>College</dt><dd>${esc(info.c ?? '–')}</dd><dt>NFL experience</dt><dd class="num">${info.e == null ? '–' : info.e + ' yr'}</dd>
-    <dt>Alignment at snap</dt><dd class="num">${Math.abs(depth).toFixed(1)} yd ${depth >= 0 ? 'beyond' : 'behind'} the line${lat != null ? `, ${Math.abs(lat).toFixed(1)} yd ${lat >= 0 ? 'left' : 'right'} of the ball` : ''}</dd>
+    <dt>Alignment at snap</dt><dd class="num">${Math.abs(depth).toFixed(1)} yd ${depth >= 0 ? 'beyond' : 'behind'} the line, ${Math.abs(lat).toFixed(1)} yd ${lat >= 0 ? 'left' : 'right'} of the ball</dd>
     <dt>Nearest teammate</dt><dd class="num">${nMateS.d.toFixed(1)} yd · ${esc(nMateS.r.info.n ?? '')} ${esc(nMateS.r.pos)}</dd>
-    <dt>Nearest opponent</dt><dd class="num">${nOppS.d.toFixed(1)} yd · ${esc(nOppS.r.info.n ?? '')} ${esc(nOppS.r.pos)}</dd>${moveHtml}</dl>`
+    <dt>Nearest opponent</dt><dd class="num">${nOppS.d.toFixed(1)} yd · ${esc(nOppS.r.info.n ?? '')} ${esc(nOppS.r.pos)}</dd>${rel}</dl>`
+  updateCardLive()
+}
+function updateCardLive() {
+  const live = $('cardLive'), o = rigs.find(r => r.id === S.sel)
+  if (!live || !o?.live || !S.PF) return
+  const sm = o.live
+  live.textContent = `${mph(sm.s).toFixed(1)} mph · ${sm.a.toFixed(1)} yd/s² · facing ${sm.o == null ? '–' : Math.round(sm.o) + '° (90 = downfield)'}`
+  const cur = $('spkCur'); if (cur) { const x = (S.f / (S.PF.n - 1)) * 240; cur.setAttribute('x1', x); cur.setAttribute('x2', x) }
 }
 
 // ------------------------------------------------------------------ picking
@@ -576,35 +626,51 @@ function boot() {
   $('modeBoard').addEventListener('click', () => setMode('board'))
   $('modeDrive').addEventListener('click', () => { if (S.di != null) setMode('drive') })
   const seg = $('camSeg')
-  for (const [k, label] of [['all22', 'All-22'], ['sideline', 'Sideline'], ['qb', 'QB view'], ['top', 'Top'], ['defense', 'Defense end'], ['drive', 'Whole drive']]) {
+  for (const [k, label] of [['all22', 'All-22'], ['sideline', 'Sideline'], ['qb', 'QB view'], ['top', 'Top'], ['defense', 'Defense end'], ['drive', 'Whole drive'], ['follow', 'Follow ball']]) {
     const b = el('button', '', label); b.dataset.cam = k
     b.addEventListener('click', () => { if (k === 'drive') { S.cam = 'drive'; document.querySelectorAll('#camSeg button').forEach(x => x.classList.toggle('on', x === b)); camTo(camPreset('drive')) } else setCam(k) })
     seg.appendChild(b)
   }
-  $('morph').addEventListener('input', e => { S.t = Number(e.target.value) / 1000; S.playing = false; $('play').textContent = 'Play'; afterT() })
+  const spd = $('spdSeg')
+  for (const v of SPEEDS) { const b = el('button', v === S.speed ? 'on' : '', `${v}×`); b.dataset.speed = v; b.addEventListener('click', () => setSpeed(v)); spd.appendChild(b) }
+  $('scrub').addEventListener('input', e => { S.playing = false; $('play').textContent = 'Play'; setFrame(Number(e.target.value) / 10) })
   $('play').addEventListener('click', () => {
+    if (!S.PF) return
     if (S.playing) { S.playing = false; $('play').textContent = 'Play'; return }
-    if (S.t >= 0.999) S.t = 0
+    if (S.f >= S.PF.n - 1 - 1e-6) setFrame(S.tl.lineSet ?? Math.max(0, S.tl.sn - 20))
     S.playing = true; $('play').textContent = 'Pause'
   })
+  const jump = f => { S.playing = false; $('play').textContent = 'Play'; setFrame(f) }
+  $('toStart').addEventListener('click', () => jump(0))
+  $('toSnap').addEventListener('click', () => jump(S.tl.sn))
+  $('toRel').addEventListener('click', () => jump(S.tl.pf))
+  $('toEnd').addEventListener('click', () => jump(S.PF.n - 1))
   $('optLabels').addEventListener('change', e => { S.labels = e.target.checked })
   $('optNames').addEventListener('change', e => { S.names = e.target.checked })
   $('optVec').addEventListener('change', e => { S.vec = e.target.checked; applyOverlayVisibility() })
+  $('optTrail').addEventListener('change', e => { S.trails = e.target.checked; applyOverlayVisibility() })
   $('optBody').addEventListener('change', e => { S.body = e.target.checked; applyBodies() })
   $('size').addEventListener('input', e => { S.size = Number(e.target.value) / 10; applyBodies() })
   window.addEventListener('keydown', e => {
     if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return
-    if (S.mode === 'drive' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { const d = drive(); selectPlay(S.pi + (e.key === 'ArrowRight' ? 1 : -1), true); e.preventDefault() }
+    if (S.mode === 'drive' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { selectPlay(S.pi + (e.key === 'ArrowRight' ? 1 : -1), true); e.preventDefault() }
     else if (S.mode === 'drive' && e.key === ' ') { $('play').click(); e.preventDefault() }
+    else if (S.mode === 'drive' && S.PF && (e.key === ',' || e.key === '.')) { S.playing = false; $('play').textContent = 'Play'; setFrame(Math.round(S.f) + (e.key === '.' ? 1 : -1)); e.preventDefault() }
+    else if (S.mode === 'drive' && (e.key === '[' || e.key === ']')) { const j = SPEEDS.indexOf(S.speed) + (e.key === ']' ? 1 : -1); if (SPEEDS[j]) setSpeed(SPEEDS[j]) }
     else if (e.key === 'Escape' && S.mode === 'drive') setMode('board')
-    else if (S.mode === 'drive' && /^[1-6]$/.test(e.key)) document.querySelectorAll('#camSeg button')[Number(e.key) - 1]?.click()
+    else if (S.mode === 'drive' && /^[1-7]$/.test(e.key)) document.querySelectorAll('#camSeg button')[Number(e.key) - 1]?.click()
   })
   new ResizeObserver(resize).observe(canvas)
   loadGame(0)
   $('loading').remove()
   requestAnimationFrame(frame)
 }
-function afterT() { $('morph').value = Math.round(S.t * 1000); updateRigs(); applyOverlayVisibility(); renderMorph() }
+function setFrame(f) {
+  if (!S.PF) return
+  S.f = clamp(f, 0, S.PF.n - 1)
+  updateRigs(); renderTime(); updateCardLive()
+}
+function setSpeed(v) { S.speed = v; document.querySelectorAll('#spdSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.speed) === v)) }
 
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return
@@ -617,11 +683,14 @@ let last = performance.now(), frames = 0
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now
   stepTween(now)
-  if (S.playing && play()?.trk?.r) {
-    const dur = play().ttt ?? 2.5
-    S.t = Math.min(1, S.t + (dt * S.speed) / dur)
-    if (S.t >= 1) { S.playing = false; $('play').textContent = 'Play' }
-    afterT()
+  if (S.playing && S.PF) {
+    const end = S.PF.n - 1
+    setFrame(Math.min(end, S.f + (dt * 1000 * S.speed) / FRAME_MS)) // real time at 1x: 10 frames a second
+    if (S.f >= end) { S.playing = false; $('play').textContent = 'Play' }
+  }
+  if (S.cam === 'follow' && !tween && ballMesh && S.mode === 'drive') {
+    const dx = (ballMesh.position.x - controls.target.x) * 0.2, dz = (ballMesh.position.z - controls.target.z) * 0.2
+    camera.position.x += dx; camera.position.z += dz; controls.target.x += dx; controls.target.z += dz
   }
   controls.update()
   updateLabels()
@@ -633,7 +702,7 @@ function frame(now) {
 // test/verification hook (read-only snapshot, no behaviour)
 window.__drive = {
   S, DATA, THREE,
-  info: () => ({ mode: S.mode, game: game().id, drive: S.di, play: S.pi, rigs: rigs.length, tracked: !!play()?.trk, frames, tris: renderer.info.render.triangles, calls: renderer.info.render.calls, players: rigs.map(o => ({ id: o.id, side: o.side, pos: o.pos, n: o.info.n, j: o.info.j, pose: [o.poseA, o.poseB] })) }),
-  api: { selectDrive, selectPlay, setMode, setCam, setT: v => { S.t = v; afterT() }, loadGame, camera, controls, rigs: () => rigs, scene, renderer, rigGroup: rigG, laneCount: () => laneMeshes.length, overlay: playG, ball: () => ballMesh },
+  info: () => ({ mode: S.mode, game: game().id, drive: S.di, play: S.pi, rigs: rigs.length, tracked: !!play()?.trk, frame: S.f, n: S.PF?.n ?? null, frames, tris: renderer.info.render.triangles, calls: renderer.info.render.calls, players: rigs.map(o => ({ id: o.id, side: o.side, pos: o.pos, n: o.info.n, j: o.info.j, gun: o.gun })) }),
+  api: { selectDrive, selectPlay, setMode, setCam, setFrame, setSpeed, loadGame, camera, controls, rigs: () => rigs, scene, renderer, rigGroup: rigG, laneCount: () => laneMeshes.length, overlay: playG, ball: () => ballMesh, play: () => play(), timeline: () => S.tl, tracking: () => S.PF, framesFor, sampleAt, trails: () => trailObjs, arrows: () => arrowObjs },
 }
 boot()

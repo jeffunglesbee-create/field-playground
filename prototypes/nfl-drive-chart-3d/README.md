@@ -1,46 +1,51 @@
 # nfl-drive-chart-3d
 
-NFL drive charts in three.js with all 22 players. Sandbox prototype (nothing here ships; see `docs/OPERATING-MODE.md`).
+NFL drive charts in three.js with all 22 players, driven by every recorded frame. Sandbox prototype (nothing here ships; see `docs/OPERATING-MODE.md`).
 
 ## What it is
 
 - **Game board.** Pick one of 7 games (2022 week 2). Every drive is a lane on a 3D field: left-to-right for the away team, right-to-left for the home team, coloured and labelled by result. White dots mark plays that have 22-player tracking.
-- **Drive view.** Click a lane or a drive in the list. The plays of the drive are chips along the bottom (arrow keys step through them). For each tracked play all 22 players stand where the data puts them at the snap, and at the pass release (slider or Play).
-- **Context on every play.** Down and distance, spot, clock, score, win probability, EPA, formation, offense and defense personnel, defenders in the box, pass rushers, coverage, time to throw, pressure, target route, air yards, completion probability. Click any player for name, number, height, weight, college, experience, alignment, nearest teammate and opponent, net movement.
-- **Cameras.** All-22 (high, behind the offense), Sideline, QB view, Top, Defense end, Whole drive. Drag to orbit, scroll to zoom.
+- **Drive view.** Click a lane or a drive in the list. The plays of the drive are chips along the bottom (arrow keys step through them). Each tracked play opens on the line-up before the snap and plays through every recorded frame (10 per second): position, speed and body orientation of all 22 players and the football.
+- **Transport.** Play/pause (Space), 0.25x / 0.5x / 1x / 2x (`[` `]`), Start / Snap / Release / End, a scrubber with the play's events on it (ball snap, pass forward, tackle, ...), and `,` `.` to step one frame. The time label says how far from the snap, which frame of how many, whether the instant is a recorded sample or an interpolation between two, and the latest event.
+- **Context on every play.** Down and distance, spot, clock, score, win probability, EPA, formation, offense and defense personnel, defenders in the box, pass rushers, coverage, time to throw, pressure, target route, air yards, completion probability.
+- **Player cards.** Click any player: name, number, position (the archive's fine one: T, G, C, DE, NT, OLB, CB, FS ...), height, weight, college, experience, then from the tracking: live speed and acceleration at the scrubber, top speed (mph and yd/s) and when, peak acceleration, distance run in the play and after the snap, a speed sparkline, alignment at the snap, nearest teammate and opponent at the snap and at the release.
+- **Overlays.** Trails (the path each of the 22 and the ball has travelled so far in the play, the ball at its inferred height), velocity arrows (0.4 yd per yd/s along the direction of travel), jersey number and surname labels, line of scrimmage and first-down line.
+- **Cameras.** All-22, Sideline, QB view, Top, Defense end, Whole drive, and Follow ball. Drag to orbit, scroll to zoom. Keys 1 to 7.
 - **Real height and weight** scale each body (toggle). Player size slider enlarges all players for readability (exaggerated on purpose, default 1.4x).
 
 ## Build and verify
 
 ```
 npm install                 # three only; esbuild comes from the playground's node_modules
-npm run data                # joins 5 sources into data/drives-2022-w2.json (downloads to data/.cache)
-npm run build               # dist/index.html: one file, no network at runtime
-npm run verify              # opens dist/index.html in Chromium, 16 checks, each prints its denominator
-node scripts/mutate.mjs     # 8 mutations; each must turn the verifier red
+npm run data                # joins the sources into data/drives-2022-w2.json and data/frames/*.json.gz
+npm run build               # dist/index.html: one file with the tracking embedded, no network at runtime
+npm run verify              # opens dist/index.html in Chromium, every tracked play, every check prints its denominator
+node scripts/mutate.mjs     # each mutation of the decoder, the page and the build must turn a check red
 ```
 
 In a container whose Chromium is not the revision Playwright expects, set `PW_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium`.
+`npm run data` needs the capture's files at a pinned commit of the client repo (`scripts/frames-lib.mjs`): it reads them from a local checkout when one holds the pin, else through `gh api`. The frames are not committed here (they are tracking data from a Kaggle archive, so they are rebuilt from the pin; `data/frames/` and `dist/` are gitignored).
 
 ## Data lineage (all real)
 
 | Layer | Source | Joined on |
 |---|---|---|
-| 22-player x/y at `ball_snap` and `pass_forward` | NFL Big Data Bowl 2022 wk 2, via `field-laboratory/data/bdb-event-frames-2022-w2.json` | n/a |
+| 10 Hz x, y, speed, acceleration, body orientation of 22 players and the football, every frame of the play | NFL Big Data Bowl 2022 week 2 (Kaggle archive `nfl-big-data-bowl-archived-data-2025`), captured by the client repo (`jubilant-bassoon` `outbox/bdb-full-frames/`, commit `5a1157a`), read at that pin | n/a |
+| Fine position (T, G, C, DE, DT, NT, OLB, ILB, MLB, CB, FS, SS ...) | the same archive's `players.csv`, captured at the same commit | `nflId` |
 | Down, distance, drive, description, EPA, WP | nflverse `play_by_play_2022` | `old_game_id`, `play_id` |
 | Formation, personnel, coverage, time to throw, pressure, route | nflverse `pbp_participation_2022` | `old_game_id`, `play_id` |
 | Name, jersey, height, weight, college, experience | nflverse `roster_weekly_2022` (week 2) | `gsis_it_id` = tracking `nflId` |
 | Stadium, roof, surface, spread, coaches | nflverse `games.csv`, `teams_colors_logos.csv` | game id |
 
-`scripts/build-drive-data.mjs` asserts every join and exits non-zero if one stops holding. Measured 2026-12-20: 545/545 tracked plays join pbp and participation, tracked offense equals `posteam` on all 545, participation `players_on_play` equals the tracked 22 ids on 545/545, 11,990/11,990 tracked player-slots resolve to a roster entry with matching team.
+`scripts/build-drive-data.mjs` asserts every join and exits non-zero if one stops holding. Measured 2026-12-21: the capture's files equal the report's sha256 and each decode reproduces the capture's own checksum (7 of 7 games); 839/839 tracked plays join pbp and participation, tracked offense equals `posteam` on all 839, participation ids equal the captured 22 on 839/839, 11 v 11 by club on 839/839, exactly one SNAP frame at the `ball_snap` (or `snap_direct`) event on 839/839, 18,458/18,458 player-slots have an archive position and a roster row with matching team; and the earlier two-frame extract in field-laboratory agrees with the full-frame decode on 22,792/22,792 positions.
 
 ## What is NOT real (and is labelled in the page)
 
-- **Tracking is dropbacks only.** 545 of 1,066 plays (51%). Runs, kicks and penalties have context but no positions.
-- **Two frames per play.** Nothing between snap and release was recorded in this extract. The slider and Play button interpolate linearly and say "interpolated".
-- **Pose and facing are inferred** from role and from how far the player travelled. Orientation, speed and the ball are not in the extract; the ball is placed at the centre at the snap and at the passer after.
-- **Pass arc** ends at the line of scrimmage plus real air yards, at the target's real release-frame width. Approximate.
-- **Net speed** is net move divided by time to throw: a lower bound, the path is not tracked.
+- **839 of 1,066 plays are tracked (79%).** Runs 303/331, passes 525/545, QB kneels 11/12 (the 20 + 28 + 1 plays of those types that are missing were not investigated either). Punts (0/65), field goals (0/19), extra points (0/37) and no-plays (0/57) have context but no positions: the archive's play list for these 7 games holds 840 plays, none of those four types, and why was not investigated. Those plays say "no tracking".
+- **The ball's height is inferred.** Its x and y are tracked; its height is not. It sits on the ground until the snap, is carried at chest height, and flies a parabola between `pass_forward` and the arrival. The page labels it as inferred.
+- **Pose is inferred, facing is measured.** The tracking has no joints. Stance (three-point, passing set, stride) is chosen from position, phase and measured speed, and the stride's pace follows the distance run. Body orientation is the measured `o` and equals the capture to 7e-6 degrees. Velocity arrows are the measured speed along the displacement.
+- **Direction of motion `d` is not embedded** (it is derived from the displacement for the arrows; the capture holds it and measured 99.9% agreement).
+- **Heights differ from the archive's on 94 of 516 players** by -3 to +2 inches; the roster's is displayed. Weights are equal.
 - **Uniforms** are team colours (home coloured, visitors white), not exact kits. The stadium is generic, not a model of the venue; day, night and dome follow kick time and roof.
 - Temperature and wind are blank in the source for these games and are shown as "not recorded".
-- 1 tracked play has no centre in the offense, so its ball is hidden rather than guessed. 1 BAL "drive" is a PAT row with no scrimmage play and is listed but has no lane.
+- 1 BAL "drive" is a PAT row with no scrimmage play and is listed but has no lane.

@@ -1,0 +1,62 @@
+# Session 2026-12-21 — nfl-drive-chart-3d plays every recorded frame
+
+Repo: field-playground (sandbox). Prototype: `prototypes/nfl-drive-chart-3d`. Experiment: `docs/EXPERIMENT-nfl-drive-chart-3d.md`.
+Follows `cc-session-2026-12-20-nfl-drive-chart-3d.md` (two frames per play, dropbacks only). The capture this uses was built in the client repo the same day (`jubilant-bassoon` `outbox/cc-session-2026-12-21-bdb-full-frames-capture.md`, data at commit `5a1157a`).
+
+## What changed
+
+- **Data.** `scripts/frames-lib.mjs` reads the capture at a pinned commit (`5a1157af…`), from a local checkout's object store when it holds the pin and through `gh api` otherwise. Each file's sha256 must equal the capture's report and each decode must reproduce the capture's own checksum. `scripts/build-drive-data.mjs` joins it to nflverse and writes `data/drives-2022-w2.json` (1,078 KB) and `data/frames/<game>.json.gz` (not committed: tracking data from a Kaggle archive; rebuilt from the pin).
+- **Page.** `src/frames.js` decodes a play (entity-major delta series, angles wrapped at 3600), samples it at any fractional frame, derives the stride phase from distance run, and infers the ball's height. `src/main.js`: playback at 0.25x to 2x, scrubber with event ticks, frame stepping, Start / Snap / Release / End, trails and velocity arrows for all 22 and the ball, a follow-ball camera, and player cards with live speed, top speed, peak acceleration, distance run, a speed sparkline and alignment. Bodies take the measured orientation; stance and stride are drawn from position, phase and measured speed (`src/players.js` `poseAt`).
+- **Build.** `scripts/build.mjs` embeds each game's frames (base64 of the gzipped file) as a `<script type="application/octet-stream">`, unpacked on demand with `DecompressionStream`: one file, no network. `dist/index.html` is 17.9 MB (17,902 KB: js 800, data 1,078, tracking 15.6 MB). The `d` field (direction of motion) is not embedded: it is derived from the displacement, the capture measured 99.9% agreement, and leaving it out takes the seven games' frames from 16,382,220 to 12,297,710 bytes gzipped (24.9% less; measured 2026-12-21 from the pinned files and the embedded ones).
+- **Players.** The nflverse roster groups positions (OL, DL, LB, DB); the archive's `players.csv` has T, G, C, DE, DT, NT, OLB, ILB, MLB, CB, FS, SS. The client's `capture-bdb-players.py` (run 50705910425, commit `5a1157a`) captured it for the 516 tracked ids; the page uses the archive's position and the roster's name, jersey, height, weight, college and experience.
+
+## Premises tested before building (one command each)
+
+| premise | command | result |
+|---|---|---|
+| the capture is the pinned bytes and decodes to what the capture checksummed | sha256 against the report; JS decode, checksum against `checksum_built` | 7/7 files, 7/7 checksums equal; the JS decode reproduces the Python one |
+| both transports return the same bytes | local object store vs `gh api` | identical |
+| the capture holds the same plays, events and positions as the earlier two-frame extract | every extract position against the full-frame decode at the same event frame | 22,792/22,792 x and y equal over 545 plays; side and team 22,792/22,792; position code 22,792/22,792 |
+| every captured play joins pbp and participation, offense is `posteam` | join 839 plays | 839/839; `posteam`/`defteam` equal `off`/`def` 839/839; participation ids equal the captured 22 ids 839/839 |
+| each play has 22 players and a football, 11 v 11 by club, one SNAP frame at the snap event | count | 839/839 (836 `ball_snap`, 3 `snap_direct`) |
+| every tracked player has an archive position and a roster row whose team equals the club | join 18,458 player-slots (516 ids) | 18,458/18,458 and 18,458/18,458 |
+| roster name equals the archive's | compare 516 ids | 512/516; the 4 differences are spellings of the same people (Robby Anderson / Robbie Chosen, Jacob / Jake Martin, Josh Allen / Josh Hines-Allen, Joe / Joseph Fortson) and are an exact allowlist in the build |
+| roster height equals the archive's | compare 516 ids | differs by -3 to +2 inches for 94; weight equal for all 516; the roster's is displayed |
+| `o` means "faces", 0 = +y, clockwise; downfield for the offense is 90 | `scripts/probe-orientation.mjs` (`data/orientation-probe.txt`) | at the snap offense faces 85.9 deg and defense 267.5 deg (n = 9,229 each, concentration 0.89 and 0.82); of 161,950 player-frames above 5 yd/s the body is within 45 deg of the direction of motion on 80.6% and within 90 deg on 96.4% |
+| the tracked ball at the snap sits on the pbp line of scrimmage | all 839 plays | median 0.33 yd, 95th percentile 1.59 yd, max 4.42 yd |
+
+## Verified (artifacts: `data/verify-result.json`, `data/mutation-result.json`, `data/orientation-probe.txt`)
+
+- **35/35 checks on `dist/index.html`, every tracked play (stride 1), each printing its denominator:** 839/839 plays unpack to the capture's own numbers on x, y, s, a, o of 23 entities (134,779 frames); 120,692/120,692 sampled player-frames equal the capture in position (max error 0) and speed, and in body orientation to 8.5e-6 deg; 5,486/5,486 sampled ball frames; halfway between two samples is the midpoint, the facing the shorter-arc mean, and the label says interpolated, 839 plays x 22; event ticks 839/839 at their frames; top speed and distance run 18,458/18,458 player-plays; 226/226 untracked plays show no players, a disabled transport and the no-tracking note; LOS drawn on 1,065/1,065 plays, first-down line on 1,027/1,027; labels 22/22; 66/66 player cards (22 players on a pass, a run and a sack); 7/7 cameras; 0 console messages; 0 network requests.
+- **34/34 mutations caught,** each by the check built for it (`scripts/mutate.mjs`; anchors asserted unique and applied before each run): 29 mutants of the decoder, sampler, page and pose, each run through the verifier on every 12th play (64 tracked plays and 28 untracked), and 5 of the build (checksum drops a field, decode without angle wrap, quantiser off by one, embed writes y as x, and one flipped byte in a cached capture file).
+
+## Defects found on the way (all in the checks or the first drafts, none in what the checks guard)
+
+| defect | how found | fix |
+|---|---|---|
+| the sweep never called `loadGame` for its game | the first run crashed in `selectDrive` ("reading 'team'") | `A.loadGame(gi)` at the sweep start |
+| event ticks compared at 1e-6 percent | FAIL 3/64 at a sample; read the real `style.left` values: Chrome serialises to 6 significant digits (`52.6718%` for 52.67175...%) | tolerance 0.001 percent, printed in the check; the `/(n-1)` to `/n` mutant moves ticks about 0.6% and is still caught |
+| stance check failed on 4 of 4,169 linemen-plays | FAIL only in the full sweep (the sample missed it); probe listed 4 players, all in game 2022091500 play 281, whose capture starts at the snap (`sn` 0, no `line_set`), so frame `sn - 1` is -1 clamped to the snap frame, where the pass-set pose is right | the check requires `sn >= 1`; the full run is now 4,165/4,165 |
+| "12 of 516 ids have no roster row" (client commit `e1f9d35` message and `capture-bdb-players.py` docstring) | my first probe split the roster CSV on commas and misaligned quoted fields; the build's real parser shows a roster row for all 516 | corrected in the build script's comments here; the client's text is corrected by a follow-up commit there. The players capture stays: the real reason is the coarse roster position |
+| roster name equals archive name asserted for every id | failed 18,346/18,458 | four spellings of the same people, now an exact allowlist |
+| `selectDrive` returned no promise | the verifier awaits it | returns the `selectPlay` promise |
+
+## Not verified
+
+- **The page inside claude.ai's sandboxed frame.** Verified at `file://` (opaque origin) in Chromium on SwiftShader; the claude.ai frame was not opened. The previous artifact version is the 1.9 MB page; the new one is 17.5 MiB, over the 16 MiB a hosted page may be, so it was not republished as one file (see Carry-forward).
+- **Real GPU.** All rendering ran on SwiftShader (software GL); frame-rate under a real GPU is unmeasured.
+- **Pose fidelity.** Stance and stride are drawn, not measured, and judged from screenshots only.
+- **Why 20 passes, 28 runs and 1 kneel are not in the archive** (and why no punt, field goal, extra point or no-play is). The archive's play list for these games holds 840 plays; not investigated.
+- **Large-file behaviour in the viewer** (a 2 to 3 MB page plus 5 to 7 MB per game) is unmeasured until published.
+
+## Known limits (all labelled in the page)
+
+839 of 1,066 plays tracked (79%); ball height inferred; pose drawn from measured speed; ball-at-snap is within 2 yd of the pbp line on 95% of plays and 4.42 yd at the worst; team-colour uniforms; generic stadium.
+
+## For the owner (Rule 45: no legal verdict, flagged for a human)
+
+The Big Data Bowl archive's terms of use for redistributing per-frame tracking were not read or assessed. This repo does not commit the frames (`data/frames/` is gitignored and `data/drives-2022-w2.json` holds identities, play context and event frame numbers, not positions), because ChatGPT has read access to this repo (`docs/OPERATING-MODE.md`). The client repo's `outbox/bdb-full-frames/` does hold the per-frame data in its history, and the published artifact embeds it. Whether either is acceptable is the owner's call.
+
+## Carry-forward
+
+Filed here, not deferred silently: **hosted build of the page** (`scripts/build.mjs --hosted`: a 2.4 MB `index.html` plus `frames/<game>.json`, 5 to 7 MB each, 43.6 MB in all) so the artifact stays under the 16 MiB page cap; its own commit and its own verification (same sweep over http, a missing frames file is a named error). The single-file build stays the default and the verified one.

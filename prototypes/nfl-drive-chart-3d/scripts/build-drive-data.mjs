@@ -1,20 +1,28 @@
-// Builds data/drives-2022-w2.json for the 3D drive-chart prototype.
+// Builds data/drives-2022-w2.json and data/frames/<gameId>.json.gz for the 3D drive-chart
+// prototype.
 //
 // Sources (all real, none synthesised):
-//   1. TRACKING  field-laboratory/data/bdb-event-frames-2022-w2.json
-//                NFL Big Data Bowl 2022 W2: x/y of all 22 players at ball_snap and
-//                pass_forward, offense-right frame, yards. Dropback plays only.
-//   2. CONTEXT   nflverse pbp 2022 (down, distance, drive, desc, EPA, WP ...)
+//   1. TRACKING  every 10 Hz frame of every scrimmage play of 7 week-2 games, NFL Big Data Bowl
+//                2022 via the client repo's capture (jubilant-bassoon outbox/bdb-full-frames),
+//                read at a pinned commit (scripts/frames-lib.mjs). Each file's sha256 must equal the
+//                capture's report and each decode must reproduce the capture's own checksum.
+//   2. IDENTITY  position from the archive's players.csv (same capture): T, G, C, DE, DT, NT, OLB, ILB,
+//                MLB, CB, FS, SS ... for all 516 tracked ids. The nflverse weekly roster groups them
+//                (OL, DL, LB, DB) so it cannot pose or label a tackle against a guard. Name, jersey,
+//                height, weight, college and experience come from nflverse roster_weekly 2022 (week 2),
+//                joined on gsis_it_id == tracking nflId; it has a row for every one of the 516.
+//   3. CONTEXT   nflverse pbp 2022 (down, distance, drive, desc, EPA, WP ...)
 //                nflverse pbp_participation 2022 (formation, personnel, coverage,
 //                time to throw, pressure, route)
-//   3. IDENTITY  nflverse roster_weekly 2022 (week 2): name, jersey, height, weight,
-//                college. Joined on gsis_it_id == tracking nflId.
 //   4. GAME      nflverse games.csv, teams_colors_logos.csv
+//   5. CROSS-CHECK  field-laboratory/data/bdb-event-frames-2022-w2.json, the earlier two-frame
+//                extract. It is not drawn; every one of its positions must equal the full-frame
+//                decode at the same event frame, or the build stops.
 //
 // Every join premise is asserted, not assumed (see ASSERT blocks): the script
 // exits non-zero if one stops holding.
 //
-// Usage: node scripts/build-drive-data.mjs [--bdb <path>] [--cache <dir>]
+// Usage: node scripts/build-drive-data.mjs [--bdb <path>] [--cache <dir>] [--client <checkout>]
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -22,6 +30,7 @@ import zlib from 'node:zlib'
 import crypto from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import * as L from './frames-lib.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
@@ -29,6 +38,10 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, all) => (
 const BDB = path.resolve(args.bdb ?? path.join(ROOT, '../../../field-laboratory/data/bdb-event-frames-2022-w2.json'))
 const CACHE = path.resolve(args.cache ?? path.join(ROOT, 'data/.cache'))
 const OUT = path.join(ROOT, 'data/drives-2022-w2.json')
+const FRAMES_OUT = path.join(ROOT, 'data/frames')
+// A local checkout of the client repo is a faster copy of the pinned files; they are accepted only if
+// their sha256 equals the capture report's, which is itself read at the pin.
+const CLIENT = path.resolve(args.client ?? path.join(ROOT, '../../../jubilant-bassoon'))
 const WEEK = 2
 
 const SOURCES = {
@@ -83,10 +96,12 @@ const r3 = v => (v == null ? null : Math.round(v * 1000) / 1000)
 
 // ---------------------------------------------------------------- load
 console.log('inputs')
-const bdbRaw = JSON.parse(fs.readFileSync(BDB, 'utf8'))
+const bdbRaw = JSON.parse(fs.readFileSync(BDB, 'utf8')) // the two-frame extract: a cross-check, not drawn
 const bdb = bdbRaw.data
-const gameIds = [...new Set(bdb.map(e => e.gameId))].sort()
-console.log(`  tracking: ${bdb.length} events, ${gameIds.length} games, ${BDB}`)
+const cap = L.loadCapture({ cache: path.join(CACHE, 'frames'), local: CLIENT })
+for (const pr of cap.problems) console.error('  capture:', pr)
+const gameIds = [...cap.games.keys()].sort((a, b) => a - b)
+console.log(`  tracking: ${gameIds.length} games, ${[...cap.games.values()].reduce((n, g) => n + g.decoded.length, 0)} plays at ${L.PIN.slice(0, 8)}; two-frame extract (cross-check): ${bdb.length} events, ${BDB}`)
 
 const pbp = loadTable(fetchCached('pbp'), true)
 const part = loadTable(fetchCached('participation'))
@@ -110,48 +125,82 @@ const rosterByIt = new Map(rosW.filter(r => r[R.gsis_it_id]).map(r => [r[R.gsis_
 const itByGsis = new Map(rosW.filter(r => r[R.gsis_it_id]).map(r => [r[R.gsis_id], r[R.gsis_it_id]]))
 
 // ---------------------------------------------------------------- tracking
-const frames = new Map() // key -> {snap, rel}
-for (const e of bdb) {
-  const k = e.gameId + '|' + e.playId
-  const f = frames.get(k) ?? {}
-  f[e.event === 'ball_snap' ? 'snap' : 'rel'] = e.players
-  frames.set(k, f)
-}
+const capPlays = new Map() // 'game|play' -> { g, p, play, dec }
+for (const [g, gm] of cap.games) for (const d of gm.decoded) capPlays.set(g + '|' + d.p, { ...d, g })
+const sideOf = (pl, k) => (pl.clubs[k] === pl.off ? 'O' : 'D')
 console.log('premises')
-let nJoin = 0, nPosteam = 0, nPart = 0, nIdsEq = 0, nSameSet = 0, nHaveRel = 0, nRoster = 0, nRosterTeam = 0, nSnapOK = 0
-for (const [k, f] of frames) {
-  if (!f.snap) continue
-  nSnapOK++
+ASSERT(cap.problems.length === 0, `the capture is what was built: every file's sha256 equals the capture report's, and every game's decode reproduces its checksum (${cap.games.size} games, ${capPlays.size} plays)`)
+ASSERT(JSON.stringify(gameIds) === JSON.stringify([...new Set(bdb.map(e => e.gameId))].sort((a, b) => a - b)), `the capture and the two-frame extract cover the same games: ${gameIds.join(',')}`)
+let nJoin = 0, nPosteam = 0, nPart = 0, nIdsEq = 0, nShape = 0, nSides = 0, nSnap = 0, nBdb = 0, nRoster = 0, nRosterTeam = 0
+const normName = n => String(n ?? '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g, '').replace(/[^a-z]/g, '')
+for (const [k, c] of capPlays) {
+  const pl = c.play
   const row = pbpByKey.get(k)
-  if (row) {
-    nJoin++
-    const offTeams = new Set(f.snap.filter(p => p.side === 'offense').map(p => p.team))
-    if (offTeams.size === 1 && offTeams.has(row[P.posteam])) nPosteam++
-  }
+  if (row) { nJoin++; if (pl.off === row[P.posteam] && pl.def === row[P.defteam]) nPosteam++ }
   const pr = partByKey.get(k)
   if (pr) {
     nPart++
     const a = new Set(pr[part.idx.players_on_play].split(';'))
-    const b = new Set(f.snap.map(p => String(p.nflId)))
+    const b = new Set(pl.ids.slice(0, 22).map(String))
     if (a.size === 22 && b.size === 22 && [...b].every(x => a.has(x))) nIdsEq++
   }
-  if (f.rel) {
-    nHaveRel++
-    const a = new Set(f.snap.map(p => p.nflId)), b = new Set(f.rel.map(p => p.nflId))
-    if (a.size === 22 && b.size === 22 && [...a].every(x => b.has(x))) nSameSet++
-  }
-  for (const p of f.snap) {
-    const rr = rosterByIt.get(String(p.nflId))
-    if (rr) { nRoster++; if (rr[R.team] === p.team) nRosterTeam++ }
+  if (pl.ids.length === 23 && pl.ids[22] === 0 && pl.ids.slice(0, 22).every(i => i > 0) && pl.n >= 2) nShape++
+  const sides = pl.ids.slice(0, 22).map((_, i) => sideOf(pl, i))
+  if (sides.filter(x => x === 'O').length === 11 && sides.filter(x => x === 'D').length === 11) nSides++
+  const snaps = pl.ft.filter(f => f[1] === 'SNAP'), se = pl.ev.filter(e => e[1] === 'ball_snap' || e[1] === 'snap_direct')
+  if (snaps.length === 1 && se.length === 1 && se[0][0] === snaps[0][0]) nSnap++
+  for (let i = 0; i < 22; i++) {
+    const id = pl.ids[i], b = cap.players.players[String(id)]
+    if (b?.p) nBdb++
+    const rr = rosterByIt.get(String(id))
+    if (rr) { nRoster++; if (rr[R.team] === pl.clubs[i]) nRosterTeam++ }
   }
 }
-ASSERT(nSnapOK === nJoin, `every tracked play joins pbp on (old_game_id, play_id): ${nJoin}/${nSnapOK}`)
-ASSERT(nPosteam === nSnapOK, `pbp posteam == tracked offense team: ${nPosteam}/${nSnapOK}`)
-ASSERT(nPart === nSnapOK, `every tracked play has a participation row: ${nPart}/${nSnapOK}`)
-ASSERT(nIdsEq === nSnapOK, `participation players_on_play == the tracked 22 ids: ${nIdsEq}/${nSnapOK}`)
-ASSERT(nSameSet === nHaveRel, `snap and pass_forward carry the same 22 ids: ${nSameSet}/${nHaveRel}`)
-ASSERT(nRoster === nSnapOK * 22, `every tracked player resolves via gsis_it_id: ${nRoster}/${nSnapOK * 22}`)
-ASSERT(nRosterTeam === nRoster, `roster team == tracking team for every player: ${nRosterTeam}/${nRoster}`)
+const nCap = capPlays.size
+ASSERT(nJoin === nCap, `every captured play joins pbp on (old_game_id, play_id): ${nJoin}/${nCap}`)
+ASSERT(nPosteam === nCap, `pbp posteam/defteam == the capture's offense/defense club: ${nPosteam}/${nCap}`)
+ASSERT(nPart === nCap, `every captured play has a participation row: ${nPart}/${nCap}`)
+ASSERT(nIdsEq === nCap, `participation players_on_play == the captured 22 ids: ${nIdsEq}/${nCap}`)
+ASSERT(nShape === nCap, `every captured play has 22 players then the football (id 0), at least 2 frames: ${nShape}/${nCap}`)
+ASSERT(nSides === nCap, `every captured play has 11 offense and 11 defense by club: ${nSides}/${nCap}`)
+ASSERT(nSnap === nCap, `every captured play has exactly one SNAP frame and it is the ball_snap (or snap_direct) event: ${nSnap}/${nCap}`)
+ASSERT(nBdb === nCap * 22, `every tracked player has a position in the archive's players.csv: ${nBdb}/${nCap * 22}`)
+ASSERT(nRosterTeam === nRoster, `roster team == tracking club for every tracked player: ${nRosterTeam}/${nRoster}`)
+const idsAll = new Set([...capPlays.values()].flatMap(c => c.play.ids.slice(0, 22)))
+ASSERT(nRoster === nCap * 22, `every tracked player resolves via gsis_it_id in the week-2 roster: ${nRoster}/${nCap * 22} (${idsAll.size} distinct ids)`)
+// Four people are spelled differently in the two sources (a rename and three short forms). Each was
+// read and is the same person: same club (asserted above) and same position group. The list is exact:
+// a fifth mismatch fails the build rather than being waved through.
+const NAME_VARIANTS = { 43808: 'Robby Anderson / Robbie Chosen', 46255: 'Jacob Martin / Jake Martin', 47790: 'Josh Allen / Josh Hines-Allen', 48683: 'Joe Fortson / Joseph Fortson' }
+const nameDiff = [...idsAll].filter(i => normName(rosterByIt.get(String(i))?.[R.full_name]) !== normName(cap.players.players[String(i)]?.n))
+ASSERT(JSON.stringify(nameDiff.map(String).sort()) === JSON.stringify(Object.keys(NAME_VARIANTS).sort()), `roster name == the archive's name for every tracked id except the four known spellings (${Object.values(NAME_VARIANTS).join('; ')}): ${idsAll.size - nameDiff.length}/${idsAll.size} equal, differing ids ${nameDiff.join(',')}`)
+ASSERT(idsAll.size === Object.keys(cap.players.players).length && [...idsAll].every(i => cap.players.players[String(i)]), `the players file holds exactly the tracked ids: ${idsAll.size}/${Object.keys(cap.players.players).length}`)
+
+// the two-frame extract against the full-frame decode: every position, side, team and position code
+{
+  let compared = 0, equal = 0, plays = new Set(), missPlay = 0, missEv = 0, missPl = 0, sideEq = 0, sideN = 0, posEq = 0, posN = 0, teamEq = 0
+  for (const e of bdb) {
+    const c = capPlays.get(e.gameId + '|' + e.playId)
+    if (!c) { missPlay++; continue }
+    const evn = e.event === 'ball_snap' ? ['ball_snap', 'snap_direct'] : [e.event]
+    const hit = c.play.ev.find(x => evn.includes(x[1]))
+    if (!hit) { missEv++; continue }
+    plays.add(e.gameId + '|' + e.playId)
+    for (const q of e.players) {
+      const kk = c.play.ids.indexOf(q.nflId)
+      if (kk < 0 || kk > 21) { missPl++; continue }
+      compared++
+      if (c.dec.x[kk][hit[0]] === L.cents(q.x) && c.dec.y[kk][hit[0]] === L.cents(q.y)) equal++
+      sideN++; if ((q.side === 'offense' ? 'O' : 'D') === sideOf(c.play, kk)) sideEq++
+      posN++; if (q.pos === cap.players.players[String(q.nflId)]?.p) posEq++
+      if (q.team === c.play.clubs[kk]) teamEq++
+    }
+  }
+  ASSERT(missPlay === 0 && missEv === 0 && missPl === 0, `every play, event and player of the two-frame extract is in the capture: absent plays ${missPlay}, events ${missEv}, players ${missPl} (of ${bdb.length} events)`)
+  ASSERT(compared > 0 && equal === compared, `every x/y of the two-frame extract equals the full-frame decode at the same event frame: ${equal}/${compared} positions over ${plays.size} plays`)
+  ASSERT(sideEq === sideN && teamEq === compared, `side and team agree: side ${sideEq}/${sideN}, team ${teamEq}/${compared}`)
+  ASSERT(posEq === posN, `the extract's position code equals the archive players.csv position: ${posEq}/${posN}`)
+}
 
 // ---------------------------------------------------------------- teams / games
 const T = teams.idx
@@ -183,14 +232,16 @@ function resultOf(r) {
   return r[P.play_type] === 'no_play' ? 'nplay' : (r[P.play_type] || 'other')
 }
 
+// One record per tracked id: position from the archive (T, G, C, DE, NT, OLB, FS ...), everything else
+// from the week-2 roster (asserted above to have a row for every id). The roster's height differs from
+// the archive's for 94 of the 516 ids (by -3 to +2 inches, measured 2026-12-21); weight agrees for all.
+// The roster is the later source and is what the page shows.
 const players = {}
-function addPlayer(itId, fallbackTeam) {
+function addPlayer(itId, club) {
   const k = String(itId)
   if (players[k]) return
-  const rr = rosterByIt.get(k)
-  players[k] = rr
-    ? { n: rr[R.full_name], j: num(rr[R.jersey_number]), p: rr[R.position], t: rr[R.team], h: inchesToFtIn(rr[R.height]), w: num(rr[R.weight]), c: str(rr[R.college]), e: num(rr[R.years_exp]) }
-    : { n: null, j: null, p: null, t: fallbackTeam ?? null }
+  const rr = rosterByIt.get(k), b = cap.players.players[k]
+  players[k] = { n: rr[R.full_name], j: num(rr[R.jersey_number]), p: b.p, t: club, h: inchesToFtIn(rr[R.height]), w: num(rr[R.weight]), c: str(rr[R.college]), e: num(rr[R.years_exp]) }
 }
 
 // ---------------------------------------------------------------- build games
@@ -211,7 +262,7 @@ for (const g of gameRows) {
     const plays = drs.map(r => {
       const k = oldId + '|' + r[P.play_id]
       const pr = partByKey.get(k)
-      const fr = frames.get(k)
+      const fr = capPlays.get(k)
       const PI = part.idx
       const recvIt = itByGsis.get(r[P.receiver_player_id])
       const passIt = itByGsis.get(r[P.passer_player_id])
@@ -233,16 +284,14 @@ for (const g of gameRows) {
         route: pr ? str(pr[PI.route]) : null, mz: pr ? str(pr[PI.defense_man_zone_type]) : null, cov: pr ? str(pr[PI.defense_coverage_type]) : null,
       }
       if (r[P.touchdown] === '1' && play.sc[0] != null && play.sc[2] != null) { tdChecked++; if (play.sc[2] - play.sc[0] >= 6 || play.sc[3] - play.sc[1] >= 6) tdDeltaOk++ }
-      if (fr?.snap) {
-        const ids = fr.snap.map(p => p.nflId)
-        for (const p of fr.snap) addPlayer(p.nflId, p.team)
-        const relBy = fr.rel ? new Map(fr.rel.map(p => [p.nflId, p])) : null
+      if (fr) {
+        const pl = fr.play
+        pl.ids.slice(0, 22).forEach((id, i) => addPlayer(id, pl.clubs[i]))
+        // the frame arrays themselves are not in this file: they ship per game in data/frames
         play.trk = {
-          ids,
-          pos: fr.snap.map(p => p.pos),
-          side: fr.snap.map(p => (p.side === 'offense' ? 'O' : 'D')).join(''),
-          s: fr.snap.flatMap(p => [r2(p.x), r2(p.y)]),
-          r: relBy ? fr.snap.flatMap(p => { const q = relBy.get(p.nflId); return [r2(q.x), r2(q.y)] }) : null,
+          n: pl.n, f0: pl.f0, sn: pl.ft.find(f => f[1] === 'SNAP')[0],
+          ids: pl.ids.slice(0, 22), side: pl.ids.slice(0, 22).map((_, i) => sideOf(pl, i)).join(''),
+          ev: pl.ev, ft: pl.ft,
         }
       }
       return play
@@ -271,27 +320,57 @@ for (const g of gameRows) {
 }
 ASSERT(tdChecked > 0 && tdDeltaOk === tdChecked, `score delta >= 6 on every touchdown row: ${tdDeltaOk}/${tdChecked} (confirms posteam_score is the pre-play score)`)
 
-// every tracked play must have landed in a drive
-const trackedOut = outGames.flatMap(g => g.drives.flatMap(d => d.plays)).filter(p => p.trk).length
-ASSERT(trackedOut === nSnapOK, `every tracked play is placed in a drive: ${trackedOut}/${nSnapOK}`)
+// every captured play must have landed in a drive
 const allPlays = outGames.flatMap(g => g.drives.flatMap(d => d.plays))
-const nSnapRel = allPlays.filter(p => p.trk?.r).length
+const trackedOut = allPlays.filter(p => p.trk).length
+ASSERT(trackedOut === nCap, `every captured play is placed in a drive: ${trackedOut}/${nCap}`)
+const byType = {}
+for (const p of allPlays) { const t = (byType[p.type] ??= { plays: 0, tracked: 0 }); t.plays++; if (p.trk) t.tracked++ }
+console.log('  coverage by play type (tracked/plays):', Object.entries(byType).map(([t, v]) => `${t} ${v.tracked}/${v.plays}`).join(', '))
+const nPassFwd = allPlays.filter(p => p.trk?.ev.some(e => e[1] === 'pass_forward')).length
+
+// the copy the page embeds, one file per game
+fs.rmSync(FRAMES_OUT, { recursive: true, force: true }); fs.mkdirSync(FRAMES_OUT, { recursive: true })
+const framesMeta = {}
+for (const [g, gm] of cap.games) {
+  const emb = L.embedGame(gm.env)
+  fs.writeFileSync(path.join(FRAMES_OUT, `${g}.json.gz`), emb)
+  framesMeta[g] = { plays: gm.decoded.length, bytesGz: emb.length, sha256Gz: L.sha256(emb), sourceSha256Gz: gm.entry.sha256_gz, sourceChecksum: gm.checksum }
+}
+// the embedded copy must decode to the same x, y, s, a, o as the capture: read it back and compare
+{
+  let nSeries = 0, nEqual = 0
+  for (const [g, gm] of cap.games) {
+    const back = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(FRAMES_OUT, `${g}.json.gz`))).toString('utf8'))
+    ASSERT(back.plays.length === gm.decoded.length, `embedded game ${g} holds every play: ${back.plays.length}/${gm.decoded.length}`)
+    back.plays.forEach((pl, ix) => {
+      const ref = gm.decoded[ix]
+      const dec = L.decodePlay({ ...pl, g, d: Array(pl.ids.length * pl.n).fill(0) })
+      for (const f of L.EMBED_FIELDS) for (let k = 0; k < pl.ids.length; k++) { nSeries++; if (Int32Array.from(dec[f][k]).every((v, i) => v === ref.dec[f][k][i]) && ref.play.p === pl.p) nEqual++ }
+    })
+  }
+  ASSERT(nSeries > 0 && nEqual === nSeries, `the embedded copy decodes to the capture's series for every play, entity and field: ${nEqual}/${nSeries}`)
+}
 
 const out = {
   meta: {
-    title: 'NFL drive charts, 2022 week 2: 22-player tracking at snap and release',
+    title: 'NFL drive charts, 2022 week 2: every 10 Hz frame of 22 players and the ball',
     built: new Date().toISOString(),
     season: 2022, week: WEEK,
-    coverage: { games: outGames.length, drives: outGames.reduce((n, g) => n + g.drives.length, 0), plays: allPlays.length, trackedPlays: trackedOut, trackedWithRelease: nSnapRel },
-    scope: bdbRaw.scope,
-    coordinateConvention: bdbRaw.coordinateConvention,
+    coverage: { games: outGames.length, drives: outGames.reduce((n, g) => n + g.drives.length, 0), plays: allPlays.length, trackedPlays: trackedOut, withPassForward: nPassFwd, frames: [...capPlays.values()].reduce((n, c) => n + c.play.n, 0), players: Object.keys(players).length },
+    coordinateConvention: cap.games.values().next().value.env.coordinateConvention,
+    angleConvention: cap.games.values().next().value.env.angleConvention,
     notes: [
-      'Tracking covers dropback plays only (ball_snap on isDropback plays, or a pass_forward frame). Runs, kicks and penalties have context but no player positions.',
-      'Each tracked play has two real frames: ball_snap and pass_forward. Nothing between them was recorded in this extract; any motion shown between the frames is interpolated and labelled as such.',
-      'Orientation, speed, acceleration and the ball itself are not in this extract. Facing direction is inferred (see the legend).',
+      'Tracking is every 10 Hz frame of every scrimmage play the Big Data Bowl archive lists for these 7 games: runs, passes, sacks and kneel-downs. Punts, field goals, extra points and penalty-only plays are not in the archive and have context but no player positions.',
+      'Position (x, y), speed, acceleration and body orientation are the archive\'s measurements, one sample per 0.1 s. Between two samples the page interpolates linearly; at a sample it shows the sample itself.',
+      'Ball x and y are tracked. Ball height is not: it is inferred (on the ground before the snap, carried at chest height, an arc between pass_forward and its arrival) and is labelled so.',
+      'Body pose (stance, stride, throwing motion) is chosen from the measured speed, the event and the position. The tracking has no joint data.',
+      'Direction of motion is derived from the change of x and y; the archive\'s own dir column is not embedded (the capture measured it at 99.9% agreement with the displacement heading).',
     ],
+    frames: { pin: L.PIN, repo: L.REPO, embeddedFields: L.EMBED_FIELDS, scale: L.SCALE, angleWrap: L.ANGLE_WRAP, games: framesMeta, playersSha256: cap.playersSha },
     inputs: {
-      tracking: { file: 'field-laboratory/data/bdb-event-frames-2022-w2.json', sha256: sha(BDB), sourceDataset: bdbRaw.sourceDataset },
+      tracking: { repo: L.REPO, commit: L.PIN, dir: L.DIR, report: L.REPORT_FILE, players: L.PLAYERS_FILE, sourceDataset: cap.games.values().next().value.env.sourceDataset },
+      twoFrameExtract: { file: 'field-laboratory/data/bdb-event-frames-2022-w2.json', sha256: sha(BDB), use: 'cross-check only' },
       pbp: { url: SOURCES.pbp[0], sha256: sha(path.join(CACHE, SOURCES.pbp[1])) },
       participation: { url: SOURCES.participation[0], sha256: sha(path.join(CACHE, SOURCES.participation[1])) },
       roster: { url: SOURCES.roster[0], sha256: sha(path.join(CACHE, SOURCES.roster[1])) },

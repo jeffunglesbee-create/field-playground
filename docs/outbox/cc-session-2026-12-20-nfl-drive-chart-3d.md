@@ -1,3 +1,5 @@
+> Superseded in part: this first version had two frames per play and dropbacks only. See `cc-session-2026-12-21-nfl-drive-chart-3d-full-frames.md`.
+
 # Session 2026-12-20 — NFL drive charts in 3D with all 22 players
 
 Repo: field-playground (sandbox). Prototype: `prototypes/nfl-drive-chart-3d`. Experiment: `docs/EXPERIMENT-nfl-drive-chart-3d.md`.

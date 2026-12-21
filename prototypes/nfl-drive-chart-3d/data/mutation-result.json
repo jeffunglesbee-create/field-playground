@@ -1,86 +1,416 @@
 {
- "at": "2026-12-20T23:52:32.044Z",
+ "at": "2026-12-21T01:44:38.571Z",
+ "stride": 12,
+ "sourceMutants": 29,
+ "buildMutants": 5,
+ "caught": 34,
  "out": [
   {
-   "name": "drop-one-player",
+   "name": "decode-ignores-deltas",
+   "kind": "source",
    "caught": true,
    "exit": 1,
-   "failed": [
-    "sweep: 22 players on every tracked play (11 offense + 11 defense)",
-    "sweep: roster panel lists 22, strip lists every play",
-    "sweep: no position drift or id order mismatch",
-    "labels: all 22 on-field labels read \"jersey Surname\" from the roster",
-    "card: selecting each of the 22 shows that player's record"
-   ]
+   "red": [
+    "sweep: the page unpacks every play to the capture's own numbers",
+    "sweep: rendered position of every player equals the capture at the sampled frames",
+    "sweep: body orientation equals the capture (0 = +y, clockwise)",
+    "sweep: measured speed reaches the rig and equals the capture",
+    "sweep: the football is drawn where the capture has it",
+    "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
+    "sweep: top speed and distance run of each player equal the capture",
+    "sweep: the tracked ball at the snap sits on the pbp line of scrimmage",
+    "sweep: still linemen take the three-point stance when the line is set; the fastest player runs a stride",
+    "sweep: no unexplained mismatch",
+    "pixels: hiding the players changes the frame",
+    "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
+   ],
+   "checks": 35
   },
   {
-   "name": "flip-field-axis",
+   "name": "decode-angle-wrap-removed",
+   "kind": "source",
    "caught": true,
    "exit": 1,
-   "failed": [
-    "sweep: rendered positions equal the data at the snap",
-    "sweep: rendered positions equal the data at the release",
-    "sweep: no position drift or id order mismatch",
-    "morph: t=0.5 is the midpoint and is labelled interpolated"
-   ]
+   "red": [
+    "sweep: the page unpacks every play to the capture's own numbers",
+    "sweep: no unexplained mismatch"
+   ],
+   "checks": 35
   },
   {
-   "name": "los-off-by-ten",
+   "name": "decode-x-reads-y",
+   "kind": "source",
    "caught": true,
    "exit": 1,
-   "failed": [
+   "red": [
+    "sweep: the page unpacks every play to the capture's own numbers",
+    "sweep: rendered position of every player equals the capture at the sampled frames",
+    "sweep: the football is drawn where the capture has it",
+    "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
+    "sweep: top speed and distance run of each player equal the capture",
+    "sweep: the tracked ball at the snap sits on the pbp line of scrimmage",
+    "sweep: no unexplained mismatch",
+    "pixels: hiding the players changes the frame",
+    "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "decode-orientation-scale",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: the page unpacks every play to the capture's own numbers",
+    "sweep: body orientation equals the capture (0 = +y, clockwise)",
+    "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
+    "sweep: no unexplained mismatch"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "timeline-snap-off-by-one",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: 22 rigs on every tracked play, ids in the capture's order, 11 offense and 11 defense",
+    "sweep: play record equals the capture (frame count, first frame, snap, events, frame types)",
+    "sweep: the page unpacks every play to the capture's own numbers",
+    "sweep: rendered position of every player equals the capture at the sampled frames",
+    "sweep: body orientation equals the capture (0 = +y, clockwise)",
+    "sweep: the football is drawn where the capture has it",
+    "sweep: recorded samples are labelled recorded",
+    "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
+    "sweep: every tracked player has roster name, jersey number and the archive position",
+    "sweep: 23 trails and 22 velocity arrows are built for every tracked play",
     "sweep: LOS and first-down lines are drawn where the data puts them"
-   ]
+   ],
+   "checks": null
+  },
+  {
+   "name": "sample-frame-off-by-one",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: rendered position of every player equals the capture at the sampled frames",
+    "sweep: body orientation equals the capture (0 = +y, clockwise)",
+    "sweep: measured speed reaches the rig and equals the capture",
+    "sweep: the football is drawn where the capture has it",
+    "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
+    "sweep: no unexplained mismatch"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "interpolation-floor-only",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
+    "sweep: no unexplained mismatch"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "interpolation-half-weight",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
+    "sweep: no unexplained mismatch"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "facing-longer-arc",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
+    "sweep: no unexplained mismatch"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "top-speed-from-acceleration",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: top speed and distance run of each player equal the capture",
+    "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "distance-run-halved",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: top speed and distance run of each player equal the capture",
+    "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "ball-never-arcs",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: ball on the ground at frame 0; carried at pass_forward; an arc in between"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "yaw-mirrored",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: body orientation equals the capture (0 = +y, clockwise)",
+    "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
+    "sweep: no unexplained mismatch"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "yaw-without-quarter-turn",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: body orientation equals the capture (0 = +y, clockwise)",
+    "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
+    "sweep: no unexplained mismatch"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "field-axis-flipped",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: rendered position of every player equals the capture at the sampled frames",
+    "sweep: the football is drawn where the capture has it",
+    "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
+    "sweep: no unexplained mismatch"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "ball-follows-wrong-entity",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: the football is drawn where the capture has it",
+    "sweep: no unexplained mismatch"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "drop-one-player",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: 22 rigs on every tracked play, ids in the capture's order, 11 offense and 11 defense",
+    "sweep: play record equals the capture (frame count, first frame, snap, events, frame types)",
+    "sweep: the page unpacks every play to the capture's own numbers",
+    "sweep: rendered position of every player equals the capture at the sampled frames",
+    "sweep: body orientation equals the capture (0 = +y, clockwise)",
+    "sweep: the football is drawn where the capture has it",
+    "sweep: recorded samples are labelled recorded",
+    "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
+    "sweep: every tracked player has roster name, jersey number and the archive position",
+    "sweep: 23 trails and 22 velocity arrows are built for every tracked play"
+   ],
+   "checks": null
+  },
+  {
+   "name": "roster-join-neighbour",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
+   ],
+   "checks": 35
   },
   {
    "name": "players-never-visible",
+   "kind": "source",
    "caught": true,
    "exit": 1,
-   "failed": [
+   "red": [
     "pixels: hiding the players changes the frame"
-   ]
+   ],
+   "checks": 35
   },
   {
-   "name": "release-reads-wrong-column",
+   "name": "los-off-by-ten",
+   "kind": "source",
    "caught": true,
    "exit": 1,
-   "failed": [
-    "sweep: rendered positions equal the data at the release",
-    "sweep: no position drift or id order mismatch",
-    "morph: t=0.5 is the midpoint and is labelled interpolated"
-   ]
+   "red": [
+    "sweep: LOS and first-down lines are drawn where the data puts them"
+   ],
+   "checks": 35
   },
   {
-   "name": "roster-join-off-by-one",
+   "name": "label-shows-position-not-name",
+   "kind": "source",
    "caught": true,
    "exit": 1,
-   "failed": [
-    "sweep: every tracked player has roster name and jersey number"
-   ]
-  },
-  {
-   "name": "interpolation-unlabelled",
-   "caught": true,
-   "exit": 1,
-   "failed": [
-    "morph: t=0.5 is the midpoint and is labelled interpolated"
-   ]
-  },
-  {
-   "name": "label-shows-neighbours-name",
-   "caught": true,
-   "exit": 1,
-   "failed": [
+   "red": [
     "labels: all 22 on-field labels read \"jersey Surname\" from the roster"
-   ]
+   ],
+   "checks": 35
   },
   {
-   "name": "selection-shows-wrong-player",
+   "name": "selection-shows-neighbour",
+   "kind": "source",
    "caught": true,
    "exit": 1,
-   "failed": [
-    "card: selecting each of the 22 shows that player's record"
-   ]
+   "red": [
+    "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "card-top-speed-from-acceleration",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "time-label-swapped",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: recorded samples are labelled recorded",
+    "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
+    "sweep: no unexplained mismatch",
+    "transport: \".\" and \",\" step exactly one frame; the scrubber maps tenths of a frame and says interpolated"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "event-tick-misplaced",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: scrubber event ticks are the capture's events at their frames"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "snap-button-off-by-one",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "transport: Snap, Release, Start, End jump to the snap, pass_forward, first and last frame"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "playback-ignores-speed",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "playback: 2x advances twice the frames of 1x, 1x twice those of 0.5x, in the same wall time"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "pose-ignores-speed",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: still linemen take the three-point stance when the line is set; the fastest player runs a stride"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "linemen-lose-the-stance",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "sweep: still linemen take the three-point stance when the line is set; the fastest player runs a stride"
+   ],
+   "checks": 35
+  },
+  {
+   "name": "build-checksum-drops-a-field",
+   "kind": "build",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "ASSERT FAILED: the capture is what was built: every file's sha256 equals the capture report's, and every game's decode reproduces its checksum (7 games, 839 pla"
+   ],
+   "checks": null
+  },
+  {
+   "name": "build-decode-without-angle-wrap",
+   "kind": "build",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "ASSERT FAILED: the capture is what was built: every file's sha256 equals the capture report's, and every game's decode reproduces its checksum (7 games, 839 pla"
+   ],
+   "checks": null
+  },
+  {
+   "name": "build-quantiser-off-by-one",
+   "kind": "build",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "ASSERT FAILED: every x/y of the two-frame extract equals the full-frame decode at the same event frame: 0/22792 positions over 545 plays"
+   ],
+   "checks": null
+  },
+  {
+   "name": "build-embed-writes-y-as-x",
+   "kind": "build",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "ASSERT FAILED: the embedded copy decodes to the capture's series for every play, entity and field: 77188/96485"
+   ],
+   "checks": null
+  },
+  {
+   "name": "build-tampered-capture-file",
+   "kind": "build",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "ASSERT FAILED: the capture is what was built: every file's sha256 equals the capture report's, and every game's decode reproduces its checksum (6 games, 713 pla",
+    "ASSERT FAILED: the capture and the two-frame extract cover the same games: 2022091800,2022091801,2022091802,2022091803,2022091804,2022091805",
+    "ASSERT FAILED: roster name == the archive's name for every tracked id except the four known spellings (Robby Anderson / Robbie Chosen; Jacob Martin / Jake Marti",
+    "ASSERT FAILED: the players file holds exactly the tracked ids: 441/516",
+    "ASSERT FAILED: every play, event and player of the two-frame extract is in the capture: absent plays 166, events 0, players 0 (of 1036 events)"
+   ],
+   "checks": null
   }
  ]
 }

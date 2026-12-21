@@ -1,20 +1,63 @@
 // Verifies the DELIVERABLE (dist/index.html opened in a real browser), not the build.
 // Every check prints its own denominator (Rule 91: a PASS must say what it covered).
-// Usage: node scripts/verify.mjs [--dist <path>] [--shots <dir>]   exit 1 on any FAIL
+//
+// The reference is NOT the page's data. It is the capture itself (jubilant-bassoon, read at the pinned
+// commit by scripts/frames-lib.mjs, whose decode reproduces the capture's own checksum for every game),
+// decoded in Node. What the page unpacks, draws, labels and animates is compared with that.
+//
+// Usage: node scripts/verify.mjs [--dist <path>] [--shots <dir>] [--stride N] [--result <path>]
+//   --stride N  sweep every Nth play (the mutation harness uses it; the result file says SAMPLE and the
+//               check lines print "of <population>"). The default, 1, sweeps all of them.
+// exit 1 on any FAIL
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import * as L from './frames-lib.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d }
 const DIST = path.resolve(arg('dist', path.join(ROOT, 'dist/index.html')))
 const SHOTS = arg('shots', null)
+const STRIDE = Math.max(1, Number(arg('stride', '1')))
 const RESULT = path.resolve(arg('result', path.join(ROOT, 'data/verify-result.json')))
 const CHROME = process.env.PW_CHROMIUM_EXECUTABLE || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined)
+const CLIENT = path.resolve(arg('client', path.join(ROOT, '../../../jubilant-bassoon')))
 
 const results = []
 const check = (name, ok, detail) => { results.push({ name, ok: !!ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  [${detail}]`) }
+
+// ---- the reference: the capture, decoded in Node
+const cap = L.loadCapture({ cache: path.join(ROOT, 'data/.cache/frames'), local: CLIENT })
+if (cap.problems.length) { console.error('the capture does not match its report:', cap.problems); process.exit(2) }
+// a fingerprint both sides compute over the quantised ints of x, y, s, a, o of every entity (o not for the football)
+const HASH_SRC = `() => { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; return { add(v) { h1 = Math.imul(h1 ^ v, 2654435761); h2 = Math.imul(h2 ^ v, 1597334677) }, done() { h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16) } } }`
+const mkHasher = (0, eval)(HASH_SRC)
+const refGames = new Map()
+let refPlays = 0, refFrames = 0
+for (const [g, gm] of cap.games) {
+  const m = {}
+  for (const d of gm.decoded) {
+    const pl = d.play, n = pl.n, E = pl.ids.length
+    const sn = pl.ft.find(f => f[1] === 'SNAP')[0]
+    const pf = pl.ev.find(e => e[1] === 'pass_forward')?.[0] ?? null
+    const mid = Math.floor(n / 2)
+    const frames = [...new Set([0, sn, sn - 1, pf, n - 1, mid, mid + 1].filter(v => v != null && v >= 0 && v <= n - 1))].sort((a, b) => a - b)
+    const h = mkHasher()
+    for (let k = 0; k < E; k++) for (const f of ['x', 'y', 's', 'a', 'o']) { if (f === 'o' && (pl.nul.o ?? []).includes(k)) continue; for (const v of d.dec[f][k]) h.add(v); h.add(-1) }
+    const col = (f, k, i, sc) => d.dec[f][k][i] / sc
+    m[pl.p] = {
+      n, f0: pl.f0, sn, pf, mid, ids: pl.ids, side: pl.ids.slice(0, 22).map((_, i) => (pl.clubs[i] === pl.off ? 'O' : 'D')).join(''),
+      ev: pl.ev, ft: pl.ft, hash: h.done(),
+      top: Array.from({ length: 22 }, (_, k) => Math.max(...d.dec.s[k]) / 100),
+      dist: Array.from({ length: 22 }, (_, k) => { let t = 0; for (let i = 1; i < n; i++) t += Math.hypot(d.dec.x[k][i] - d.dec.x[k][i - 1], d.dec.y[k][i] - d.dec.y[k][i - 1]) / 100; return t }),
+      samples: frames.map(i => ({ f: i, x: d.dec.x.map((_, k) => col('x', k, i, 100)), y: d.dec.y.map((_, k) => col('y', k, i, 100)), s: d.dec.s.map((_, k) => col('s', k, i, 100)), o: d.dec.o.map((_, k) => ((pl.nul.o ?? []).includes(k) ? null : col('o', k, i, 10))) })),
+    }
+    refPlays++; refFrames += n
+  }
+  refGames.set(g, m)
+}
+console.log(`reference: ${refPlays} plays, ${refFrames} frames, ${cap.games.size} games, decoded in Node from the capture at ${L.PIN.slice(0, 8)}`)
 
 const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 })
@@ -25,12 +68,14 @@ page.on('requestfailed', r => errors.push('requestfailed: ' + r.url()))
 const requests = []; page.on('request', r => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) requests.push(r.url()) })
 
 await page.goto('file://' + DIST)
-await page.waitForFunction(() => window.__drive && window.__drive.info().frames > 5, null, { timeout: 90000 })
+await page.waitForFunction(() => window.__drive && window.__drive.info().frames > 5, null, { timeout: 120000 })
 await page.waitForTimeout(1500)
+await page.evaluate(src => { window.__mkHasher = (0, eval)(src) }, HASH_SRC)
 const shot = async name => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, name) }) } }
 
 // ---- V1 the page is self-contained
-check('self-contained: no network requests', requests.length === 0, `${requests.length} non-file requests`)
+const pageSize = fs.statSync(DIST).size
+check('self-contained: no network requests, tracking embedded', requests.length === 0, `${requests.length} non-file requests; page ${(pageSize / 1048576).toFixed(1)} MB with ${await page.evaluate(() => document.querySelectorAll('script[id^=frames-]').length)} embedded games`)
 
 // ---- V2 board: lanes
 const boardInfo = await page.evaluate(() => {
@@ -41,72 +86,195 @@ const boardInfo = await page.evaluate(() => {
 check('board: one lane per drive, every game', boardInfo.every(b => b.lanes === b.expect && b.rows === b.drives), `${boardInfo.length} games, ${boardInfo.reduce((n, b) => n + b.lanes, 0)} lanes, ${boardInfo.reduce((n, b) => n + b.rows, 0)} list rows`)
 await shot('board.png')
 
-// ---- V3 sweep every play of every drive of every game: 22 players, positions equal the data
-const sweep = await page.evaluate(() => {
-  const D = window.__drive, A = D.api
-  // independent re-implementation of the documented mapping: X = x - 60, Z = 26.65 - y
-  const W = (x, y) => [x - 60, 26.65 - y]
-  const r = { losDrawnOk: 0, fdDrawnOk: 0, fdTot: 0, plays: 0, tracked: 0, untracked: 0, rigOk: 0, sideOk: 0, posSnapOk: 0, posRelOk: 0, relPlays: 0, labelOk: 0, rosterOk: 0, chipOk: 0, namesOk: 0, namesTot: 0, losOk: 0, losTot: 0, maxErr: 0, bad: [] }
-  D.DATA.games.forEach((g, gi) => {
+// ---- V3 sweep: every play of every drive of every game, against the capture
+const agg = { plays: 0, tracked: 0, untracked: 0, untrackedOk: 0, rig: 0, ids: 0, sides: 0, rec: 0, n: 0, hash: 0, top: 0, topTot: 0, ticks: 0, tickTot: 0, tickPos: 0, roster: 0, names: 0, namesTot: 0,
+  sampleFrames: 0, posOk: 0, posTot: 0, yawOk: 0, yawTot: 0, spdOk: 0, ballOk: 0, ballTot: 0, interp: 0, interpTot: 0, labelOk: 0, labelTot: 0, maxPos: 0, maxYaw: 0,
+  los: 0, fd: 0, fdTot: 0, fdDrawnOk: 0, losBall: [], trails: 0, arrows: 0, bad: [], frames: 0, pfPlays: 0, ballArc: 0, ballCarry: 0, ballGround: 0, ballGroundTot: 0, three: 0, threeTot: 0, stride: 0, strideTot: 0, unpackMs: {} }
+for (let gi = 0; gi < boardInfo.length; gi++) {
+  const gid = boardInfo[gi].g, refG = Object.fromEntries(Object.entries(refGames.get(gid)).map(([k, v]) => [k, v]))
+  const r = await page.evaluate(async ({ gi, refG, STRIDE }) => {
+    const D = window.__drive, A = D.api, g = D.DATA.games[gi]
     A.loadGame(gi)
-    g.drives.forEach((d, di) => {
-      if (d.kind === 'patOnly') return
-      A.selectDrive(di)
-      if (document.querySelectorAll('#strip .chip').length === d.plays.length) r.chipOk++
-      d.plays.forEach((p, pi) => {
-        A.selectPlay(pi, true); r.plays++
+    const W = (x, y) => [x - 60, 26.65 - y]
+    const a = { plays: 0, tracked: 0, untracked: 0, untrackedOk: 0, rig: 0, ids: 0, sides: 0, rec: 0, n: 0, hash: 0, top: 0, topTot: 0, ticks: 0, tickTot: 0, tickPos: 0, roster: 0, names: 0, namesTot: 0,
+      sampleFrames: 0, posOk: 0, posTot: 0, yawOk: 0, yawTot: 0, spdOk: 0, ballOk: 0, ballTot: 0, interp: 0, interpTot: 0, labelOk: 0, labelTot: 0, maxPos: 0, maxYaw: 0,
+      los: 0, fd: 0, fdTot: 0, fdDrawnOk: 0, losBall: [], trails: 0, arrows: 0, bad: [], frames: 0, pfPlays: 0, ballArc: 0, ballCarry: 0, ballGround: 0, ballGroundTot: 0, three: 0, threeTot: 0, stride: 0, strideTot: 0, unpackMs: 0 }
+    const meanAng = (p, q) => ((Math.atan2(Math.sin(p) + Math.sin(q), Math.cos(p) + Math.cos(q)) * 180) / Math.PI + 360) % 360
+    let counter = 0
+    const t0 = performance.now(); let firstDone = false
+    for (let di = 0; di < g.drives.length; di++) {
+      const d = g.drives[di]
+      if (d.kind === 'patOnly') continue
+      await A.selectDrive(di)
+      for (let pi = 0; pi < d.plays.length; pi++) {
+        const p = d.plays[pi]
+        counter++
+        if (counter % STRIDE !== 0 && !(di === 0 && pi === 0)) continue
+        await A.selectPlay(pi, true); a.plays++
+        if (!firstDone) { a.unpackMs = performance.now() - t0; firstDone = true }
         const rigs = A.rigs()
-        // the blue LOS line and the yellow first-down line that were actually added to the scene
         const lines = A.overlay.children.filter(o => o.geometry?.type === 'BoxGeometry' && o.geometry.parameters.depth > 50)
-        if (lines[0] && Math.abs(lines[0].position.x - ((110 - p.yl) - 60)) < 1e-6) r.losDrawnOk++
-        if (p.dn != null && p.ytg != null) { r.fdTot++; if (lines[1] && Math.abs(lines[1].position.x - (Math.min(110, 110 - p.yl + p.ytg) - 60)) < 1e-6) r.fdDrawnOk++ }
-        if (!p.trk) { r.untracked++; if (rigs.length === 0) r.rigOk++; return }
-        r.tracked++
-        if (rigs.length === 22) r.rigOk++; else r.bad.push([g.id, p.id, 'rigs', rigs.length])
-        if (rigs.filter(o => o.side === 'O').length === 11 && rigs.filter(o => o.side === 'D').length === 11) r.sideOk++
-        if (document.querySelectorAll('#rosterBox .pl').length === 22) r.rosterOk++
-        let ok = true; A.setT(0)
-        rigs.forEach((o, i) => { const [X, Z] = W(p.trk.s[i * 2], p.trk.s[i * 2 + 1]); const e = Math.hypot(o.rig.root.position.x - X, o.rig.root.position.z - Z); r.maxErr = Math.max(r.maxErr, e); if (e > 1e-4 || o.id !== p.trk.ids[i]) ok = false })
-        if (ok) r.posSnapOk++; else r.bad.push([g.id, p.id, 'snap'])
-        if (p.trk.r) {
-          r.relPlays++; let ok2 = true; A.setT(1)
-          rigs.forEach((o, i) => { const [X, Z] = W(p.trk.r[i * 2], p.trk.r[i * 2 + 1]); const e = Math.hypot(o.rig.root.position.x - X, o.rig.root.position.z - Z); r.maxErr = Math.max(r.maxErr, e); if (e > 1e-4) ok2 = false })
-          if (ok2) r.posRelOk++; else r.bad.push([g.id, p.id, 'release'])
-          A.setT(0)
+        if (lines[0] && Math.abs(lines[0].position.x - ((110 - p.yl) - 60)) < 1e-6) a.los++
+        if (p.dn != null && p.ytg != null) { a.fdTot++; if (lines[1] && Math.abs(lines[1].position.x - (Math.min(110, 110 - p.yl + p.ytg) - 60)) < 1e-6) a.fdDrawnOk++ }
+        if (!p.trk) {
+          a.untracked++
+          if (rigs.length === 0 && document.getElementById('play').disabled && /No tracking/.test(document.getElementById('note').textContent)) a.untrackedOk++
+          continue
         }
-        // every tracked player has a real name and number from the roster join
-        rigs.forEach(o => { r.namesTot++; if (o.info.n && o.info.j != null) r.namesOk++ })
-        // the line of scrimmage drawn equals 110 - yardline_100 (offense-right frame); the centre stands within 2 yd of it
-        const c = rigs.find(o => o.pos === 'C' && o.side === 'O')
-        if (c) { r.losTot++; if (Math.abs(c.sx - (110 - p.yl)) <= 2.0) r.losOk++ }
-      })
-    })
-  })
-  return r
-})
-check('sweep: 22 players on every tracked play (11 offense + 11 defense)', sweep.rigOk === sweep.plays && sweep.sideOk === sweep.tracked, `${sweep.tracked} tracked + ${sweep.untracked} untracked = ${sweep.plays} plays; rigs ok ${sweep.rigOk}/${sweep.plays}; 11v11 ${sweep.sideOk}/${sweep.tracked}`)
-check('sweep: rendered positions equal the data at the snap', sweep.posSnapOk === sweep.tracked, `${sweep.posSnapOk}/${sweep.tracked} plays x 22 players, max error ${sweep.maxErr.toExponential(1)} yd`)
-check('sweep: rendered positions equal the data at the release', sweep.posRelOk === sweep.relPlays, `${sweep.posRelOk}/${sweep.relPlays} plays with a pass_forward frame`)
-check('sweep: every tracked player has roster name and jersey number', sweep.namesOk === sweep.namesTot, `${sweep.namesOk}/${sweep.namesTot} player-slots`)
-check('sweep: roster panel lists 22, strip lists every play', sweep.rosterOk === sweep.tracked, `roster ${sweep.rosterOk}/${sweep.tracked}; strips ${sweep.chipOk} drives`)
-check('sweep: centre within 2 yd of the LOS from yardline_100', sweep.losOk === sweep.losTot, `${sweep.losOk}/${sweep.losTot} plays with an offensive C (1 tracked play has none)`)
-check('sweep: LOS and first-down lines are drawn where the data puts them', sweep.losDrawnOk === sweep.plays && sweep.fdDrawnOk === sweep.fdTot, `LOS ${sweep.losDrawnOk}/${sweep.plays} plays; first-down line ${sweep.fdDrawnOk}/${sweep.fdTot} plays with a down`)
-check('sweep: no position drift or id order mismatch', sweep.bad.length === 0, `${sweep.bad.length} bad${sweep.bad.length ? ' e.g. ' + JSON.stringify(sweep.bad.slice(0, 3)) : ''}`)
+        a.tracked++
+        const ref = refG[p.id], PF = A.tracking(), tl = A.timeline()
+        if (!ref || !PF) { a.bad.push([g.id, p.id, 'noref-or-noframes']); continue }
+        if (rigs.length === 22) a.rig++; else { a.bad.push([g.id, p.id, 'rigs', rigs.length]); continue }
+        if (rigs.every((o, i) => o.id === ref.ids[i]) && JSON.stringify(p.trk.ids) === JSON.stringify(ref.ids.slice(0, 22))) a.ids++; else a.bad.push([g.id, p.id, 'ids'])
+        if (rigs.map(o => o.side).join('') === ref.side && p.trk.side === ref.side && ref.side.split('O').length === 12) a.sides++; else a.bad.push([g.id, p.id, 'sides'])
+        // the play record agrees with the capture on frame count, snap, events and frame types
+        if (p.trk.n === ref.n && p.trk.f0 === ref.f0 && p.trk.sn === ref.sn && JSON.stringify(p.trk.ev) === JSON.stringify(ref.ev) && JSON.stringify(p.trk.ft) === JSON.stringify(ref.ft)) a.rec++; else a.bad.push([g.id, p.id, 'record'])
+        if (PF.n === ref.n && tl.sn === ref.sn && tl.pf === ref.pf) a.n++; else a.bad.push([g.id, p.id, 'n/sn/pf', PF.n, ref.n, tl.sn, ref.sn])
+        a.frames += PF.n
+        // every sample of x, y, s, a, o of all 23 entities, as one fingerprint
+        const h = window.__mkHasher()
+        for (let k = 0; k < PF.ids.length; k++) for (const f of ['x', 'y', 's', 'a', 'o']) { if (!PF[f][k]) continue; const sc = f === 'o' ? 10 : 100; for (const v of PF[f][k]) h.add(Math.round(v * sc)); h.add(-1) }
+        if (h.done() === ref.hash) a.hash++; else a.bad.push([g.id, p.id, 'hash'])
+        // each player's top speed and the stat the card draws on
+        for (let k = 0; k < 22; k++) { a.topTot++; if (Math.abs(PF.stat[k].top - ref.top[k]) < 1e-9 && Math.abs(PF.stat[k].dist - ref.dist[k]) < 1e-6) a.top++ }
+        // scrubber ticks are the capture's events, at their frame
+        const ticks = [...document.querySelectorAll('#evbar i')]
+        a.tickTot++; if (ticks.length === ref.ev.length && ticks.every((t, j) => Number(t.dataset.frame) === ref.ev[j][0] && t.dataset.name === ref.ev[j][1])) a.ticks++
+        if (ticks.every((t, j) => ref.ev[j] && Math.abs(parseFloat(t.style.left) - (ref.ev[j][0] / (ref.n - 1)) * 100) < 1e-3)) a.tickPos++  // Chrome serialises left to 6 significant digits (measured: 52.6718% for 52.67175...%), so 1e-3 percent
+        if (document.querySelectorAll('#rosterBox .pl').length === 22) a.roster++
+        rigs.forEach(o => { a.namesTot++; if (o.info.n && o.info.j != null && o.info.p) a.names++ })
+        if (A.trails().length === 23) a.trails++
+        if (A.arrows().length === 22) a.arrows++
+        // sampled frames: position, body orientation and speed of all 22, and the ball, against the capture
+        let okPlay = true
+        for (const sm of ref.samples) {
+          A.setFrame(sm.f); a.sampleFrames++
+          rigs.forEach((o, i) => {
+            const [X, Z] = W(sm.x[i], sm.y[i])
+            const e = Math.hypot(o.rig.root.position.x - X, o.rig.root.position.z - Z); a.maxPos = Math.max(a.maxPos, e); a.posTot++
+            if (e < 1e-4) a.posOk++; else okPlay = false
+            const th = (sm.o[i] * Math.PI) / 180, yaw = o.rig.root.rotation.y
+            const dot = Math.cos(yaw) * Math.sin(th) + -Math.sin(yaw) * -Math.cos(th)
+            const ang = Math.acos(Math.min(1, dot)) * 180 / Math.PI; a.maxYaw = Math.max(a.maxYaw, ang); a.yawTot++
+            if (ang < 1e-3) a.yawOk++; else okPlay = false
+            if (Math.abs(o.live.s - sm.s[i]) < 1e-9) a.spdOk++; else okPlay = false
+          })
+          const b = A.ball(), [BX, BZ] = W(sm.x[22], sm.y[22]); a.ballTot++
+          if (Math.hypot(b.position.x - BX, b.position.z - BZ) < 1e-4) a.ballOk++; else okPlay = false
+          const lbl = document.getElementById('timeLbl').textContent
+          a.labelTot++; if (/recorded sample/.test(lbl) && !/interpolated/.test(lbl)) a.labelOk++
+        }
+        if (!okPlay) a.bad.push([g.id, p.id, 'sample'])
+        // halfway between two recorded samples: the midpoint, and the page says so
+        const s0 = ref.samples.find(s => s.f === ref.mid), s1 = ref.samples.find(s => s.f === ref.mid + 1)
+        if (s0 && s1) {
+          A.setFrame(ref.mid + 0.5); a.interpTot++
+          let ok = true
+          rigs.forEach((o, i) => {
+            const [X0, Z0] = W(s0.x[i], s0.y[i]), [X1, Z1] = W(s1.x[i], s1.y[i])
+            if (Math.hypot(o.rig.root.position.x - (X0 + X1) / 2, o.rig.root.position.z - (Z0 + Z1) / 2) > 1e-4) ok = false
+            const th = meanAng((s0.o[i] * Math.PI) / 180, (s1.o[i] * Math.PI) / 180) * Math.PI / 180, yaw = o.rig.root.rotation.y
+            if (Math.acos(Math.min(1, Math.cos(yaw) * Math.sin(th) + Math.sin(yaw) * Math.cos(th))) * 180 / Math.PI > 1e-3) ok = false
+            if (Math.abs(o.live.s - (s0.s[i] + s1.s[i]) / 2) > 1e-9) ok = false
+          })
+          if (/interpolated/.test(document.getElementById('timeLbl').textContent) && ok) a.interp++; else a.bad.push([g.id, p.id, 'interp'])
+        }
+        // the ball: on the ground before the snap, carried after it, an arc between pass_forward and its arrival
+        A.setFrame(0); a.ballGroundTot++; if (Math.abs(A.ball().position.y - 0.17) < 1e-6) a.ballGround++
+        if (ref.pf != null) {
+          a.pfPlays++
+          A.setFrame(ref.pf); const hPf = A.ball().position.y
+          const arr = tl.arrive; A.setFrame(Math.floor((ref.pf + arr) / 2) + ((ref.pf + arr) % 2 ? 0.5 : 0)); const hMid = A.ball().position.y
+          if (Math.abs(hPf - 1.25) < 1e-6) a.ballCarry++
+          if (hMid > 1.25 + 0.9) a.ballArc++
+        }
+        // the line is set: linemen who stand still take the three-point stance; the fastest player-frame is a stride
+        A.setFrame(ref.sn - 1)
+        rigs.forEach((o, i) => { if (['T', 'G', 'C'].includes(o.pos) && o.side === 'O' && o.live.s < 0.8 && ref.sn >= 1 && (tl.lineSet == null || ref.sn - 1 >= tl.lineSet)) { a.threeTot++; if (o.rig.pose && o.rig.pose.lean > 0.99) a.three++ } })
+        let kTop = 0; for (let k = 1; k < 22; k++) if (PF.stat[k].top > PF.stat[kTop].top) kTop = k
+        if (PF.stat[kTop].top > 7) {
+          a.strideTot++
+          let spread = 0, prev = null, moved = false
+          for (let f = Math.max(0, PF.stat[kTop].topAt - 4); f <= Math.min(PF.n - 1, PF.stat[kTop].topAt + 4); f++) { A.setFrame(f); const po = rigs[kTop].rig.pose; spread = Math.max(spread, Math.abs(po.tL - po.tR)); if (prev != null && Math.abs(po.tL - prev) > 0.05) moved = true; prev = po.tL }
+          if (spread >= 0.6 && moved) a.stride++
+        }
+        // the ball at the snap against the pbp line of scrimmage (reported, thresholded below)
+        a.losBall.push(Math.abs(PF.x[22][tl.sn] - (110 - p.yl)))
+        A.setFrame(tl.lineSet ?? 0)
+      }
+    }
+    return a
+  }, { gi, refG, STRIDE })
+  for (const k of Object.keys(agg)) { if (k === 'unpackMs') agg.unpackMs[gid] = Math.round(r.unpackMs); else if (Array.isArray(agg[k])) agg[k].push(...r[k]); else agg[k] += r[k] ?? 0 }
+}
+const nT = agg.tracked
+const popTracked = refPlays, sampleNote = STRIDE === 1 ? 'all' : `SAMPLE every ${STRIDE}th of`
+agg.losBall.sort((a, b) => a - b)
+const q = p => agg.losBall[Math.floor(p * (agg.losBall.length - 1))]
+check('sweep: plays covered', STRIDE === 1 ? nT === popTracked : nT > 0, `${sampleNote} ${popTracked} tracked plays: ${nT} swept (${agg.plays} plays incl. ${agg.untracked} untracked)`)
+check('sweep: 22 rigs on every tracked play, ids in the capture\'s order, 11 offense and 11 defense', agg.rig === nT && agg.ids === nT && agg.sides === nT, `rigs ${agg.rig}/${nT}, ids ${agg.ids}/${nT}, sides ${agg.sides}/${nT}`)
+check('sweep: play record equals the capture (frame count, first frame, snap, events, frame types)', agg.rec === nT && agg.n === nT, `record ${agg.rec}/${nT}, n/snap/pass_forward ${agg.n}/${nT}`)
+check('sweep: the page unpacks every play to the capture\'s own numbers', agg.hash === nT, `${agg.hash}/${nT} plays equal on x, y, s, a, o of 23 entities; ${agg.frames} frames`)
+check('sweep: rendered position of every player equals the capture at the sampled frames', agg.posOk === agg.posTot && agg.posTot > 0, `${agg.posOk}/${agg.posTot} player-frames (${agg.sampleFrames} sampled frames), max error ${agg.maxPos.toExponential(1)} yd`)
+check('sweep: body orientation equals the capture (0 = +y, clockwise)', agg.yawOk === agg.yawTot && agg.yawTot > 0, `${agg.yawOk}/${agg.yawTot} player-frames, max error ${agg.maxYaw.toExponential(1)} deg`)
+check('sweep: measured speed reaches the rig and equals the capture', agg.spdOk === agg.posTot, `${agg.spdOk}/${agg.posTot} player-frames`)
+check('sweep: the football is drawn where the capture has it', agg.ballOk === agg.ballTot && agg.ballTot > 0, `${agg.ballOk}/${agg.ballTot} sampled frames`)
+check('sweep: recorded samples are labelled recorded', agg.labelOk === agg.labelTot && agg.labelTot > 0, `${agg.labelOk}/${agg.labelTot} sampled frames`)
+check('sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated', agg.interp === agg.interpTot && agg.interpTot > 0, `${agg.interp}/${agg.interpTot} plays x 22 players`)
+check('sweep: scrubber event ticks are the capture\'s events at their frames', agg.ticks === agg.tickTot && agg.tickPos === agg.tickTot, `names/frames ${agg.ticks}/${agg.tickTot}, positions ${agg.tickPos}/${agg.tickTot} within 0.001% of the bar`)
+check('sweep: top speed and distance run of each player equal the capture', agg.top === agg.topTot, `${agg.top}/${agg.topTot} player-plays`)
+check('sweep: every tracked player has roster name, jersey number and the archive position', agg.names === agg.namesTot && agg.roster === nT, `${agg.names}/${agg.namesTot} player-slots; roster panel lists 22 on ${agg.roster}/${nT} plays`)
+check('sweep: 23 trails and 22 velocity arrows are built for every tracked play', agg.trails === nT && agg.arrows === nT, `trails ${agg.trails}/${nT}, arrows ${agg.arrows}/${nT}`)
+check('sweep: untracked plays show no players, a disabled transport and the no-tracking note', agg.untrackedOk === agg.untracked, `${agg.untrackedOk}/${agg.untracked} untracked plays`)
+check('sweep: LOS and first-down lines are drawn where the data puts them', agg.los === agg.plays && agg.fdDrawnOk === agg.fdTot, `LOS ${agg.los}/${agg.plays} plays; first-down ${agg.fdDrawnOk}/${agg.fdTot} plays with a down`)
+check('sweep: the tracked ball at the snap sits on the pbp line of scrimmage', agg.losBall.length === nT && q(0.95) <= 2.0, `${agg.losBall.length} plays: median ${q(0.5).toFixed(2)} yd, 95th percentile ${q(0.95).toFixed(2)} yd (limit 2.0), max ${agg.losBall.at(-1).toFixed(2)} yd`)
+check('sweep: ball on the ground at frame 0; carried at pass_forward; an arc in between', agg.ballGround === agg.ballGroundTot && agg.ballCarry === agg.pfPlays && agg.ballArc === agg.pfPlays, `ground ${agg.ballGround}/${agg.ballGroundTot} plays; carry at release ${agg.ballCarry}/${agg.pfPlays}; mid-flight above 2.15 ${agg.ballArc}/${agg.pfPlays} passes`)
+check('sweep: still linemen take the three-point stance when the line is set; the fastest player runs a stride', agg.three === agg.threeTot && agg.threeTot > 0 && agg.stride === agg.strideTot && agg.strideTot > 0, `stance ${agg.three}/${agg.threeTot} linemen-plays; stride ${agg.stride}/${agg.strideTot} plays with a 7+ yd/s player`)
+check('sweep: no unexplained mismatch', agg.bad.length === 0, `${agg.bad.length} bad${agg.bad.length ? ' e.g. ' + JSON.stringify(agg.bad.slice(0, 3)) : ''}`)
+console.log('  info  first-play unpack time per game (ms):', JSON.stringify(agg.unpackMs))
 
-// ---- V4 morph midpoint = average of the two real frames
-const mid = await page.evaluate(() => {
-  const D = window.__drive, A = D.api
-  A.loadGame(0); A.selectDrive(3); const di = D.DATA.games[0].drives[3].plays.findIndex(p => p.trk?.r); A.selectPlay(di, true); A.setT(0.5)
-  const p = D.DATA.games[0].drives[3].plays[di], rigs = A.rigs(); let m = 0
-  rigs.forEach((o, i) => { const x = (p.trk.s[i * 2] + p.trk.r[i * 2]) / 2 - 60, z = 26.65 - (p.trk.s[i * 2 + 1] + p.trk.r[i * 2 + 1]) / 2; m = Math.max(m, Math.hypot(o.rig.root.position.x - x, o.rig.root.position.z - z)) })
-  return { m, label: document.getElementById('morphLbl').textContent }
-})
-check('morph: t=0.5 is the midpoint and is labelled interpolated', mid.m < 1e-4 && /interpolated/.test(mid.label), `max error ${mid.m.toExponential(1)} yd; label "${mid.label}"`)
+// ---- V4 time controls
+const DRIVES = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/drives-2022-w2.json'), 'utf8'))
+const findPlay = (pred, from = 0) => { for (let gi = from; gi < DRIVES.games.length; gi++) for (let di = 0; di < DRIVES.games[gi].drives.length; di++) { const pi = DRIVES.games[gi].drives[di].plays.findIndex(p => p.trk && pred(p)); if (pi >= 0) return { gi, di, pi } } }
+const hasPf = p => p.trk.ev.some(e => e[1] === 'pass_forward')
+const pass = findPlay(hasPf), runPlay = findPlay(p => !hasPf(p) && p.type === 'run'), sackPlay = findPlay(p => p.res === 'sack', 1)
+if (!pass || !runPlay || !sackPlay) { console.error('the data has no pass / run / sack play to drive the controls with', { pass, runPlay, sackPlay }); process.exit(2) }
+const tc = await page.evaluate(async ({ pass, runPlay }) => {
+  const D = window.__drive, A = D.api, $ = id => document.getElementById(id)
+  A.loadGame(pass.gi); await A.selectDrive(pass.di); await A.selectPlay(pass.pi, true)
+  const tl = A.timeline(), n = A.tracking().n, r = {}
+  $('toSnap').click(); r.snap = D.S.f === tl.sn
+  $('toRel').click(); r.rel = D.S.f === tl.pf
+  $('toStart').click(); r.start = D.S.f === 0
+  $('toEnd').click(); r.end = D.S.f === n - 1
+  A.setFrame(40); window.dispatchEvent(new KeyboardEvent('keydown', { key: '.' })); r.stepFwd = D.S.f === 41
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: ',' })); window.dispatchEvent(new KeyboardEvent('keydown', { key: ',' })); r.stepBack = D.S.f === 39
+  $('scrub').value = 123; $('scrub').dispatchEvent(new Event('input')); r.scrub = Math.abs(D.S.f - 12.3) < 1e-9 && /interpolated/.test($('timeLbl').textContent)
+  r.scrubMax = Number($('scrub').max) === (n - 1) * 10
+  r.n = n
+  // a play without pass_forward: Release is disabled
+  A.loadGame(runPlay.gi); await A.selectDrive(runPlay.di); await A.selectPlay(runPlay.pi, true); r.relDisabled = $('toRel').disabled
+  return r
+}, { pass, runPlay })
+check('transport: Snap, Release, Start, End jump to the snap, pass_forward, first and last frame', tc.snap && tc.rel && tc.start && tc.end, `snap ${tc.snap}, release ${tc.rel}, start ${tc.start}, end ${tc.end} on a ${tc.n}-frame pass play`)
+check('transport: "." and "," step exactly one frame; the scrubber maps tenths of a frame and says interpolated', tc.stepFwd && tc.stepBack && tc.scrub && tc.scrubMax, `forward ${tc.stepFwd}, back ${tc.stepBack}, scrub 12.3 ${tc.scrub}, max ${tc.scrubMax}`)
+check('transport: a play with no pass_forward has Release disabled', tc.relDisabled, `disabled ${tc.relDisabled}`)
+// playback rate: 2x advances twice what 1x does in the same wall time, 0.5x half (the page caps a long rendered frame at 0.1 s, which scales all three alike)
+await page.evaluate(async ({ pass }) => { const A = window.__drive.api; A.loadGame(pass.gi); await A.selectDrive(pass.di); await A.selectPlay(pass.pi, true) }, { pass })
+const adv = {}
+for (const sp of [0.5, 1, 2]) {
+  await page.evaluate(sp => { const D = window.__drive; D.api.setSpeed(sp); D.api.setFrame(0); document.getElementById('play').click() }, sp)
+  await page.waitForTimeout(2500)
+  adv[sp] = await page.evaluate(() => { const D = window.__drive; const f = D.S.f; if (D.S.playing) document.getElementById('play').click(); return f })
+}
+check('playback: 2x advances twice the frames of 1x, 1x twice those of 0.5x, in the same wall time', adv[1] > 1 && adv[2] / adv[1] > 1.6 && adv[2] / adv[1] < 2.4 && adv[1] / adv[0.5] > 1.6 && adv[1] / adv[0.5] < 2.4, `frames in 2.5 s: 0.5x ${adv[0.5].toFixed(1)}, 1x ${adv[1].toFixed(1)}, 2x ${adv[2].toFixed(1)}`)
+const endRun = await page.evaluate(async () => { const D = window.__drive; D.api.setSpeed(2); const n = D.S.PF.n; D.api.setFrame(n - 4); document.getElementById('play').click(); const t0 = performance.now(); while (D.S.playing && performance.now() - t0 < 20000) await new Promise(r => setTimeout(r, 100)); return { f: D.S.f, n, playing: D.S.playing, label: document.getElementById('play').textContent } })
+check('playback: stops on the last frame and the button says Play', endRun.f === endRun.n - 1 && !endRun.playing && endRun.label === 'Play', `frame ${endRun.f} of ${endRun.n - 1}, playing ${endRun.playing}, button "${endRun.label}"`)
 
 // ---- V5 pixels: the players are actually painted
-await page.evaluate(() => { const A = window.__drive.api; A.setT(0); A.setCam('all22') })
+await page.evaluate(() => { const A = window.__drive.api; A.setSpeed(1); A.setFrame(A.timeline().sn + 12); A.setCam('all22') })
 await page.waitForTimeout(1600)
-const clip = await page.evaluate(() => { const r = document.getElementById('gl').getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height - 130) } })
+const clip = await page.evaluate(() => { const r = document.getElementById('gl').getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height - 190) } })
 const withP = await page.screenshot({ clip }); await shot('drive-all22.png')
 await page.evaluate(() => { window.__drive.api.rigGroup.visible = false }); await page.waitForTimeout(350)
 const noP = await page.screenshot({ clip })
@@ -137,28 +305,54 @@ const names = await page.evaluate(async () => {
 })
 check('labels: all 22 on-field labels read "jersey Surname" from the roster', names.ok === 22 && names.total === 22 && names.nodes === 22, `${names.ok}/${names.total} players matched, ${names.nodes} label nodes, e.g. ${JSON.stringify(names.sample)}`)
 
-// ---- V6 player card for each of the 22 shows the data's name
-const card = await page.evaluate(() => {
-  const D = window.__drive, rows = [...document.querySelectorAll('#rosterBox .pl')]; let ok = 0
-  rows.forEach(r => { r.click(); const name = D.DATA.players[r.dataset.id].n; if (document.getElementById('cardBody').textContent.includes(name)) ok++; r.click() })
-  return { ok, total: rows.length }
-})
-check('card: selecting each of the 22 shows that player\'s record', card.ok === card.total && card.total === 22, `${card.ok}/${card.total}`)
+// ---- V6 player card, for each of the 22 on three plays: the record and the capture's top speed and distance
+const cardPlays = [pass, runPlay, sackPlay]
+let cardOk = 0, cardTot = 0, liveOk = 0
+for (const cp of cardPlays) {
+  const info = await page.evaluate(async ({ cp }) => {
+    const D = window.__drive, A = D.api; A.loadGame(cp.gi); await A.selectDrive(cp.di)
+    const d = D.DATA.games[cp.gi].drives[cp.di]; await A.selectPlay(cp.pi, true)
+    return { g: D.DATA.games[cp.gi].id, p: d.plays[cp.pi].id }
+  }, { cp })
+  const ref = refGames.get(info.g)[info.p]
+  for (let i = 0; i < 22; i++) {
+    const res = await page.evaluate(async i => {
+      const D = window.__drive, A = D.api, row = document.querySelectorAll('#rosterBox .pl'); const id = A.rigs()[i].id
+      const r = [...row].find(x => Number(x.dataset.id) === id); r.click()
+      A.setFrame(A.timeline().sn + 5)
+      const body = document.getElementById('cardBody').textContent, live = document.getElementById('cardLive')?.textContent ?? ''
+      const out = { body, live, name: D.DATA.players[id].n, mphNow: A.rigs()[i].live.s }
+      r.click(); return out
+    }, i)
+    cardTot++
+    const topMph = (ref.top[i] * 2.0455).toFixed(1), dist = ref.dist[i].toFixed(1)
+    if (res.body.includes(res.name) && res.body.includes(`${topMph} mph`) && res.body.includes(`${dist} yd in the play`)) cardOk++
+    if (res.live.startsWith((res.mphNow * 2.0455).toFixed(1) + ' mph')) liveOk++
+  }
+}
+check('card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture\'s top speed (mph) and distance run', cardOk === cardTot, `${cardOk}/${cardTot} cards`)
+check('card: the live speed row follows the scrubber', liveOk === cardTot, `${liveOk}/${cardTot} cards`)
 
-// ---- V7 cameras
+// ---- V7 cameras (the seventh follows the ball)
 const cams = []
-for (const c of ['all22', 'sideline', 'qb', 'top', 'defense', 'drive']) {
+for (const c of ['all22', 'sideline', 'qb', 'top', 'defense', 'drive', 'follow']) {
   await page.evaluate(k => window.__drive.api.setCam(k), c); await page.waitForTimeout(1250)
   cams.push(await page.evaluate(() => { const A = window.__drive.api; const p = A.camera.position, t = A.controls.target; return { ok: [p.x, p.y, p.z, t.x, t.y, t.z].every(Number.isFinite) && p.distanceTo(t) > 2 && p.distanceTo(t) < 150 } }))
   await shot(`cam-${c}.png`)
 }
-check('cameras: six presets settle at finite, sensible distances', cams.every(c => c.ok), `${cams.filter(c => c.ok).length}/6`)
+check('cameras: seven presets settle at finite, sensible distances', cams.every(c => c.ok), `${cams.filter(c => c.ok).length}/7`)
+// follow: move the play on by 4 seconds; the camera target must come to rest within 2 yd of the ball
+await page.evaluate(() => { const A = window.__drive.api; A.setCam('follow'); A.setFrame(A.timeline().sn) })
+await page.waitForTimeout(1500)
+await page.evaluate(() => { const A = window.__drive.api; A.setFrame(Math.min(A.tracking().n - 1, A.timeline().sn + 40)) })
+const follow = await page.waitForFunction(() => { const A = window.__drive.api; const b = A.ball().position, t = A.controls.target; return Math.hypot(b.x - t.x, b.z - t.z) < 2 }, null, { timeout: 30000 }).then(() => true, () => false)
+check('cameras: follow-ball keeps the ball within 2 yd of the camera target after the ball moves', follow, `ball moved to frame snap+40; target settled: ${follow}`)
 
 // ---- V8 errors
 check('console: no errors or warnings', errors.length === 0, `${errors.length} messages${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`)
 
 await browser.close()
 const failed = results.filter(r => !r.ok)
-console.log(`\n${results.length - failed.length}/${results.length} checks passed on ${path.relative(process.cwd(), DIST)}`)
-fs.writeFileSync(RESULT, JSON.stringify({ at: new Date().toISOString(), dist: path.basename(path.dirname(DIST)) + '/' + path.basename(DIST), results }, null, 1))
+console.log(`\n${results.length - failed.length}/${results.length} checks passed on ${path.relative(process.cwd(), DIST)}${STRIDE === 1 ? '' : ` (SAMPLE: every ${STRIDE}th play)`}`)
+fs.writeFileSync(RESULT, JSON.stringify({ at: new Date().toISOString(), dist: path.basename(path.dirname(DIST)) + '/' + path.basename(DIST), stride: STRIDE, population: { plays: refPlays, frames: refFrames, games: cap.games.size, pin: L.PIN }, unpackMs: agg.unpackMs, results }, null, 1))
 process.exit(failed.length ? 1 : 0)

@@ -49,31 +49,48 @@ const POSE = {
 export const POSE_NAMES = Object.keys(POSE)
 const KEYS = Object.keys(POSE.stand)
 
-export function poseFor(posCode, side, phase, moved, isPasser) {
-  // Pose is illustrative: chosen from role + whether the player really travelled.
-  if (phase === 'snap') {
-    if (side === 'O') {
-      if (['T', 'G', 'C', 'OT', 'OG'].includes(posCode)) return 'three'
-      if (posCode === 'QB') return isPasser ? 'qbGun' : 'qbCenter'
-      if (posCode === 'TE') return 'three'
-      return 'ready2'
-    }
-    if (['DE', 'DT', 'NT'].includes(posCode)) return 'three'
-    return 'ready2'
-  }
-  if (side === 'O') {
-    if (['T', 'G', 'C', 'OT', 'OG'].includes(posCode)) return 'passSet'
-    if (posCode === 'QB') return isPasser ? 'throw' : 'stand'
-    return moved > 1.6 ? 'run' : 'ready2'
-  }
-  if (['DE', 'DT', 'NT'].includes(posCode)) return moved > 1.2 ? 'rush' : 'ready2'
-  return moved > 1.6 ? 'run' : 'ready2'
-}
+const OL = ['T', 'G', 'C', 'OT', 'OG']
+const DL = ['DE', 'DT', 'NT']
+export const isLineman = pos => OL.includes(pos)
 
 export function lerpPose(a, b, t) {
   const o = {}
-  for (const k of KEYS) o[k] = POSE[a][k] + (POSE[b][k] - POSE[a][k]) * t
+  for (const k of KEYS) o[k] = a[k] + (b[k] - a[k]) * t
   return o
+}
+const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
+
+// A stride from the measured speed and the stride phase (which advances with distance run, so the legs
+// stop when the player stops and turn over faster as he speeds up). Illustrative: the tracking has no
+// joints, only where the player was, how fast, and which way his body faced.
+function cyclePose(speed, ph) {
+  const sn = Math.sin(ph), cs = Math.cos(ph)
+  const A = Math.min(0.95, 0.38 + 0.065 * speed), K = Math.min(1.5, 0.55 + 0.1 * speed)
+  const arm = Math.min(1.1, 0.35 + 0.08 * speed), lean = Math.min(0.42, 0.06 + 0.04 * speed)
+  return {
+    lean, spread: 0.1,
+    tL: 0.12 + A * sn, tR: 0.12 - A * sn,
+    kL: 0.3 + K * Math.max(0, cs), kR: 0.3 + K * Math.max(0, -cs),
+    aL: 0.1 - arm * sn, aR: 0.1 + arm * sn, eL: 1.3, eR: 1.3,
+  }
+}
+
+// The pose at one instant. `phase` is 'huddle' (before line_set, when the event exists), 'set' (lined up,
+// before the snap) or 'play' (from the snap). A player who is slow takes the stance for his position and
+// phase; a player who is moving takes the stride for his speed; a passer inside the throwing window
+// (throwK 0..1) blends toward the throwing pose.
+export function poseAt({ pos, side, phase, speed, ph, throwK = 0, gun = false }) {
+  let base = 'stand'
+  if (phase === 'set') {
+    if (side === 'O') base = OL.includes(pos) || pos === 'TE' ? 'three' : pos === 'QB' ? (gun ? 'qbGun' : 'qbCenter') : 'ready2'
+    else base = DL.includes(pos) ? 'three' : 'ready2'
+  } else if (phase === 'play') {
+    if (side === 'O') base = OL.includes(pos) ? 'passSet' : pos === 'QB' ? 'stand' : 'ready2'
+    else base = 'ready2'
+  }
+  let pose = lerpPose(POSE[base], cyclePose(speed, ph), smoothstep(0.8, 3.0, speed))
+  if (throwK > 0) pose = lerpPose(pose, POSE.throw, throwK)
+  return pose
 }
 
 // ---- materials / kits ------------------------------------------------------
@@ -171,7 +188,9 @@ export function makePlayer({ kit, number, nflId }) {
       root.scale.setScalar(scale)
       api.bodyScale = h
     },
+    pose: null,
     setPose(p) {
+      api.pose = p
       torsoPivot.rotation.z = -p.lean
       head.rotation.z = p.lean * 0.75
       legL.th.rotation.z = p.tL; legL.kn.rotation.z = -p.kL

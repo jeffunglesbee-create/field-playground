@@ -1,0 +1,4 @@
+839 plays, 7 games
+at the snap: offense faces 85.9 deg (downfield = 90; n=9229, concentration R=0.89), defense 267.5 deg (downfield for them = 270; n=9229, R=0.82)
+player-frames faster than 5 yd/s: 161950; body within 45 deg of the direction of motion on 80.6%, within 90 deg on 96.4%
+PASS  orientation convention: offense 90, defense 270 at the snap, runners face their motion

@@ -1,48 +1,149 @@
 // Mutation harness (Rule 90): break the thing each check exists to catch, require the verifier to go red.
-// Each mutation asserts its anchor is UNIQUE and APPLIED before it builds; "not caught" with nothing
-// mutated would be worse than no test.
+//
+// Two kinds of mutant, each run in a throwaway copy so the working tree is never touched:
+//   source  - one edit in src/, rebuilt into a temp dist, then scripts/verify.mjs is run on it (a sample
+//             of every STRIDE-th play, the same checks as the full run); it must exit 1 and one of the
+//             FAILED checks must be the one the mutant is aimed at.
+//   build   - one edit in scripts/frames-lib.mjs, or one flipped byte in a cached capture file, then
+//             scripts/build-drive-data.mjs runs on a temp copy; it must exit non-zero with an ASSERT
+//             FAILED line naming what it is aimed at.
+// Every mutation asserts its anchor is UNIQUE and that the edit CHANGED the text before anything runs;
+// "not caught" with nothing mutated would be worse than no test, so a bad anchor aborts with exit 2.
+//
+// Usage: node scripts/mutate.mjs [--only <name>] [--stride N] [--jobs N]
+//   Writes data/mutation-result.json (name, kind, caught, exit, which checks went red, the denominator).
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawn, execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null
+const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d }
+const only = arg('only', null), STRIDE = Number(arg('stride', 12)), JOBS = Number(arg('jobs', 3))
+const LAB_EXTRACT = path.resolve(ROOT, '../../../field-laboratory/data/bdb-event-frames-2022-w2.json')
 
-const MUTATIONS = [
-  { name: 'drop-one-player', file: 'main.js', find: 'for (let i = 0; i < n; i++) {\n    const id = T.ids[i]', rep: 'for (let i = 0; i < n - 1; i++) {\n    const id = T.ids[i]', expect: /22 players/ },
-  { name: 'flip-field-axis', file: 'field.js', find: 'new THREE.Vector3(x - 60, h, HALF_W - y)', rep: 'new THREE.Vector3(x - 60, h, y - HALF_W)', expect: /positions equal the data at the snap/ },
+// ---- source mutants -------------------------------------------------------------------------------
+const SRC = [
+  // decoding the capture
+  { name: 'decode-ignores-deltas', file: 'frames.js', find: 'v = s[i - 1] + arr[k * n + i]', rep: 'v = arr[k * n + i]', expect: /page unpacks every play/ },
+  { name: 'decode-angle-wrap-removed', file: 'frames.js', find: 'v = s[i - 1] + arr[k * n + i]\n    if (wrap) v = ((v % wrap) + wrap) % wrap\n', rep: 'v = s[i - 1] + arr[k * n + i]\n', expect: /page unpacks every play/ },
+  { name: 'decode-x-reads-y', file: 'frames.js', find: 'Float64Array.from(q.x[k], v => v / SCALE.x)', rep: 'Float64Array.from(q.y[k], v => v / SCALE.x)', expect: /page unpacks every play/ },
+  { name: 'decode-orientation-scale', file: 'frames.js', find: 'const SCALE = { x: 100, y: 100, s: 100, a: 100, o: 10 }', rep: 'const SCALE = { x: 100, y: 100, s: 100, a: 100, o: 100 }', expect: /page unpacks every play|body orientation/ },
+  // frames, time and interpolation
+  { name: 'timeline-snap-off-by-one', file: 'frames.js', find: "f[1] === 'SNAP')[0]", rep: "f[1] === 'SNAP')[0] + 1", expect: /play record equals the capture/ },
+  { name: 'sample-frame-off-by-one', file: 'frames.js', find: 'Math.min(P.n - 1, Math.floor(f)))', rep: 'Math.min(P.n - 1, Math.floor(f) + 1))', expect: /rendered position|body orientation/ },
+  { name: 'interpolation-floor-only', file: 'frames.js', find: 'u = Math.min(1, Math.max(0, f - i0))', rep: 'u = 0', expect: /halfway between/ },
+  { name: 'interpolation-half-weight', file: 'frames.js', find: 'const lerp = (a, b, u) => a + (b - a) * u', rep: 'const lerp = (a, b, u) => a + (b - a) * u * 0.5', expect: /halfway between/ },
+  { name: 'facing-longer-arc', file: 'frames.js', find: 'let d = ((b - a + 540) % 360) - 180', rep: 'let d = b - a', expect: /halfway between/ },
+  { name: 'top-speed-from-acceleration', file: 'frames.js', find: 'if (s[i] > top) { top = s[i]; topAt = i }', rep: 'if (a[i] > top) { top = a[i]; topAt = i }', expect: /top speed and distance|card/ },
+  { name: 'distance-run-halved', file: 'frames.js', find: 'cum[i] = cum[i - 1] + seg', rep: 'cum[i] = cum[i - 1] + seg * 0.5', expect: /top speed and distance|card/ },
+  { name: 'ball-never-arcs', file: 'frames.js', find: 'return BALL_CARRY + peak * 4 * u * (1 - u)', rep: 'return BALL_CARRY', expect: /ball on the ground/ },
+  // the page
+  { name: 'yaw-mirrored', file: 'main.js', find: 'Math.PI / 2 - (deg * Math.PI) / 180', rep: 'Math.PI / 2 + (deg * Math.PI) / 180', expect: /body orientation/ },
+  { name: 'yaw-without-quarter-turn', file: 'main.js', find: 'Math.PI / 2 - (deg * Math.PI) / 180', rep: '-(deg * Math.PI) / 180', expect: /body orientation/ },
+  { name: 'field-axis-flipped', file: 'field.js', find: 'new THREE.Vector3(x - 60, h, HALF_W - y)', rep: 'new THREE.Vector3(x - 60, h, y - HALF_W)', expect: /rendered position/ },
+  { name: 'ball-follows-wrong-entity', file: 'main.js', find: 'const b = sampleAt(PF, 22, f), w = toWorld(b.x, b.y)', rep: 'const b = sampleAt(PF, 21, f), w = toWorld(b.x, b.y)', expect: /football is drawn/ },
+  { name: 'drop-one-player', file: 'main.js', find: 'for (let i = 0; i < T.ids.length; i++) {\n    const id = T.ids[i], side = T.side[i]', rep: 'for (let i = 0; i < T.ids.length - 1; i++) {\n    const id = T.ids[i], side = T.side[i]', expect: /22 rigs/ },
+  { name: 'roster-join-neighbour', file: 'main.js', find: 'const info = DATA.players[id]\n    const pos = info.p', rep: 'const info = DATA.players[T.ids[(i + 1) % T.ids.length]]\n    const pos = info.p', expect: /roster|labels|card/ },
+  { name: 'players-never-visible', file: 'main.js', find: "rigG.visible = playG.visible = driveG.visible = mode === 'drive'", rep: "rigG.visible = false; playG.visible = driveG.visible = mode === 'drive'", expect: /hiding the players changes the frame/ },
   { name: 'los-off-by-ten', file: 'main.js', find: 'const losOff = p => 110 - p.yl', rep: 'const losOff = p => 100 - p.yl', expect: /LOS and first-down lines/ },
-  { name: 'players-never-visible', file: 'main.js', find: 'rigG.visible = playG.visible = driveG.visible = mode === \'drive\'', rep: 'rigG.visible = false; playG.visible = driveG.visible = mode === \'drive\'', expect: /hiding the players changes the frame/ },
-  { name: 'release-reads-wrong-column', file: 'main.js', find: 'const rx = hasRel ? T.r[i * 2] : sx, ry = hasRel ? T.r[i * 2 + 1] : sy', rep: 'const rx = hasRel ? T.r[i * 2 + 1] : sx, ry = hasRel ? T.r[i * 2] : sy', expect: /positions equal the data at the release/ },
-  { name: 'roster-join-off-by-one', file: 'main.js', find: 'const info = DATA.players[id] ?? {}', rep: 'const info = DATA.players[id + 1] ?? {}', expect: /roster name and jersey/ },
-  { name: 'interpolation-unlabelled', file: 'main.js', find: '`interpolated${ttt ?', rep: '`real${ttt ?', expect: /labelled interpolated/ },
-  { name: 'label-shows-neighbours-name', file: 'main.js', find: 'const labelText = info => (S.names ? `${info.j ?? \'\'} ${lastName(info.n)}`', rep: 'const labelText = info => (S.names ? `${info.j ?? \'\'} ${lastName(DATA.players[String(Number(Object.keys(DATA.players).find(k => DATA.players[k] === info)) + 1)]?.n)}`', expect: /on-field labels/ },
-  { name: 'selection-shows-wrong-player', file: 'main.js', find: "const b = $('cardBody'); const p = play(); const o = rigs.find(r => r.id === S.sel)", rep: "const b = $('cardBody'); const p = play(); const o = rigs[(rigs.findIndex(r => r.id === S.sel) + 1) % rigs.length]", expect: /player's record/ },
+  { name: 'label-shows-position-not-name', file: 'main.js', find: "(S.names ? `${info.j ?? ''} ${lastName(info.n)}`", rep: "(S.names ? `${info.j ?? ''} ${lastName(info.p)}`", expect: /on-field labels/ },
+  { name: 'selection-shows-neighbour', file: 'main.js', find: "const b = $('cardBody'); const p = play(); const o = rigs.find(r => r.id === S.sel)", rep: "const b = $('cardBody'); const p = play(); const o = rigs[(rigs.findIndex(r => r.id === S.sel) + 1) % rigs.length]", expect: /card: each of 22/ },
+  { name: 'card-top-speed-from-acceleration', file: 'main.js', find: '${mph(st.top).toFixed(1)} mph (${st.top.toFixed(1)} yd/s)', rep: '${mph(st.peakA).toFixed(1)} mph (${st.peakA.toFixed(1)} yd/s)', expect: /card: each of 22/ },
+  { name: 'time-label-swapped', file: 'main.js', find: "real ? 'recorded sample' : 'interpolated'", rep: "real ? 'interpolated' : 'recorded sample'", expect: /recorded samples are labelled|halfway between|scrubber maps tenths/ },
+  { name: 'event-tick-misplaced', file: 'main.js', find: 't.style.left = `${(i / (S.PF.n - 1)) * 100}%`', rep: 't.style.left = `${(i / S.PF.n) * 100}%`', expect: /event ticks/ },
+  { name: 'snap-button-off-by-one', file: 'main.js', find: "$('toSnap').addEventListener('click', () => jump(S.tl.sn))", rep: "$('toSnap').addEventListener('click', () => jump(S.tl.sn + 1))", expect: /transport: Snap/ },
+  { name: 'playback-ignores-speed', file: 'main.js', find: '(dt * 1000 * S.speed) / FRAME_MS', rep: '(dt * 1000) / FRAME_MS', expect: /playback: 2x/ },
+  // pose from the measured speed and position
+  { name: 'pose-ignores-speed', file: 'players.js', find: 'cyclePose(speed, ph), smoothstep(0.8, 3.0, speed))', rep: 'cyclePose(speed, ph), smoothstep(0.8, 3.0, 0))', expect: /still linemen/ },
+  { name: 'linemen-lose-the-stance', file: 'players.js', find: "const OL = ['T', 'G', 'C', 'OT', 'OG']", rep: "const OL = ['OT', 'OG']", expect: /still linemen/ },
 ]
 
-const out = []
-for (const m of MUTATIONS) {
-  if (only && m.name !== only) continue
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-'))
-  fs.cpSync(path.join(ROOT, 'src'), path.join(tmp, 'src'), { recursive: true })
-  const f = path.join(tmp, 'src', m.file); const s = fs.readFileSync(f, 'utf8')
+// ---- build mutants --------------------------------------------------------------------------------
+const BUILD = [
+  { name: 'build-checksum-drops-a-field', file: 'frames-lib.mjs', find: 'for (const f of FIELDS) for (const series of it.dec[f])', rep: 'for (const f of FIELDS.slice(0, -1)) for (const series of it.dec[f])', expect: /the capture is what was built/ },
+  { name: 'build-decode-without-angle-wrap', file: 'frames-lib.mjs', find: 'let v = s[i - 1] + arr[k * n + i]\n        if (wrap) v = ((v % wrap) + wrap) % wrap\n', rep: 'let v = s[i - 1] + arr[k * n + i]\n', expect: /the capture is what was built/ },
+  { name: 'build-quantiser-off-by-one', file: 'frames-lib.mjs', find: 'export const cents = v => Math.round(v * 100)', rep: 'export const cents = v => Math.round(v * 100) + 1', expect: /earlier two-frame extract|equal|cross/i },
+  { name: 'build-embed-writes-y-as-x', file: 'frames-lib.mjs', find: 'for (const f of EMBED_FIELDS) { o[f] = pl[f];', rep: "for (const f of EMBED_FIELDS) { o[f] = f === 'x' ? pl.y : pl[f];", expect: /embedded copy/i },
+  { name: 'build-tampered-capture-file', tamper: true, expect: /the capture is what was built/ },
+]
+
+// ---- machinery ------------------------------------------------------------------------------------
+function applyEdit(file, m) {
+  const s = fs.readFileSync(file, 'utf8')
   const n = s.split(m.find).length - 1
-  if (n !== 1) { console.error(`ANCHOR NOT UNIQUE (${n}x) for ${m.name}: refusing to report a result`); process.exit(2) }
+  if (n !== 1) { console.error(`ANCHOR NOT UNIQUE (${n}x) for ${m.name} in ${path.basename(file)}: refusing to report a result`); process.exit(2) }
   const mutated = s.replace(m.find, () => m.rep)
   if (mutated === s) { console.error(`MUTATION NOT APPLIED for ${m.name}`); process.exit(2) }
-  fs.writeFileSync(f, mutated)
-  const dist = path.join(tmp, 'dist/index.html')
-  execFileSync('node', [path.join(ROOT, 'scripts/build.mjs'), '--src', path.join(tmp, 'src'), '--out', dist], { stdio: 'pipe' })
-  const r = spawnSync('node', [path.join(ROOT, 'scripts/verify.mjs'), '--dist', dist, '--result', path.join(tmp, 'r.json')], { encoding: 'utf8', timeout: 400000 })
-  const failed = r.stdout.split('\n').filter(l => l.startsWith('FAIL')).map(l => l.replace(/^FAIL\s+/, '').replace(/\s+\[.*$/, ''))
-  const caught = r.status === 1 && failed.some(l => m.expect.test(l))
-  out.push({ name: m.name, caught, exit: r.status, failed })
-  console.log(`${caught ? 'CAUGHT    ' : 'NOT CAUGHT'}  ${m.name}  exit=${r.status}  red: ${failed.join(' | ') || '(none)'}`)
-  fs.rmSync(tmp, { recursive: true, force: true })
+  fs.writeFileSync(file, mutated)
 }
+const run = (cmd, args, opts = {}) => new Promise(resolve => {
+  const p = spawn(cmd, args, { ...opts, stdio: ['ignore', 'pipe', 'pipe'] })
+  let out = '', err = ''; p.stdout.on('data', d => (out += d)); p.stderr.on('data', d => (err += d))
+  const t = setTimeout(() => p.kill('SIGKILL'), opts.timeout ?? 900000)
+  p.on('close', code => { clearTimeout(t); resolve({ code, out, err }) })
+})
+
+async function runSource(m) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-'))
+  try {
+    fs.cpSync(path.join(ROOT, 'src'), path.join(tmp, 'src'), { recursive: true })
+    applyEdit(path.join(tmp, 'src', m.file), m)
+    const dist = path.join(tmp, 'dist/index.html')
+    execFileSync('node', [path.join(ROOT, 'scripts/build.mjs'), '--src', path.join(tmp, 'src'), '--out', dist], { stdio: 'pipe', maxBuffer: 1 << 28 })
+    const r = await run('node', [path.join(ROOT, 'scripts/verify.mjs'), '--dist', dist, '--stride', String(STRIDE), '--result', path.join(tmp, 'r.json')])
+    const red = r.out.split('\n').filter(l => l.startsWith('FAIL')).map(l => l.replace(/^FAIL\s+/, '').replace(/\s+\[.*$/, ''))
+    const total = (r.out.match(/(\d+)\/(\d+) checks passed/) ?? [])[2]
+    return { name: m.name, kind: 'source', caught: r.code === 1 && red.some(l => m.expect.test(l)), exit: r.code, red, checks: Number(total) || null }
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
+}
+
+async function runBuild(m) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mutb-'))
+  try {
+    fs.mkdirSync(path.join(tmp, 'data'), { recursive: true })
+    fs.cpSync(path.join(ROOT, 'scripts'), path.join(tmp, 'scripts'), { recursive: true })
+    // the cache is real: the pinned capture, the nflverse files. A copy, so a tamper never reaches the real one.
+    const cache = path.join(tmp, 'data/.cache')
+    fs.cpSync(path.join(ROOT, 'data/.cache'), cache, { recursive: true })
+    if (m.tamper) {
+      const dir = fs.readdirSync(path.join(cache, 'frames')).find(d => fs.statSync(path.join(cache, 'frames', d)).isDirectory()) // the pin directory
+      const files = fs.readdirSync(path.join(cache, 'frames', dir)).filter(f => f.endsWith('.json.gz') && f !== 'bdb-full-frames-build-latest.json')
+      if (files.length !== 7) { console.error(`TAMPER: expected 7 capture files, found ${files.length}`); process.exit(2) }
+      const f = path.join(cache, 'frames', dir, files[0]), buf = fs.readFileSync(f), at = Math.floor(buf.length / 2)
+      buf[at] ^= 0x01; fs.writeFileSync(f, buf)
+      if (fs.readFileSync(f)[at] === fs.readFileSync(path.join(ROOT, 'data/.cache/frames', dir, files[0]))[at]) { console.error('TAMPER NOT APPLIED'); process.exit(2) }
+    } else applyEdit(path.join(tmp, 'scripts', m.file), m)
+    const r = await run('node', [path.join(tmp, 'scripts/build-drive-data.mjs'), '--bdb', LAB_EXTRACT, '--cache', cache, '--client', '/nonexistent'])
+    const lines = r.err.split('\n').filter(l => l.startsWith('ASSERT FAILED'))
+    return { name: m.name, kind: 'build', caught: r.code !== 0 && lines.some(l => m.expect.test(l)), exit: r.code, red: lines.map(l => l.slice(0, 160)), checks: null }
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
+}
+
+const jobs = [...SRC.map(m => () => runSource(m)), ...BUILD.map(m => () => runBuild(m))]
+const names = [...SRC, ...BUILD].map(m => m.name)
+if (new Set(names).size !== names.length) { console.error('duplicate mutant name'); process.exit(2) }
+// Validate every anchor BEFORE the first run, so a bad anchor is found in a second and not after an hour.
+for (const m of SRC) { const s = fs.readFileSync(path.join(ROOT, 'src', m.file), 'utf8'); const n = s.split(m.find).length - 1; if (n !== 1) { console.error(`ANCHOR NOT UNIQUE (${n}x) for ${m.name} in src/${m.file}`); process.exit(2) } if (m.find === m.rep) { console.error(`NO-OP MUTATION ${m.name}`); process.exit(2) } }
+for (const m of BUILD) if (!m.tamper) { const s = fs.readFileSync(path.join(ROOT, 'scripts', m.file), 'utf8'); const n = s.split(m.find).length - 1; if (n !== 1) { console.error(`ANCHOR NOT UNIQUE (${n}x) for ${m.name} in scripts/${m.file}`); process.exit(2) } }
+
+const picked = jobs.map((j, i) => ({ j, name: names[i] })).filter(x => !only || x.name === only)
+if (!picked.length) { console.error(`no mutant named ${only}`); process.exit(2) }
+const out = []
+let next = 0
+async function worker() {
+  while (next < picked.length) {
+    const { j } = picked[next++]
+    const r = await j()
+    out.push(r)
+    console.log(`${r.caught ? 'CAUGHT    ' : 'NOT CAUGHT'}  ${r.kind.padEnd(6)} ${r.name}  exit=${r.exit}  red: ${r.red.join(' | ') || '(none)'}`)
+  }
+}
+await Promise.all(Array.from({ length: Math.min(JOBS, picked.length) }, worker))
+out.sort((a, b) => names.indexOf(a.name) - names.indexOf(b.name))
 const missed = out.filter(o => !o.caught)
-console.log(`\n${out.length - missed.length}/${out.length} mutations caught (anchors unique and applied before each run)`)
-fs.writeFileSync(path.join(ROOT, 'data/mutation-result.json'), JSON.stringify({ at: new Date().toISOString(), out }, null, 1))
+const ns = out.filter(o => o.kind === 'source').length, nb = out.filter(o => o.kind === 'build').length
+console.log(`\n${out.length - missed.length}/${out.length} mutations caught (${ns} source mutants verified on every ${STRIDE}th play, ${nb} build mutants; anchors unique and applied before each run)`)
+if (!only) fs.writeFileSync(path.join(ROOT, 'data/mutation-result.json'), JSON.stringify({ at: new Date().toISOString(), stride: STRIDE, sourceMutants: ns, buildMutants: nb, caught: out.length - missed.length, out }, null, 1))
 process.exit(missed.length ? 1 : 0)

@@ -1,8 +1,11 @@
-// Bundles src/main.js (with three) and inlines it, plus the data, into ONE html file:
-// dist/index.html. No network, no chunks, works at an opaque origin (file://, sandboxed iframe).
+// Bundles src/main.js (with three) and inlines it, plus the data and each game's tracking frames
+// (base64 of the gzipped file, one <script type="application/octet-stream"> per game, unpacked on
+// demand in the page), into ONE html file: dist/index.html. No network, no chunks, works at an
+// opaque origin (file://, sandboxed iframe).
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import crypto from 'node:crypto'
 import esbuild from 'esbuild'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -11,6 +14,10 @@ const SRC = path.resolve(arg('src', path.join(ROOT, 'src')))
 const OUT_FILE = path.resolve(arg('out', path.join(ROOT, 'dist/index.html')))
 const dataPath = path.join(ROOT, 'data/drives-2022-w2.json')
 if (!fs.existsSync(dataPath)) { console.error('missing data/drives-2022-w2.json: run `npm run data` first'); process.exit(1) }
+const framesDir = path.join(ROOT, 'data/frames')
+const drives = JSON.parse(fs.readFileSync(dataPath, 'utf8'))
+const frameFiles = Object.keys(drives.meta.frames.games).sort()
+for (const g of frameFiles) if (!fs.existsSync(path.join(framesDir, `${g}.json.gz`))) { console.error(`missing data/frames/${g}.json.gz: run \`npm run data\` first`); process.exit(1) }
 
 const out = await esbuild.build({
   entryPoints: [path.join(SRC, 'main.js')], bundle: true, minify: true, format: 'iife', target: 'es2020',
@@ -21,8 +28,14 @@ const data = fs.readFileSync(dataPath, 'utf8').replace(/</g, '\\u003c')
 let html = fs.readFileSync(path.join(SRC, 'template.html'), 'utf8')
 const mark = '</body>'
 if (html.split(mark).length !== 2) throw new Error('template must contain exactly one </body>')
-html = html.replace(mark, () => `<script id="data" type="application/json">${data}</script>\n<script>${js}</script>\n</body>`)
+const frameTags = frameFiles.map(g => {
+  const gz = fs.readFileSync(path.join(framesDir, `${g}.json.gz`))
+  const sha = crypto.createHash('sha256').update(gz).digest('hex')
+  if (sha !== drives.meta.frames.games[g].sha256Gz) throw new Error(`data/frames/${g}.json.gz is not the file data/drives-2022-w2.json was built with`)
+  return `<script id="frames-${g}" type="application/octet-stream">${gz.toString('base64')}</script>`
+}).join('\n')
+html = html.replace(mark, () => `<script id="data" type="application/json">${data}</script>\n${frameTags}\n<script>${js}</script>\n</body>`)
 fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true })
 const dest = OUT_FILE
 fs.writeFileSync(dest, html)
-console.log(`wrote ${dest}: ${(html.length / 1024).toFixed(0)} KB (js ${(js.length / 1024).toFixed(0)} KB, data ${(data.length / 1024).toFixed(0)} KB)`)
+console.log(`wrote ${dest}: ${(html.length / 1024).toFixed(0)} KB (js ${(js.length / 1024).toFixed(0)} KB, data ${(data.length / 1024).toFixed(0)} KB, tracking ${(frameTags.length / 1024 / 1024).toFixed(1)} MB in ${frameFiles.length} games)`)
