@@ -1,9 +1,9 @@
 {
- "at": "2026-12-21T04:31:21.572Z",
+ "at": "2026-12-21T06:58:12.041Z",
  "stride": 12,
- "sourceMutants": 53,
+ "sourceMutants": 60,
  "buildMutants": 5,
- "caught": 58,
+ "caught": 65,
  "out": [
   {
    "name": "decode-ignores-deltas",
@@ -25,7 +25,7 @@
     "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run",
     "layout: all 22 players are in frame (feet and head) with the all-22 camera at the snap"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "decode-angle-wrap-removed",
@@ -36,7 +36,7 @@
     "sweep: the page unpacks every play to the capture's own numbers",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "decode-x-reads-y",
@@ -54,7 +54,7 @@
     "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run",
     "layout: all 22 players are in frame (feet and head) with the all-22 camera at the snap"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "decode-orientation-scale",
@@ -67,7 +67,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "timeline-snap-off-by-one",
@@ -102,7 +102,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "interpolation-floor-only",
@@ -113,7 +113,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "interpolation-half-weight",
@@ -124,7 +124,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "facing-longer-arc",
@@ -135,7 +135,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "top-speed-from-acceleration",
@@ -146,7 +146,7 @@
     "sweep: top speed and distance run of each player equal the capture",
     "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "distance-run-halved",
@@ -157,7 +157,7 @@
     "sweep: top speed and distance run of each player equal the capture",
     "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "ball-never-arcs",
@@ -167,7 +167,7 @@
    "red": [
     "sweep: ball on the ground at frame 0; carried at pass_forward; an arc in between"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "yaw-mirrored",
@@ -179,7 +179,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "yaw-without-quarter-turn",
@@ -191,7 +191,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "field-axis-flipped",
@@ -204,7 +204,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "ball-follows-wrong-entity",
@@ -215,7 +215,7 @@
     "sweep: the football is drawn where the capture has it",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "drop-one-player",
@@ -244,7 +244,7 @@
    "red": [
     "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "players-never-visible",
@@ -254,7 +254,7 @@
    "red": [
     "pixels: hiding the players changes the frame"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "los-off-by-ten",
@@ -264,7 +264,7 @@
    "red": [
     "sweep: LOS and first-down lines are drawn where the data puts them"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "label-shows-position-not-name",
@@ -274,7 +274,7 @@
    "red": [
     "labels: all 22 on-field labels read \"jersey Surname\" from the roster"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "selection-shows-neighbour",
@@ -285,7 +285,7 @@
     "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run",
     "layout: every control, panel and readout can be scrolled to, lies inside the window, and is not covered"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "card-top-speed-from-acceleration",
@@ -295,7 +295,7 @@
    "red": [
     "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "time-label-swapped",
@@ -308,7 +308,7 @@
     "sweep: no unexplained mismatch",
     "transport: \".\" and \",\" step exactly one frame; the scrubber maps tenths of a frame and says interpolated"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "event-tick-misplaced",
@@ -318,7 +318,7 @@
    "red": [
     "sweep: scrubber event ticks are the capture's events at their frames"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "snap-button-off-by-one",
@@ -328,7 +328,7 @@
    "red": [
     "transport: Snap, Release, Start, End jump to the snap, pass_forward, first and last frame"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "playback-ignores-speed",
@@ -338,7 +338,7 @@
    "red": [
     "playback: 2x advances twice the frames of 1x, 1x twice those of 0.5x, in the same wall time"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "layout-canvas-can-collapse",
@@ -346,9 +346,10 @@
    "caught": true,
    "exit": 1,
    "red": [
-    "layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size"
+    "layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size",
+    "layout: wide, a click on a drive moves neither the page nor the stage"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "layout-canvas-fixed-size",
@@ -360,7 +361,7 @@
     "layout: nothing covers the canvas (header, panels, play strip, controls), and the note is inside it or wholly outside",
     "layout: wide, a wheel turn over the canvas zooms the camera"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "layout-stacked-view-loses-ratio",
@@ -370,7 +371,7 @@
    "red": [
     "layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "layout-controls-overlay-canvas",
@@ -379,9 +380,10 @@
    "exit": 1,
    "red": [
     "layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size",
-    "layout: nothing covers the canvas (header, panels, play strip, controls), and the note is inside it or wholly outside"
+    "layout: nothing covers the canvas (header, panels, play strip, controls), and the note is inside it or wholly outside",
+    "layout: wide, a click on a drive moves neither the page nor the stage"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "layout-stage-clips-instead-of-scrolling",
@@ -391,7 +393,7 @@
    "red": [
     "layout: no page, column or panel has content cut off by overflow hidden"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "layout-stacked-page-cannot-scroll",
@@ -402,7 +404,7 @@
     "layout: no page, column or panel has content cut off by overflow hidden",
     "layout: stacked, a wheel turn over the canvas scrolls the page and leaves the camera alone"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "layout-stacked-app-stays-fixed",
@@ -417,9 +419,11 @@
     "layout: stacked, the page is taller than the window and scrolls to its end; wide, the page does not scroll and each column ends inside the window",
     "layout: stacked, a wheel turn over the canvas scrolls the page and leaves the camera alone",
     "layout: portrait, a click on the first and on the last drive of the list opens that drive",
+    "layout: portrait, with the canvas out of sight, a click on a drive scrolls the page back so the whole canvas is in view at the top of the window",
+    "layout: reduced motion, the scroll back to the canvas is immediate",
     "layout: stacked, ctrl and a wheel turn zooms the camera and leaves the page"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "layout-stacked-drives-list-capped",
@@ -427,9 +431,83 @@
    "caught": true,
    "exit": 1,
    "red": [
-    "layout: stacked, the drives list and the play panel show all their content in the page, with no scroll box of their own"
+    "layout: stacked, the drives list and the play panel show all their content in the page, with no scroll box of their own",
+    "layout: choosing the last play of the longest drive scrolls the play strip to it and does not move the page"
    ],
-   "checks": 51
+   "checks": 56
+  },
+  {
+   "name": "reveal-never-scrolls",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: portrait, with the canvas out of sight, a click on a drive scrolls the page back so the whole canvas is in view at the top of the window",
+    "layout: reduced motion, the scroll back to the canvas is immediate"
+   ],
+   "checks": 56
+  },
+  {
+   "name": "reveal-aligns-to-the-bottom",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: portrait, with the canvas out of sight, a click on a drive scrolls the page back so the whole canvas is in view at the top of the window",
+    "layout: reduced motion, the scroll back to the canvas is immediate"
+   ],
+   "checks": 56
+  },
+  {
+   "name": "reveal-also-when-wide",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: wide, a click on a drive moves neither the page nor the stage"
+   ],
+   "checks": 56
+  },
+  {
+   "name": "reveal-ignores-canvas-in-view",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: stacked, a click on a drive with the whole canvas already in view leaves the page where it is"
+   ],
+   "checks": 56
+  },
+  {
+   "name": "reveal-ignores-reduced-motion",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: reduced motion, the scroll back to the canvas is immediate"
+   ],
+   "checks": 56
+  },
+  {
+   "name": "strip-selection-scrolls-the-page-again",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: portrait, with the canvas out of sight, a click on a drive scrolls the page back so the whole canvas is in view at the top of the window",
+    "layout: choosing the last play of the longest drive scrolls the play strip to it and does not move the page"
+   ],
+   "checks": 56
+  },
+  {
+   "name": "strip-selection-never-scrolls-the-strip",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: choosing the last play of the longest drive scrolls the play strip to it and does not move the page"
+   ],
+   "checks": 56
   },
   {
    "name": "layout-controls-overflow-sideways",
@@ -441,7 +519,7 @@
     "layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size",
     "layout: no page, column or panel has content cut off by overflow hidden"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "layout-css-query-drops-aspect",
@@ -454,7 +532,7 @@
     "layout: stacked, the drives list and the play panel show all their content in the page, with no scroll box of their own",
     "layout: stacked, the page is taller than the window and scrolls to its end; wide, the page does not scroll and each column ends inside the window"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "layout-js-query-drifts-from-css",
@@ -466,7 +544,7 @@
     "layout: the query is width <= 999 or aspect <= 5:4, at both sides of both boundaries",
     "layout: stacked, the page is taller than the window and scrolls to its end; wide, the page does not scroll and each column ends inside the window"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "camera-fov-never-fitted",
@@ -477,7 +555,7 @@
     "layout: the camera keeps the 1.5:1 horizontal field of view on a narrower canvas, and the preset is unchanged on a wider one",
     "layout: all 22 players are in frame (feet and head) with the all-22 camera at the snap"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "camera-fov-fit-starts-too-low",
@@ -488,7 +566,7 @@
     "layout: the camera keeps the 1.5:1 horizontal field of view on a narrower canvas, and the preset is unchanged on a wider one",
     "layout: all 22 players are in frame (feet and head) with the all-22 camera at the snap"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "camera-all22-too-close",
@@ -498,7 +576,7 @@
    "red": [
     "layout: all 22 players are in frame (feet and head) with the all-22 camera at the snap"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "wheel-always-zooms",
@@ -508,7 +586,7 @@
    "red": [
     "layout: stacked, a wheel turn over the canvas scrolls the page and leaves the camera alone"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "wheel-ctrl-never-zooms-stacked",
@@ -518,7 +596,7 @@
    "red": [
     "layout: stacked, ctrl and a wheel turn zooms the camera and leaves the page"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "wheel-never-zooms-wide",
@@ -529,7 +607,7 @@
     "layout: wide, a wheel turn over the canvas zooms the camera",
     "layout: stacked, ctrl and a wheel turn zooms the camera and leaves the page"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "hosted-fetches-the-wrong-file",
@@ -556,7 +634,7 @@
    "red": [
     "hosted: a missing frames file is a named error on the page, not a blank"
    ],
-   "checks": 54
+   "checks": 59
   },
   {
    "name": "hosted-never-caches-a-game",
@@ -566,7 +644,7 @@
    "red": [
     "hosted: every game was fetched, once"
    ],
-   "checks": 54
+   "checks": 59
   },
   {
    "name": "hosted-never-reads-the-declaration",
@@ -617,7 +695,7 @@
    "red": [
     "hosted: the page is within the 16 MiB a hosted page may be, embeds no frames, and has asked only for its own files"
    ],
-   "checks": 54
+   "checks": 59
   },
   {
    "name": "hosted-build-omits-the-declaration",
@@ -647,7 +725,7 @@
    "red": [
     "sweep: still linemen take the three-point stance when the line is set; the fastest player runs a stride"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "linemen-lose-the-stance",
@@ -657,7 +735,7 @@
    "red": [
     "sweep: still linemen take the three-point stance when the line is set; the fastest player runs a stride"
    ],
-   "checks": 51
+   "checks": 56
   },
   {
    "name": "build-checksum-drops-a-field",

@@ -1,5 +1,5 @@
 {
- "at": "2026-12-21T04:04:58.097Z",
+ "at": "2026-12-21T06:22:59.844Z",
  "dist": "dist/index.html",
  "stride": 1,
  "population": {
@@ -9,13 +9,13 @@
   "pin": "5a1157afe68972d2a104161016e1260a711cc7ba"
  },
  "unpackMs": {
-  "2022091500": 150,
-  "2022091800": 25,
-  "2022091801": 14,
-  "2022091802": 96,
+  "2022091500": 129,
+  "2022091800": 22,
+  "2022091801": 17,
+  "2022091802": 97,
   "2022091803": 18,
-  "2022091804": 116,
-  "2022091805": 118
+  "2022091804": 99,
+  "2022091805": 101
  },
  "results": [
   {
@@ -146,7 +146,7 @@
   {
    "name": "playback: 2x advances twice the frames of 1x, 1x twice those of 0.5x, in the same wall time",
    "ok": true,
-   "detail": "frames in 2.5 s: 0.5x 12.2, 1x 23.0, 2x 50.0"
+   "detail": "frames in 2.5 s: 0.5x 12.7, 1x 25.0, 2x 49.7"
   },
   {
    "name": "playback: stops on the last frame and the button says Play",
@@ -161,7 +161,7 @@
   {
    "name": "pixels: hiding the players changes the frame",
    "ok": true,
-   "detail": "60241 of 571896 pixels differ with players hidden (need > 1500)"
+   "detail": "59746 of 571896 pixels differ with players hidden (need > 1500)"
   },
   {
    "name": "pixels: frame is not blank",
@@ -262,6 +262,31 @@
    "name": "layout: portrait, a click on the first and on the last drive of the list opens that drive",
    "ok": true,
    "detail": "4/4 clicks: 390x844 drive 1 of 23 -> drive 1; 390x844 drive 23 of 23 -> drive 23; 768x1024 drive 1 of 23 -> drive 1; 768x1024 drive 23 of 23 -> drive 23"
+  },
+  {
+   "name": "layout: portrait, with the canvas out of sight, a click on a drive scrolls the page back so the whole canvas is in view at the top of the window",
+   "ok": true,
+   "detail": "4/4 clicks: 390x844 drive 1: canvas bottom -111 -> top 0, bottom 292 of 844; 390x844 drive 23: canvas bottom -1607 -> top 0, bottom 292 of 844; 768x1024 drive 1: canvas bottom -94 -> top 0, bottom 576 of 1024; 768x1024 drive 23: canvas bottom -634 -> top 0, bottom 576 of 1024"
+  },
+  {
+   "name": "layout: reduced motion, the scroll back to the canvas is immediate",
+   "ok": true,
+   "detail": "390x844 drive 23: canvas bottom -1607 before the click, top 0 as the click returned (need 0)"
+  },
+  {
+   "name": "layout: choosing the last play of the longest drive scrolls the play strip to it and does not move the page",
+   "ok": true,
+   "detail": "2/2 windows: 390x844: 12 plays in a strip showing 366 of 1178 px, chip in view true, page 1500 -> 1500; 1600x900: 12 plays in a strip showing 912 of 1178 px, chip in view true, page 0 -> 0"
+  },
+  {
+   "name": "layout: stacked, a click on a drive with the whole canvas already in view leaves the page where it is",
+   "ok": true,
+   "detail": "1000x1100: canvas 70..820 of 1100, page at 0 before and 0 after"
+  },
+  {
+   "name": "layout: wide, a click on a drive moves neither the page nor the stage",
+   "ok": true,
+   "detail": "1200x480: stage scrolled 100 before and 100 after, page 0 and 0"
   },
   {
    "name": "layout: stacked, ctrl and a wheel turn zooms the camera and leaves the page",

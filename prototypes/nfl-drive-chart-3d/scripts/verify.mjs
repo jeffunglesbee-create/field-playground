@@ -492,21 +492,65 @@ const wideW = await wheelRun(1600, 900, false), stkPlain = await wheelRun(820, 9
 await page.setViewportSize({ width: 1600, height: 900 })
 check('layout: wide, a wheel turn over the canvas zooms the camera', wideW.dd > 0.5, `1600x900: camera distance changed by ${wideW.dd.toFixed(2)} yd (need > 0.5), page scroll ${wideW.dy}`)
 check('layout: stacked, a wheel turn over the canvas scrolls the page and leaves the camera alone', Math.abs(stkPlain.dd) < 1e-6 && stkPlain.dy > 0, `820x900: camera distance changed by ${stkPlain.dd.toExponential(1)} yd (need 0), page scrolled ${stkPlain.dy} px (need > 0)`)
-// portrait: the drive list is used with a real click, the first and the last drive of the game (23 in the first game)
+// portrait: the drive list is used with a real click, the first and the last drive of the game (23 in the first game), with the canvas
+// scrolled out of sight first; the page must then scroll back to the canvas (smoothly, so the position is read once it has stopped)
+const settle = () => page.evaluate(() => new Promise(res => { let last = -1, same = 0; const t0 = performance.now(); const t = setInterval(() => { const y = scrollY; if (y === last) same++; else { same = 0; last = y } if (same >= 5 || performance.now() - t0 > 5000) { clearInterval(t); res(y) } }, 60) }))
+const viewNow = () => page.evaluate(() => { const r = document.getElementById('view').getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight, y: Math.round(scrollY) } })
 await page.evaluate(() => { const A = window.__drive.api; A.loadGame(0); A.setMode('board') })
 const portrait = []
 for (const [vw, vh] of [[390, 844], [768, 1024]]) {
   await page.setViewportSize({ width: vw, height: vh }); await page.waitForTimeout(400)
   const n = await page.locator('#drives .drv').count()
   for (const which of [0, n - 1]) {
-    await page.evaluate(() => window.__drive.api.setMode('board'))
+    await page.evaluate(() => { window.__drive.api.setMode('board'); window.scrollTo(0, 0) })
+    await page.locator('#drives .drv').nth(which).evaluate(e => e.scrollIntoView({ block: 'start' })) // the row at the top of the window: the canvas is above it, out of sight
+    const before = await viewNow()
     await page.locator('#drives .drv').nth(which).click({ timeout: 5000 }).catch(() => {})
-    const got = await page.evaluate(() => { const i = window.__drive.api; const q = window.__drive.info(); return { mode: q.mode, drive: q.drive } })
-    portrait.push({ vw, vh, n, which, ...got })
+    const got = await page.evaluate(() => { const q = window.__drive.info(); return { mode: q.mode, drive: q.drive } })
+    await settle()
+    portrait.push({ vw, vh, n, which, ...got, before, after: await viewNow() })
   }
 }
+const opens = r => r.mode === 'drive' && r.drive === r.which, back = r => r.before.bottom <= 0 && Math.abs(r.after.top) <= 1 && r.after.bottom <= r.after.vh + 1
+check('layout: portrait, a click on the first and on the last drive of the list opens that drive', portrait.every(opens) && portrait.length === 4, `${portrait.filter(opens).length}/${portrait.length} clicks: ${portrait.map(r => `${r.vw}x${r.vh} drive ${r.which + 1} of ${r.n} -> ${r.mode} ${r.drive + 1}`).join('; ')}`)
+check('layout: portrait, with the canvas out of sight, a click on a drive scrolls the page back so the whole canvas is in view at the top of the window', portrait.every(back) && portrait.length === 4, `${portrait.filter(back).length}/${portrait.length} clicks: ${portrait.map(r => `${r.vw}x${r.vh} drive ${r.which + 1}: canvas bottom ${r.before.bottom} -> top ${r.after.top}, bottom ${r.after.bottom} of ${r.after.vh}`).join('; ')}`)
+// prefers-reduced-motion: the same scroll, at once (read as soon as the click returns, before a smooth scroll of a screen or more could have finished)
+await page.setViewportSize({ width: 390, height: 844 }); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.waitForTimeout(300)
+await page.evaluate(() => { window.__drive.api.setMode('board'); window.scrollTo(0, 0) })
+await page.locator('#drives .drv').last().evaluate(e => e.scrollIntoView({ block: 'start' }))
+const rmBefore = await viewNow(); await page.locator('#drives .drv').last().click(); const rmAfter = await viewNow(); await settle()
+await page.emulateMedia({ reducedMotion: 'no-preference' })
+check('layout: reduced motion, the scroll back to the canvas is immediate', rmBefore.bottom <= 0 && Math.abs(rmAfter.top) <= 1, `390x844 drive 23: canvas bottom ${rmBefore.bottom} before the click, top ${rmAfter.top} as the click returned (need 0)`)
+// a click with the canvas already wholly in view, or with the list beside the canvas, moves nothing
+await page.setViewportSize({ width: 1000, height: 1100 }); await page.waitForTimeout(400)
+await page.evaluate(() => { window.__drive.api.setMode('board'); window.scrollTo(0, 0) })
+const inV0 = await viewNow(); await page.evaluate(() => document.querySelectorAll('#drives .drv')[1].click()); await page.waitForTimeout(1000); const inV1 = await viewNow()
+await page.setViewportSize({ width: 1200, height: 480 }); await page.waitForTimeout(400)
+await page.evaluate(async () => { await window.__drive.api.selectDrive(0); window.scrollTo(0, 0); document.getElementById('stage').scrollTop = 100 }) // a drive is open, so the controls are shown and the stage can scroll
+const wd0 = await page.evaluate(() => ({ st: document.getElementById('stage').scrollTop, y: scrollY })); await page.evaluate(() => document.querySelectorAll('#drives .drv')[2].click()); await page.waitForTimeout(1000)
+const wd1 = await page.evaluate(() => ({ st: document.getElementById('stage').scrollTop, y: scrollY }))
+// choosing a play moves the play strip, never the page: 1500 px down the page (the strip out of sight above, and short of the page's end, which a shorter play panel would pull in), the longest drive's last play is chosen
+const stripRuns = []
+for (const [vw, vh] of [[390, 844], [1600, 900]]) {
+  await page.setViewportSize({ width: vw, height: vh }); await page.waitForTimeout(400)
+  const r = await page.evaluate(async () => {
+    const A = window.__drive.api, D = window.__drive, g = D.DATA.games[0]; let di = 0
+    g.drives.forEach((d, i) => { if (d.plays.length > g.drives[di].plays.length) di = i })
+    await A.selectDrive(di); const last = g.drives[di].plays.length - 1
+    // scroll anchoring would move scrollY by the height the note gains or loses above the view (measured: 14 px); it is switched off so that scrollY moves only if something scrolls the page
+    document.documentElement.style.overflowAnchor = 'none'; document.body.style.overflowAnchor = 'none'
+    window.scrollTo(0, 1500); await new Promise(r => setTimeout(r, 200)); const y0 = scrollY
+    await A.selectPlay(last, true); await new Promise(r => setTimeout(r, 400))
+    const c = document.querySelector(`#strip .chip[data-i="${last}"]`).getBoundingClientRect(), b = document.getElementById('strip').getBoundingClientRect()
+    return { plays: last + 1, y0, y1: scrollY, inStrip: c.left >= b.left - 1 && c.right <= b.right + 1, strip: Math.round(b.width), chipsW: Math.round(document.getElementById('strip').scrollWidth) }
+  })
+  stripRuns.push({ vw, vh, ...r })
+}
+const stripOk = r => r.y1 === r.y0 && r.inStrip
+check('layout: choosing the last play of the longest drive scrolls the play strip to it and does not move the page', stripRuns.every(stripOk), `${stripRuns.filter(stripOk).length}/${stripRuns.length} windows: ${stripRuns.map(r => `${r.vw}x${r.vh}: ${r.plays} plays in a strip showing ${r.strip} of ${r.chipsW} px, chip in view ${r.inStrip}, page ${r.y0} -> ${r.y1}`).join('; ')}`)
 await page.setViewportSize({ width: 1600, height: 900 })
-check('layout: portrait, a click on the first and on the last drive of the list opens that drive', portrait.every(r => r.mode === 'drive' && r.drive === r.which) && portrait.length === 4, `${portrait.filter(r => r.mode === 'drive' && r.drive === r.which).length}/${portrait.length} clicks: ${portrait.map(r => `${r.vw}x${r.vh} drive ${r.which + 1} of ${r.n} -> ${r.mode} ${r.drive + 1}`).join('; ')}`)
+check('layout: stacked, a click on a drive with the whole canvas already in view leaves the page where it is', inV0.top >= 0 && inV0.bottom <= inV0.vh && inV1.y === inV0.y, `1000x1100: canvas ${inV0.top}..${inV0.bottom} of ${inV0.vh}, page at ${inV0.y} before and ${inV1.y} after`)
+check('layout: wide, a click on a drive moves neither the page nor the stage', wd0.st === 100 && wd1.st === wd0.st && wd1.y === wd0.y, `1200x480: stage scrolled ${wd0.st} before and ${wd1.st} after, page ${wd0.y} and ${wd1.y}`)
 check('layout: stacked, ctrl and a wheel turn zooms the camera and leaves the page', stkCtrl.dd < -0.5 && stkCtrl.dy === 0, `820x900: camera distance changed by ${stkCtrl.dd.toFixed(2)} yd (need < -0.5), page scrolled ${stkCtrl.dy} px (need 0)`)
 
 // ---- V8 errors

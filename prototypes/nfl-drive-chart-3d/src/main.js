@@ -478,9 +478,17 @@ function renderDriveList() {
     b.innerHTML = `<div class="r1"><span class="n num">${d.n}</span><span class="t">${esc(d.team)}</span><span style="color:var(--dim)">Q${d.q} ${esc(d.clk ?? '')}</span><span class="res"><span class="dot" style="background:${R.c}"></span>${esc(R.s)}</span></div>
       <div class="r2"><span class="num">${d.plays.length} plays</span>${yds != null ? `<span class="num">${yds >= 0 ? '+' : ''}${yds} yds</span>` : ''}<span class="num">${esc(d.top ?? '')}</span><span class="num" title="plays with 22-player tracking">${tr} tracked</span></div>
       ${d.start100 != null && d.end100 != null ? `<div class="mini"><u style="left:10%"></u><u style="left:50%"></u><u style="left:90%"></u>${(() => { const a = (110 - d.start100) / 1.2, e = (110 - d.end100) / 1.2; const l = Math.min(a, e), w = Math.max(0.8, Math.abs(e - a)); return `<i style="left:${l}%;width:${w}%;background:${R.c}"></i>` })()}</div>` : ''}`
-    b.addEventListener('click', () => selectDrive(i))
+    b.addEventListener('click', () => { selectDrive(i); revealCanvas() })
     box.appendChild(b)
   })
+}
+// Stacked, the drives list is a screen or more below the canvas: after a drive is picked from it, the page scrolls back to the canvas
+// (to its top edge, instantly under prefers-reduced-motion), unless the canvas is already wholly in view. Wide, the list sits beside the canvas.
+function revealCanvas() {
+  if (!matchMedia(STACK_MQ).matches) return
+  const r = $('view').getBoundingClientRect()
+  if (r.top >= 0 && r.bottom <= innerHeight) return
+  $('view').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 }
 function renderDriveListSel() { document.querySelectorAll('#drives .drv').forEach(b => b.classList.toggle('sel', S.di != null && Number(b.dataset.i) === S.di)) }
 
@@ -496,7 +504,12 @@ function renderStrip() {
   })
 }
 function renderStripSel() {
-  document.querySelectorAll('#strip .chip').forEach(c => { const on = Number(c.dataset.i) === S.pi; c.classList.toggle('sel', on); c.setAttribute('aria-selected', on); if (on) c.scrollIntoView({ block: 'nearest', inline: 'center' }) })
+  document.querySelectorAll('#strip .chip').forEach(c => { const on = Number(c.dataset.i) === S.pi; c.classList.toggle('sel', on); c.setAttribute('aria-selected', on); if (on) centreChip(c) })
+}
+// The strip scrolls itself to centre the chosen play. (scrollIntoView would also scroll the page, which cancelled the scroll back to the canvas.)
+function centreChip(c) {
+  const box = $('strip'), cr = c.getBoundingClientRect(), br = box.getBoundingClientRect()
+  box.scrollLeft += (cr.left + cr.width / 2) - (br.left + br.width / 2)
 }
 
 const sign = v => (v == null ? '–' : (v > 0 ? '+' : '') + v)
