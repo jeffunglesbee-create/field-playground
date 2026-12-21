@@ -442,6 +442,8 @@ for (const [vw, vh] of VIEWPORTS) {
     const boxes = [['html', de], ['body', document.body], ...['app', 'stage', 'left', 'right', 'top', 'bottom', 'ctl'].map(id => [id, $(id)])]
     out.clipped = boxes.filter(([, e]) => { const cs = getComputedStyle(e), hid = v => v === 'hidden' || v === 'clip'; return (hid(cs.overflowY) && e.scrollHeight > e.clientHeight + 1) || (hid(cs.overflowX) && e.scrollWidth > e.clientWidth + 1) }).map(([n]) => n)
     out.nBoxes = boxes.length
+    // the drive list and the play panel: how much of each is out of sight inside a scroll box of its own
+    out.inner = ['left', 'right'].map(id => Math.max(0, $(id).scrollHeight - $(id).clientHeight))
     // the page itself scrolls to its end where it is taller than the window
     window.scrollTo(0, 1e7); out.docH = de.scrollHeight; out.docEnd = Math.ceil(window.scrollY + H); window.scrollTo(0, 0); $('stage').scrollTo(0, 0)
     // all 22 and the ball, feet and head, in the frame of the camera
@@ -465,6 +467,9 @@ check('layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and it
 check('layout: nothing covers the canvas (header, panels, play strip, controls), and the note is inside it or wholly outside', lay.every(l => l.covers.length === 0 && l.noteOk), `${lay.filter(l => l.covers.length === 0 && l.noteOk).length}/${lay.length} viewports; failing: ${lay.filter(l => l.covers.length || !l.noteOk).map(l => `${tag(l)} (${l.covers.join('+') || 'note'})`).join(', ') || 'none'}`)
 check('layout: every control, panel and readout can be scrolled to, lies inside the window, and is not covered', lay.every(l => l.reach.bad.length === 0 && l.reach.n >= REACH.length), `${lay.reduce((n, l) => n + l.reach.n - l.reach.bad.length, 0)}/${lay.reduce((n, l) => n + l.reach.n, 0)} elements over ${lay.length} viewports; failing: ${lay.filter(l => l.reach.bad.length).map(l => `${tag(l)}: ${l.reach.bad.slice(0, 3).join(' ; ')}`).join(' | ') || 'none'}`)
 check('layout: no page, column or panel has content cut off by overflow hidden', lay.every(l => l.clipped.length === 0), `${lay.reduce((n, l) => n + l.nBoxes - l.clipped.length, 0)}/${lay.reduce((n, l) => n + l.nBoxes, 0)} boxes (html, body, app, stage, left, right, top, bottom, ctl) over ${lay.length} viewports; failing: ${lay.filter(l => l.clipped.length).map(l => `${tag(l)} ${l.clipped.join('+')}`).join(', ') || 'none'}`)
+// stacked, nothing is hidden in a scroll box of its own: the drives list ran 23 drives long in a 520 px box and showed 7, with no sign on a phone that it scrolls
+const stk = lay.filter(l => l.stackedQuery), innerOk = l => l.inner.every(h => h <= 1)
+check('layout: stacked, the drives list and the play panel show all their content in the page, with no scroll box of their own', stk.length > 0 && stk.every(innerOk), `${stk.reduce((n, l) => n + l.inner.filter(h => h <= 1).length, 0)}/${stk.length * 2} boxes over ${stk.length} stacked viewports; failing: ${stk.filter(l => !innerOk(l)).map(l => `${tag(l)} hides ${l.inner.join('+')} px`).join(', ') || 'none'}`)
 const endOk = l => l.stackedQuery ? (l.docH > l.vh && l.docEnd >= l.docH) : l.docH <= l.vh + 1 && l.bottoms.every(b => b <= l.vh + 1)
 check('layout: stacked, the page is taller than the window and scrolls to its end; wide, the page does not scroll and each column ends inside the window', lay.every(endOk), `${lay.filter(endOk).length}/${lay.length} viewports; failing: ${bad(endOk).join(', ') || 'none'}`)
 // the field stays in frame: the vertical field of view of the all-22 preset (38 deg) widens below 1.5:1 so that the horizontal one does not shrink
@@ -487,6 +492,21 @@ const wideW = await wheelRun(1600, 900, false), stkPlain = await wheelRun(820, 9
 await page.setViewportSize({ width: 1600, height: 900 })
 check('layout: wide, a wheel turn over the canvas zooms the camera', wideW.dd > 0.5, `1600x900: camera distance changed by ${wideW.dd.toFixed(2)} yd (need > 0.5), page scroll ${wideW.dy}`)
 check('layout: stacked, a wheel turn over the canvas scrolls the page and leaves the camera alone', Math.abs(stkPlain.dd) < 1e-6 && stkPlain.dy > 0, `820x900: camera distance changed by ${stkPlain.dd.toExponential(1)} yd (need 0), page scrolled ${stkPlain.dy} px (need > 0)`)
+// portrait: the drive list is used with a real click, the first and the last drive of the game (23 in the first game)
+await page.evaluate(() => { const A = window.__drive.api; A.loadGame(0); A.setMode('board') })
+const portrait = []
+for (const [vw, vh] of [[390, 844], [768, 1024]]) {
+  await page.setViewportSize({ width: vw, height: vh }); await page.waitForTimeout(400)
+  const n = await page.locator('#drives .drv').count()
+  for (const which of [0, n - 1]) {
+    await page.evaluate(() => window.__drive.api.setMode('board'))
+    await page.locator('#drives .drv').nth(which).click({ timeout: 5000 }).catch(() => {})
+    const got = await page.evaluate(() => { const i = window.__drive.api; const q = window.__drive.info(); return { mode: q.mode, drive: q.drive } })
+    portrait.push({ vw, vh, n, which, ...got })
+  }
+}
+await page.setViewportSize({ width: 1600, height: 900 })
+check('layout: portrait, a click on the first and on the last drive of the list opens that drive', portrait.every(r => r.mode === 'drive' && r.drive === r.which) && portrait.length === 4, `${portrait.filter(r => r.mode === 'drive' && r.drive === r.which).length}/${portrait.length} clicks: ${portrait.map(r => `${r.vw}x${r.vh} drive ${r.which + 1} of ${r.n} -> ${r.mode} ${r.drive + 1}`).join('; ')}`)
 check('layout: stacked, ctrl and a wheel turn zooms the camera and leaves the page', stkCtrl.dd < -0.5 && stkCtrl.dy === 0, `820x900: camera distance changed by ${stkCtrl.dd.toFixed(2)} yd (need < -0.5), page scrolled ${stkCtrl.dy} px (need 0)`)
 
 // ---- V8 errors

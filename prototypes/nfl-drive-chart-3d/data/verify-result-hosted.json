@@ -1,5 +1,5 @@
 {
- "at": "2026-12-21T03:20:19.033Z",
+ "at": "2026-12-21T04:06:36.782Z",
  "dist": "dist-hosted/index.html",
  "stride": 1,
  "population": {
@@ -9,13 +9,13 @@
   "pin": "5a1157afe68972d2a104161016e1260a711cc7ba"
  },
  "unpackMs": {
-  "2022091500": 119,
-  "2022091800": 24,
-  "2022091801": 18,
-  "2022091802": 110,
-  "2022091803": 14,
-  "2022091804": 96,
-  "2022091805": 105
+  "2022091500": 107,
+  "2022091800": 18,
+  "2022091801": 15,
+  "2022091802": 97,
+  "2022091803": 19,
+  "2022091804": 112,
+  "2022091805": 104
  },
  "results": [
   {
@@ -151,7 +151,7 @@
   {
    "name": "playback: 2x advances twice the frames of 1x, 1x twice those of 0.5x, in the same wall time",
    "ok": true,
-   "detail": "frames in 2.5 s: 0.5x 12.0, 1x 24.0, 2x 48.0"
+   "detail": "frames in 2.5 s: 0.5x 12.2, 1x 25.0, 2x 48.0"
   },
   {
    "name": "playback: stops on the last frame and the button says Play",
@@ -166,7 +166,7 @@
   {
    "name": "pixels: hiding the players changes the frame",
    "ok": true,
-   "detail": "59709 of 571896 pixels differ with players hidden (need > 1500)"
+   "detail": "59708 of 571896 pixels differ with players hidden (need > 1500)"
   },
   {
    "name": "pixels: frame is not blank",
@@ -244,6 +244,11 @@
    "detail": "126/126 boxes (html, body, app, stage, left, right, top, bottom, ctl) over 14 viewports; failing: none"
   },
   {
+   "name": "layout: stacked, the drives list and the play panel show all their content in the page, with no scroll box of their own",
+   "ok": true,
+   "detail": "14/14 boxes over 7 stacked viewports; failing: none"
+  },
+  {
    "name": "layout: stacked, the page is taller than the window and scrolls to its end; wide, the page does not scroll and each column ends inside the window",
    "ok": true,
    "detail": "14/14 viewports; failing: none"
@@ -267,6 +272,11 @@
    "name": "layout: stacked, a wheel turn over the canvas scrolls the page and leaves the camera alone",
    "ok": true,
    "detail": "820x900: camera distance changed by 0.0e+0 yd (need 0), page scrolled 300 px (need > 0)"
+  },
+  {
+   "name": "layout: portrait, a click on the first and on the last drive of the list opens that drive",
+   "ok": true,
+   "detail": "4/4 clicks: 390x844 drive 1 of 23 -> drive 1; 390x844 drive 23 of 23 -> drive 23; 768x1024 drive 1 of 23 -> drive 1; 768x1024 drive 23 of 23 -> drive 23"
   },
   {
    "name": "layout: stacked, ctrl and a wheel turn zooms the camera and leaves the page",
