@@ -378,12 +378,232 @@ for (const c of ['all22', 'sideline', 'qb', 'top', 'defense', 'drive', 'follow']
   await shot(`cam-${c}.png`)
 }
 check('cameras: seven presets settle at finite, sensible distances', cams.every(c => c.ok), `${cams.filter(c => c.ok).length}/7`)
-// follow: move the play on by 4 seconds; the camera target must come to rest within 2 yd of the ball
+const PLAYER_TOP = await page.evaluate(() => window.__drive.api.PLAYER_TOP)
+{
+// ---- V7c framing: the whole play in view
+// The pose is the page's. The test is made here: a camera built from that pose with three's own lookAt and projection, the fov rule and the aspect
+// from the canvas's size, and positions from the unpacked capture (proved equal to the reference decode in V3) mapped by the formula written out
+// again (x - 60, 26.65 - y). A point is in frame when |x| and |y| are at most 1 on screen and it is in front of the camera.
+await page.evaluate(() => {
+  const D = window.__drive, A = D.api, T = D.THREE
+  const cam = new T.PerspectiveCamera(38, 1.5, 0.5, 900), v = new T.Vector3()
+  const setup = (pose, aspect) => { cam.aspect = aspect; cam.fov = A.fitFov(38, aspect); cam.position.copy(pose.pos); cam.lookAt(pose.target); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true) }
+  const ext = (x, y, z) => { v.set(x, y, z).project(cam); return v.z < 1 ? Math.max(Math.abs(v.x), Math.abs(v.y)) : Infinity }
+  // the 23 at frame f (linear between frames, as they are drawn): feet on the grass and the top of the body at H; the ball on the grass and where it is
+  const each = (PF, tl, f, H, fn) => {
+    const i0 = Math.min(PF.n - 1, Math.floor(f)), i1 = Math.min(PF.n - 1, i0 + 1), u = f - i0
+    for (let k = 0; k < 23; k++) {
+      const x = PF.x[k][i0] + (PF.x[k][i1] - PF.x[k][i0]) * u - 60, z = 26.65 - (PF.y[k][i0] + (PF.y[k][i1] - PF.y[k][i0]) * u)
+      fn(ext(x, 0, z)); fn(ext(x, k < 22 ? H : A.ballHeight(PF, tl, f), z))
+    }
+  }
+  // the tallest body and its name label of the selected play, on every 5th frame and the last
+  const heights = () => {
+    const S = D.S, PF = A.tracking(), v2 = new T.Vector3(); let H = 0
+    for (let f = 0; f < PF.n + 4; f += 5) { A.setFrame(Math.min(f, PF.n - 1)); for (const o of A.rigs()) { o.rig.root.updateMatrixWorld(true); o.rig.head.getWorldPosition(v2); H = Math.max(H, v2.y + 0.35 * S.size) } }
+    return H
+  }
+  window.__fr = { setup, ext, each, heights }
+})
+// the directions the four views looked along before the fit (the fixed poses: position minus target)
+const WAS = { all22: [-37, 28, 2], sideline: [0, 14.5, 40], top: [0, 64, 0.01], defense: [32, 20.2, 3] }
+await page.evaluate(() => {
+  const D = window.__drive, A = D.api, S = D.S, T = D.THREE, fr = window.__fr
+  window.__sweep = async ({ gi, STRIDE, Hs, WAS }) => {
+    const g = D.DATA.games[gi]
+    A.loadGame(gi)
+    const cv = document.getElementById('gl'), r = { plays: 0, H: {}, maxRatio: 0, asp: { min: 9, max: 0, off: 0 }, dir: { n: 0, worst: 0 }, pivot: { n: 0, maxY: 0, minCamY: 1e9, maxDist: 0 }, fit: {}, fol: { steps: 0, pts: 0, ok: 0, bad: [], scrubs: 0, scrubOk: 0, tgtSpeed: 0, distRate: 0, stand: 0, plays: 0, rest: 0, restOk: 0, restWorst: 0, aheadSteps: 0, aheadOk: 0 } }
+    for (const k of Object.keys(WAS)) r.fit[k] = { pts: 0, ok: 0, plays: 0, playsOk: 0, minExt: 9, bad: [] }
+    let counter = 0
+    for (let di = 0; di < g.drives.length; di++) {
+      const d = g.drives[di]; if (d.kind === 'patOnly') continue
+      await A.selectDrive(di)
+      await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res))) // the drive layout is in, and the page has heard its canvas's size
+      for (let pi = 0; pi < d.plays.length; pi++) {
+        counter++
+        if (counter % STRIDE !== 0 && !(di === 0 && pi === 0)) continue
+        const p = d.plays[pi]; if (!p.trk) continue
+        await A.selectPlay(pi, true)
+        const PF = A.tracking(), tl = A.timeline(), key = `${g.id}/${p.id}`, aspect = cv.clientWidth / cv.clientHeight; r.plays++
+        r.asp.min = Math.min(r.asp.min, aspect); r.asp.max = Math.max(r.asp.max, aspect); if (Math.abs(aspect - A.camera.aspect) > 1e-6) r.asp.off++
+        // the tallest body and its name label, on every 5th frame of the play and the last
+        let H = Hs[key]
+        if (H == null) { H = fr.heights(); r.H[key] = H }
+        r.maxRatio = Math.max(r.maxRatio, H / S.size)
+        for (const name of Object.keys(WAS)) {
+          const pose = A.camPreset(name), w = WAS[name], L = Math.hypot(...w)
+          const o = [pose.pos.x - pose.target.x, pose.pos.y - pose.target.y, pose.pos.z - pose.target.z], lo = Math.hypot(...o)
+          r.dir.n++; r.dir.worst = Math.max(r.dir.worst, (Math.acos(Math.min(1, (o[0] * w[0] + o[1] * w[1] + o[2] * w[2]) / (lo * L))) * 180) / Math.PI)
+          r.pivot.n++; r.pivot.maxY = Math.max(r.pivot.maxY, Math.abs(pose.target.y)); r.pivot.minCamY = Math.min(r.pivot.minCamY, pose.pos.y); r.pivot.maxDist = Math.max(r.pivot.maxDist, lo)
+          fr.setup(pose, aspect)
+          let ok = 0, tot = 0, mx = 0
+          for (let f = 0; f < PF.n; f++) fr.each(PF, tl, f, H, e => { tot++; if (e <= 1) ok++; if (e > mx) mx = e })
+          const F = r.fit[name]; F.pts += tot; F.ok += ok; F.plays++; if (ok === tot) F.playsOk++; else if (F.bad.length < 3) F.bad.push(`${key} ${tot - ok}/${tot}`)
+          F.minExt = Math.min(F.minExt, mx)
+        }
+        // Follow ball, stepped like the page steps it (30 Hz here: 1/3 frame a step at 1x), at 1x and 2x
+        const whole = (q => q.pos.distanceTo(q.target))(A.camPreset('all22')), F = r.fol; F.plays++
+        for (const speed of [1, 2]) {
+          S.f = 0; A.camPreset('follow')
+          let prevT = null, prevD = null
+          for (let f = 0; f <= PF.n - 1 + 1e-9; f += speed / 3) {
+            S.f = Math.min(f, PF.n - 1)
+            const pose = A.followStep(1 / 30)
+            fr.setup(pose, aspect)
+            let bad = 0; fr.each(PF, tl, S.f, H, e => { F.pts++; if (e <= 1) F.ok++; else bad++ })
+            F.steps++; if (bad && F.bad.length < 3) F.bad.push(`${key} x${speed} f${S.f.toFixed(2)} ${bad}`)
+            if (speed === 1 && S.f + 10 <= PF.n - 1) { // is the next second of the play already in the picture?
+              let aheadBad = 0; for (let g = S.f; g <= S.f + 10 + 1e-9; g += 2) fr.each(PF, tl, g, H, e => { if (e > 1) aheadBad++ })
+              F.aheadSteps++; if (!aheadBad) F.aheadOk++
+            }
+            if (speed === 1) {
+              const dist = pose.pos.distanceTo(pose.target); F.stand = Math.max(F.stand, dist / whole)
+              if (prevT) { F.tgtSpeed = Math.max(F.tgtSpeed, pose.target.distanceTo(prevT) * 30); F.distRate = Math.max(F.distRate, Math.abs(dist - prevD) * 30) }
+              prevT = pose.target.clone(); prevD = dist
+            }
+          }
+        }
+        // at rest: the last frame held for 5 s ends where a fresh start at that frame puts the camera (it zooms back in as the play tightens)
+        { S.f = PF.n - 1; let pose; for (let i = 0; i < 150; i++) pose = A.followStep(1 / 30)
+          const fresh = A.camPreset('follow'), off = Math.abs(pose.dist / fresh.dist - 1), at = pose.target.distanceTo(fresh.target)
+          F.rest++; F.restWorst = Math.max(F.restWorst, off); if (off <= 0.03 && at <= 1) F.restOk++ }
+        // a scrub: the frame jumps and one step is all the camera gets
+        for (const j of [0.31, 0.62, 0.93]) {
+          S.f = (PF.n - 1) * j; const pose = A.followStep(1 / 60); fr.setup(pose, aspect)
+          let bad = 0; fr.each(PF, tl, S.f, H, e => { if (e > 1) bad++ })
+          F.scrubs++; if (!bad) F.scrubOk++
+        }
+      }
+    }
+    return r
+  }
+})
+const SWEEPS = [[1600, 900], [390, 844], [1200, 480]], sweep = []
+let Hs = {}
+for (const [vw, vh] of SWEEPS) {
+  await page.setViewportSize({ width: vw, height: vh }); await page.waitForTimeout(500)
+  const t0 = Date.now(), agg = { vw, vh, asp: { min: 9, max: 0, off: 0 }, plays: 0, maxRatio: 0, dir: { n: 0, worst: 0 }, pivot: { n: 0, maxY: 0, minCamY: 1e9, maxDist: 0 }, fit: {}, fol: { steps: 0, pts: 0, ok: 0, bad: [], scrubs: 0, scrubOk: 0, tgtSpeed: 0, distRate: 0, stand: 0, plays: 0, rest: 0, restOk: 0, restWorst: 0, aheadSteps: 0, aheadOk: 0 } }
+  for (const k of Object.keys(WAS)) agg.fit[k] = { pts: 0, ok: 0, plays: 0, playsOk: 0, minExt: 9, bad: [] }
+  for (let gi = 0; gi < boardInfo.length; gi++) {
+    const r = await page.evaluate(a => window.__sweep(a), { gi, STRIDE, Hs, WAS })
+    Object.assign(Hs, r.H); agg.plays += r.plays; agg.asp.min = Math.min(agg.asp.min, r.asp.min); agg.asp.max = Math.max(agg.asp.max, r.asp.max); agg.asp.off += r.asp.off; agg.maxRatio = Math.max(agg.maxRatio, r.maxRatio)
+    agg.dir.n += r.dir.n; agg.dir.worst = Math.max(agg.dir.worst, r.dir.worst)
+    agg.pivot.n += r.pivot.n; agg.pivot.maxY = Math.max(agg.pivot.maxY, r.pivot.maxY); agg.pivot.minCamY = Math.min(agg.pivot.minCamY, r.pivot.minCamY); agg.pivot.maxDist = Math.max(agg.pivot.maxDist, r.pivot.maxDist)
+    for (const k of Object.keys(WAS)) { const a = agg.fit[k], b = r.fit[k]; a.pts += b.pts; a.ok += b.ok; a.plays += b.plays; a.playsOk += b.playsOk; a.minExt = Math.min(a.minExt, b.minExt); a.bad.push(...b.bad) }
+    const a = agg.fol, b = r.fol; for (const k of ['steps', 'pts', 'ok', 'scrubs', 'scrubOk', 'plays', 'rest', 'restOk', 'aheadSteps', 'aheadOk']) a[k] += b[k]; a.bad.push(...b.bad); for (const k of ['tgtSpeed', 'distRate', 'stand', 'restWorst']) a[k] = Math.max(a[k], b[k])
+  }
+  agg.secs = Math.round((Date.now() - t0) / 1000); sweep.push(agg)
+  console.log(`  info  framing sweep ${vw}x${vh}: ${agg.plays} plays in ${agg.secs} s`)
+}
+await page.setViewportSize({ width: 1600, height: 900 }); await page.waitForTimeout(400)
+const s0 = sweep[0], pct = (a, b) => `${a}/${b}`
+check('cameras: the four fitted views keep the viewing directions they had before the fit', s0.dir.n > 0 && sweep.every(s => s.dir.worst <= 0.05), `worst error ${Math.max(...sweep.map(s => s.dir.worst)).toFixed(4)} deg over ${sweep.reduce((n, s) => n + s.dir.n, 0)} views (plays x 4 views x ${sweep.length} sizes)`)
+check('cameras: the body-top height used to frame covers the tallest body and its name label, measured on every 5th frame of every play', s0.plays > 0 && s0.maxRatio <= PLAYER_TOP, `tallest measured ${s0.maxRatio.toFixed(3)} per unit size, framed at ${PLAYER_TOP}, ${s0.plays} plays, every 5th frame, 22 bodies`)
+for (const s of sweep) {
+  const tot = Object.values(s.fit).reduce((n, f) => n + f.pts, 0), ok = Object.values(s.fit).reduce((n, f) => n + f.ok, 0), plays = Object.values(s.fit).reduce((n, f) => n + f.plays, 0), pok = Object.values(s.fit).reduce((n, f) => n + f.playsOk, 0)
+  check(`cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas ${s.asp.max.toFixed(2)}:1`, plays > 0 && ok === tot && s.asp.off === 0,
+    `${pct(pok, plays)} play-views fully in frame, ${pct(ok, tot)} points; canvas aspect ${s.asp.min.toFixed(3)} to ${s.asp.max.toFixed(3)}, ${s.asp.off} plays where the page's aspect differed from the canvas's; ${Object.values(s.fit).flatMap(f => f.bad).slice(0, 3).join('; ') || 'none out'}`)
+  const mins = Object.fromEntries(Object.entries(s.fit).map(([k, f]) => [k, f.minExt]))
+  check(`cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas ${s.asp.max.toFixed(2)}:1`, plays > 0 && Object.values(mins).every(m => m >= 0.9 && m <= 1), `smallest outermost point per view: ${Object.entries(mins).map(([k, m]) => `${k} ${m.toFixed(3)}`).join(', ')}`)
+  const f = s.fol
+  check(`cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas ${s.asp.max.toFixed(2)}:1`, f.steps > 0 && f.ok === f.pts && f.scrubOk === f.scrubs,
+    `${pct(f.ok, f.pts)} points over ${f.steps} steps of ${f.plays} plays; ${pct(f.scrubOk, f.scrubs)} scrubs held; ${f.bad.slice(0, 3).join('; ') || 'none out'}`)
+}
+check('cameras: Follow ball has the next second of the play in the picture before it happens: at 1x, on every step, every body and the ball at 0 to 1 s ahead', sweep.every(s => s.fol.aheadSteps > 0 && s.fol.aheadOk === s.fol.aheadSteps),
+  sweep.map(s => `${s.vw}x${s.vh}: ${s.fol.aheadOk}/${s.fol.aheadSteps} steps`).join('; '))
+check('cameras: Follow ball moves smoothly: the aim at most 12 yd/s, the distance at most 45 yd/s, never further back than 1.25x the whole-play view', sweep.every(s => s.fol.steps > 0 && s.fol.tgtSpeed <= 12 && s.fol.distRate <= 45 && s.fol.stand <= 1.25),
+  sweep.map(s => `${s.vw}x${s.vh}: aim ${s.fol.tgtSpeed.toFixed(1)} yd/s, distance ${s.fol.distRate.toFixed(1)} yd/s, ${s.fol.stand.toFixed(2)}x`).join('; '))
+check('cameras: Follow ball comes to rest where a fresh start puts it: 5 s after the last frame its distance is within 3% and its aim within 1 yd', sweep.every(s => s.fol.rest > 0 && s.fol.restOk === s.fol.rest),
+  sweep.map(s => `${s.vw}x${s.vh}: ${s.fol.restOk}/${s.fol.rest} plays, worst distance off by ${(100 * s.fol.restWorst).toFixed(1)}%`).join('; '))
+check('cameras: a fitted view looks at a point on the grass, from at least 1 yd up, inside the 220 yd orbit limit', sweep.every(s => s.pivot.n > 0 && s.pivot.maxY <= 0.01 && s.pivot.minCamY >= 1 && s.pivot.maxDist <= 220), sweep.map(s => `${s.vw}x${s.vh}: aim height <= ${s.pivot.maxY.toFixed(4)}, camera >= ${s.pivot.minCamY.toFixed(1)} yd, distance <= ${s.pivot.maxDist.toFixed(0)}`).join('; '))
+
+// ---- V7d the views as a person uses them: the real render loop, real mouse input, a real resize
+await page.evaluate(async cp => { const A = window.__drive.api; A.loadGame(cp.gi); await A.selectDrive(cp.di); await A.selectPlay(cp.pi, true); A.setMode('drive'); A.setSpeed(1) }, pass)
+await page.setViewportSize({ width: 1600, height: 900 })
+await page.evaluate(() => { const A = window.__drive.api; A.setCam('follow'); A.setFrame(0) })
+await page.waitForTimeout(1600)
+// while the play runs: after every frame the page draws, the real bodies (feet; head and its label) and the ball, through the camera that drew them
+const live = await page.evaluate(async () => {
+  const D = window.__drive, A = D.api, S = D.S, T = D.THREE, v = new T.Vector3(), out = { frames: 0, pts: 0, ok: 0, bad: [], f0: S.f, f1: S.f }
+  document.getElementById('play').click()
+  await new Promise(res => {
+    const t0 = performance.now()
+    const tick = () => {
+      A.camera.updateMatrixWorld(true)
+      const test = () => { v.project(A.camera); out.pts++; if (Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1 && v.z < 1) out.ok++; else if (out.bad.length < 3) out.bad.push(`f${S.f.toFixed(1)} ${v.x.toFixed(2)},${v.y.toFixed(2)}`) }
+      for (const o of A.rigs()) { o.rig.root.getWorldPosition(v); test(); o.rig.head.getWorldPosition(v); v.y += 0.35 * S.size; test() }
+      v.copy(A.ball().position); test(); out.frames++; out.f1 = S.f
+      if (performance.now() - t0 > 5000 || !S.playing) res(); else requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  if (S.playing) document.getElementById('play').click()
+  return out
+})
+check('cameras: Follow ball in the running page holds all 22 bodies and the ball in the picture after every frame it draws while the play runs', live.frames >= 10 && live.f1 - live.f0 >= 8 && live.ok === live.pts,
+  `${live.ok}/${live.pts} points over ${live.frames} drawn frames, play ran from frame ${live.f0.toFixed(1)} to ${live.f1.toFixed(1)}; ${live.bad.join('; ') || 'none out'}`)
+// what the user does with the mouse is kept while Follow ball runs on
+const cv = await page.locator('#gl').boundingBox(), cx = cv.x + cv.width / 2, cy = cv.y + cv.height / 2
+const dirNow = () => page.evaluate(() => { const A = window.__drive.api, c = A.camera.position, t = A.controls.target, d = c.distanceTo(t); return { d: [(c.x - t.x) / d, (c.y - t.y) / d, (c.z - t.z) / d], dist: d, camY: c.y, F: A.followState() && { zoom: A.followState().zoom, s: A.followState().s, pan: [A.followState().pan.x, A.followState().pan.y, A.followState().pan.z] }, moved: A.moved() } })
+// OrbitControls' damping is counted in frames, not seconds, so a slow renderer takes longer to come to rest: wait until the camera has stood still for three samples
+const settle = async () => {
+  let still = 0, last = null
+  for (let i = 0; i < 60 && still < 3; i++) {
+    await page.waitForTimeout(250)
+    const p = await page.evaluate(() => { const A = window.__drive.api; return [...A.camera.position.toArray(), ...A.controls.target.toArray()] })
+    if (last && Math.hypot(...p.map((v, j) => v - last[j])) < 0.02) still++; else still = 0
+    last = p
+  }
+  return still >= 3
+}
+const ang = (a, b) => (Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) * 180) / Math.PI
 await page.evaluate(() => { const A = window.__drive.api; A.setCam('follow'); A.setFrame(A.timeline().sn) })
-await page.waitForTimeout(1500)
-await page.evaluate(() => { const A = window.__drive.api; A.setFrame(Math.min(A.tracking().n - 1, A.timeline().sn + 40)) })
-const follow = await page.waitForFunction(() => { const A = window.__drive.api; const b = A.ball().position, t = A.controls.target; return Math.hypot(b.x - t.x, b.z - t.z) < 2 }, null, { timeout: 30000 }).then(() => true, () => false)
-check('cameras: follow-ball keeps the ball within 2 yd of the camera target after the ball moves', follow, `ball moved to frame snap+40; target settled: ${follow}`)
+await page.waitForTimeout(1600)
+const u0 = await dirNow()
+await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx - 220, cy, { steps: 12 }); await page.mouse.up(); await settle()
+const u1 = await dirNow()
+await page.evaluate(() => { const A = window.__drive.api; A.setFrame(A.timeline().sn + 25) }); await page.waitForTimeout(1600); await settle()
+const u2 = await dirNow()
+check('cameras: Follow ball keeps the angle the user orbited to while the play moves on', ang(u0.d, u1.d) >= 10 && ang(u1.d, u2.d) <= 1.5 && u1.moved, `orbited ${ang(u0.d, u1.d).toFixed(1)} deg by dragging 220 px; after the play moved 2.5 s on the angle changed ${ang(u1.d, u2.d).toFixed(2)} deg`)
+await page.mouse.move(cx, cy); await page.mouse.wheel(0, -400); await page.waitForTimeout(250); await page.mouse.wheel(0, -400); await settle()
+const z1 = await dirNow()
+await page.evaluate(() => { const A = window.__drive.api; A.setFrame(A.timeline().sn + 45) }); await page.waitForTimeout(1600); await settle()
+const z2 = await dirNow()
+check('cameras: Follow ball keeps the zoom the user chose while the play moves on', z1.F.zoom <= 0.85 && Math.abs(z2.F.zoom - z1.F.zoom) <= 0.05 && Math.abs(z2.dist - z2.F.s * z2.F.zoom) / z2.dist <= 0.03,
+  `wheel in took the zoom from ${u2.F.zoom.toFixed(2)} to ${z1.F.zoom.toFixed(2)}; 2 s of play later ${z2.F.zoom.toFixed(2)}; camera distance ${z2.dist.toFixed(1)} yd against the fitted ${z2.F.s.toFixed(1)} x zoom = ${(z2.F.s * z2.F.zoom).toFixed(1)}`)
+await page.mouse.move(cx, cy); await page.mouse.down({ button: 'right' }); await page.mouse.move(cx + 140, cy + 40, { steps: 10 }); await page.mouse.up({ button: 'right' }); await settle()
+const q1 = await dirNow()
+await page.evaluate(() => { const A = window.__drive.api; A.setFrame(A.timeline().sn + 60) }); await page.waitForTimeout(1600); await settle()
+const q2 = await dirNow(), pl = q => Math.hypot(...q.F.pan), dpan = Math.hypot(q2.F.pan[0] - q1.F.pan[0], q2.F.pan[1] - q1.F.pan[1], q2.F.pan[2] - q1.F.pan[2])
+check('cameras: Follow ball keeps the pan the user made while the play moves on', pl(q1) >= 1 && dpan <= 0.3, `right-drag 140 px panned ${pl(q1).toFixed(1)} yd; 1.5 s of play later it moved ${dpan.toFixed(2)} yd`)
+await page.evaluate(() => { const A = window.__drive.api; A.setCam('follow'); A.setFrame(A.timeline().sn) }); await page.waitForTimeout(1600)
+await page.mouse.move(cx, cy); for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, -400); await page.waitForTimeout(250) } await settle()
+await page.mouse.move(cx, cy + 200); await page.mouse.down(); await page.mouse.move(cx, cy - 400, { steps: 16 }); await page.mouse.up(); await settle()
+const f1 = await dirNow()
+check('cameras: Follow ball stays 1 yd above the grass when the user zooms in and orbits down to the horizon', f1.d[1] < 0.1 && f1.dist * Math.sin(0.005 * Math.PI) < 1 && f1.camY >= 0.999, `camera ${f1.camY.toFixed(2)} yd up, ${(Math.asin(f1.d[1]) * 180 / Math.PI).toFixed(1)} deg above level, ${f1.dist.toFixed(1)} yd from the aim (the orbit's own lowest angle, 0.9 deg, would be ${(f1.dist * Math.sin(0.005 * Math.PI)).toFixed(2)} yd up at that distance)`)
+// a fitted view that the user has not touched is fitted again when the canvas changes shape; one the user has moved is left where it is
+const refit = []
+await page.evaluate(() => { const A = window.__drive.api; A.setCam('all22') }); await page.waitForTimeout(1600)
+for (const [vw, vh] of [[1600, 900], [1200, 480], [390, 844]]) {
+  await page.setViewportSize({ width: vw, height: vh }); await page.waitForTimeout(1800)
+  refit.push({ vw, vh, ...(await page.evaluate(() => {
+    const D = window.__drive, A = D.api, fr = window.__fr, c = document.getElementById('gl'), PF = A.tracking(), tl = A.timeline(), H = fr.heights()
+    const asp = c.clientWidth / c.clientHeight; fr.setup({ pos: A.camera.position.clone(), target: A.controls.target.clone() }, asp)
+    let pts = 0, ok = 0, mx = 0; for (let f = 0; f < PF.n; f++) fr.each(PF, tl, f, H, e => { pts++; if (e <= 1) ok++; if (e > mx) mx = e })
+    return { asp, pts, ok, mx, camAsp: A.camera.aspect }
+  })) })
+}
+check('cameras: a fitted view the user has not touched is fitted again when the canvas changes shape: the whole play in frame and no further back than it must be', refit.every(r => r.ok === r.pts && r.mx >= 0.9 && Math.abs(r.asp - r.camAsp) < 1e-6),
+  refit.map(r => `${r.vw}x${r.vh} (${r.asp.toFixed(2)}:1): ${r.ok}/${r.pts} points, outermost ${r.mx.toFixed(3)}`).join('; '))
+await page.setViewportSize({ width: 1600, height: 900 }); await page.waitForTimeout(1800)
+await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx - 90, cy + 20, { steps: 8 }); await page.mouse.up(); await settle()
+const m0 = await page.evaluate(() => { const A = window.__drive.api, p = A.camera.position; return { p: [p.x, p.y, p.z], moved: A.moved() } })
+await page.setViewportSize({ width: 1200, height: 480 }); await page.waitForTimeout(1800)
+const m1 = await page.evaluate(() => { const A = window.__drive.api, p = A.camera.position; return { p: [p.x, p.y, p.z], moved: A.moved() } })
+const shift = Math.hypot(m1.p[0] - m0.p[0], m1.p[1] - m0.p[1], m1.p[2] - m0.p[2])
+check('cameras: a view the user has moved is left where it is when the canvas changes shape', m0.moved && m1.moved && shift <= 0.25, `after a drag the camera stood still through a resize from 1600x900 to 1200x480: it moved ${shift.toFixed(4)} yd`)
+await page.setViewportSize({ width: 1600, height: 900 }); await page.waitForTimeout(600)
+}
 
 if (HOSTED) {
   const fetched = requests.map(u => new URL(u).pathname).filter(p => p.startsWith('/frames/'))
@@ -422,10 +642,9 @@ for (const [vw, vh] of VIEWPORTS) {
     const area = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t))
     const $ = id => document.getElementById(id), c = $('gl'), cr = rect(c)
     const out = { vw: W, vh: H, stackedQuery: matchMedia(A.STACK_MQ).matches, appPos: getComputedStyle($('app')).position, scrollW: de.scrollWidth, cw: c.clientWidth, ch: c.clientHeight, bufW: c.width, bufH: c.height, pr: Math.min(devicePixelRatio, 2), aspect: A.camera.aspect, fov: A.camera.fov, base: A.baseFov() }
-    // nothing but the canvas's own overlays (labels) sits on it; the note is inside it or wholly outside it
+    // nothing but the canvas's own overlays (labels) sits on it; the note is wholly outside it (a note on the canvas hid bodies in 31-59% of the frames of the plays measured at 1600x900)
     out.covers = ['top', 'left', 'right', 'strip', 'ctl'].filter(id => area(cr, rect($(id))) > 1)
-    const nr = rect($('note')), inside = nr.l >= cr.l - 1 && nr.r <= cr.r + 1 && nr.t >= cr.t - 1 && nr.b <= cr.b + 1
-    out.noteOk = inside || area(cr, nr) <= 1
+    out.noteOk = area(cr, rect($('note'))) <= 1
     // columns end inside the window; whatever is longer scrolls inside its own box
     out.bottoms = ['left', 'right', 'stage'].map(id => Math.round(rect($(id)).b))
     // every control: scroll it into view, then it lies inside the window and the topmost thing at its centre is itself
@@ -446,6 +665,14 @@ for (const [vw, vh] of VIEWPORTS) {
     out.inner = ['left', 'right'].map(id => Math.max(0, $(id).scrollHeight - $(id).clientHeight))
     // the page itself scrolls to its end where it is taller than the window
     window.scrollTo(0, 1e7); out.docH = de.scrollHeight; out.docEnd = Math.ceil(window.scrollY + H); window.scrollTo(0, 0); $('stage').scrollTo(0, 0)
+    // what a person sees on the canvas is the canvas: over a grid of points on it, the topmost element at each is the canvas itself (its name labels take no pointer events, so they are not counted)
+    const cr2 = rect(c), grid = { n: 0, outside: 0, bad: [] }, GX = 40, GY = 26
+    for (let i = 0; i < GX; i++) for (let j = 0; j < GY; j++) {
+      const x = cr2.l + ((i + 0.5) / GX) * cr2.w, y = cr2.t + ((j + 0.5) / GY) * cr2.h; grid.n++
+      if (x < 0 || y < 0 || x >= W || y >= H) { grid.outside++; continue }
+      const t = document.elementFromPoint(x, y); if (t !== c) grid.bad.push(`${t?.id || t?.tagName}@${Math.round(x)},${Math.round(y)}`)
+    }
+    out.grid = { n: grid.n, outside: grid.outside, bad: grid.bad.slice(0, 3), nBad: grid.bad.length }
     // all 22 and the ball, feet and head, in the frame of the camera
     A.camera.updateMatrixWorld(); const v = new D.THREE.Vector3(); let seen = 0, tot = 0
     for (const o of A.rigs()) for (const dy of [0, 2]) { o.rig.root.getWorldPosition(v); v.y += dy; v.project(A.camera); tot++; if (Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1 && v.z < 1) seen++ }
@@ -464,7 +691,10 @@ check('layout: the stacked layout is on exactly where the media query (declared 
 check('layout: the query is width <= 999 or aspect <= 5:4, at both sides of both boundaries', lay.every(l => l.stackedQuery === (l.req[0] <= 999 || l.req[0] / l.req[1] <= 1.25)), `${lay.filter(l => l.stackedQuery === (l.req[0] <= 999 || l.req[0] / l.req[1] <= 1.25)).length}/${lay.length} viewports`)
 const shapeOk = l => l.ch >= 260 && l.cw >= 320 && l.cw / l.ch >= 1.2 && l.cw / l.ch <= 2.4 && Math.abs(l.bufW - l.cw * l.pr) <= 1 && Math.abs(l.bufH - l.ch * l.pr) <= 1 && Math.abs(l.aspect - l.cw / l.ch) < 0.01
 check('layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size', lay.every(shapeOk), `${lay.filter(shapeOk).length}/${lay.length} viewports; canvas sizes ${lay.map(l => `${tag(l)}=${l.cw}x${l.ch}`).join(' ')}; failing: ${bad(shapeOk).join(', ') || 'none'}`)
-check('layout: nothing covers the canvas (header, panels, play strip, controls), and the note is inside it or wholly outside', lay.every(l => l.covers.length === 0 && l.noteOk), `${lay.filter(l => l.covers.length === 0 && l.noteOk).length}/${lay.length} viewports; failing: ${lay.filter(l => l.covers.length || !l.noteOk).map(l => `${tag(l)} (${l.covers.join('+') || 'note'})`).join(', ') || 'none'}`)
+check('layout: nothing covers the canvas (header, panels, play strip, controls), and the note is wholly outside it', lay.every(l => l.covers.length === 0 && l.noteOk), `${lay.filter(l => l.covers.length === 0 && l.noteOk).length}/${lay.length} viewports; failing: ${lay.filter(l => l.covers.length || !l.noteOk).map(l => `${tag(l)} (${l.covers.join('+') || 'note'})`).join(', ') || 'none'}`)
+const topOk = l => l.grid.outside === 0 && l.grid.nBad === 0
+check('layout: nothing sits on top of the canvas: at every point of a 40 x 26 grid over it the topmost element is the canvas, and every point is inside the window', lay.every(topOk),
+  `${lay.reduce((n, l) => n + l.grid.n - l.grid.nBad - l.grid.outside, 0)}/${lay.reduce((n, l) => n + l.grid.n, 0)} points over ${lay.length} viewports; ${lay.reduce((n, l) => n + l.grid.outside, 0)} outside the window; failing: ${lay.filter(l => !topOk(l)).map(l => `${tag(l)} (${l.grid.nBad} covered, first ${l.grid.bad.join(' ') || 'none'}; ${l.grid.outside} outside)`).join(', ') || 'none'}`)
 check('layout: every control, panel and readout can be scrolled to, lies inside the window, and is not covered', lay.every(l => l.reach.bad.length === 0 && l.reach.n >= REACH.length), `${lay.reduce((n, l) => n + l.reach.n - l.reach.bad.length, 0)}/${lay.reduce((n, l) => n + l.reach.n, 0)} elements over ${lay.length} viewports; failing: ${lay.filter(l => l.reach.bad.length).map(l => `${tag(l)}: ${l.reach.bad.slice(0, 3).join(' ; ')}`).join(' | ') || 'none'}`)
 check('layout: no page, column or panel has content cut off by overflow hidden', lay.every(l => l.clipped.length === 0), `${lay.reduce((n, l) => n + l.nBoxes - l.clipped.length, 0)}/${lay.reduce((n, l) => n + l.nBoxes, 0)} boxes (html, body, app, stage, left, right, top, bottom, ctl) over ${lay.length} viewports; failing: ${lay.filter(l => l.clipped.length).map(l => `${tag(l)} ${l.clipped.join('+')}`).join(', ') || 'none'}`)
 // stacked, nothing is hidden in a scroll box of its own: the drives list ran 23 drives long in a 520 px box and showed 7, with no sign on a phone that it scrolls

@@ -1,9 +1,9 @@
 {
- "at": "2026-12-21T06:58:12.041Z",
+ "at": "2026-12-21T19:48:40.402Z",
  "stride": 12,
- "sourceMutants": 60,
+ "sourceMutants": 84,
  "buildMutants": 5,
- "caught": 65,
+ "caught": 89,
  "out": [
   {
    "name": "decode-ignores-deltas",
@@ -21,11 +21,12 @@
     "sweep: the tracked ball at the snap sits on the pbp line of scrimmage",
     "sweep: still linemen take the three-point stance when the line is set; the fastest player runs a stride",
     "sweep: no unexplained mismatch",
-    "pixels: hiding the players changes the frame",
     "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run",
-    "layout: all 22 players are in frame (feet and head) with the all-22 camera at the snap"
+    "cameras: Follow ball moves smoothly: the aim at most 12 yd/s, the distance at most 45 yd/s, never further back than 1.25x the whole-play view",
+    "cameras: Follow ball stays 1 yd above the grass when the user zooms in and orbits down to the horizon",
+    "cameras: a fitted view the user has not touched is fitted again when the canvas changes shape: the whole play in frame and no further back than it must be"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "decode-angle-wrap-removed",
@@ -36,7 +37,7 @@
     "sweep: the page unpacks every play to the capture's own numbers",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "decode-x-reads-y",
@@ -52,9 +53,14 @@
     "sweep: the tracked ball at the snap sits on the pbp line of scrimmage",
     "sweep: no unexplained mismatch",
     "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run",
-    "layout: all 22 players are in frame (feet and head) with the all-22 camera at the snap"
+    "cameras: the four fitted views keep the viewing directions they had before the fit",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.70:1",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.33:1",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 2.17:1",
+    "cameras: a fitted view looks at a point on the grass, from at least 1 yd up, inside the 220 yd orbit limit",
+    "cameras: Follow ball stays 1 yd above the grass when the user zooms in and orbits down to the horizon"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "decode-orientation-scale",
@@ -67,7 +73,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "timeline-snap-off-by-one",
@@ -102,7 +108,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "interpolation-floor-only",
@@ -113,7 +119,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "interpolation-half-weight",
@@ -124,7 +130,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "facing-longer-arc",
@@ -135,7 +141,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "top-speed-from-acceleration",
@@ -146,7 +152,7 @@
     "sweep: top speed and distance run of each player equal the capture",
     "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "distance-run-halved",
@@ -157,7 +163,7 @@
     "sweep: top speed and distance run of each player equal the capture",
     "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "ball-never-arcs",
@@ -167,7 +173,7 @@
    "red": [
     "sweep: ball on the ground at frame 0; carried at pass_forward; an arc in between"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "yaw-mirrored",
@@ -179,7 +185,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "yaw-without-quarter-turn",
@@ -191,7 +197,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "field-axis-flipped",
@@ -202,9 +208,20 @@
     "sweep: rendered position of every player equals the capture at the sampled frames",
     "sweep: the football is drawn where the capture has it",
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
-    "sweep: no unexplained mismatch"
+    "sweep: no unexplained mismatch",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.70:1",
+    "cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas 1.70:1",
+    "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 1.70:1",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.33:1",
+    "cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas 1.33:1",
+    "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 1.33:1",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 2.17:1",
+    "cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas 2.17:1",
+    "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 2.17:1",
+    "cameras: Follow ball has the next second of the play in the picture before it happens: at 1x, on every step, every body and the ball at 0 to 1 s ahead",
+    "cameras: a fitted view the user has not touched is fitted again when the canvas changes shape: the whole play in frame and no further back than it must be"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "ball-follows-wrong-entity",
@@ -215,7 +232,7 @@
     "sweep: the football is drawn where the capture has it",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "drop-one-player",
@@ -244,7 +261,7 @@
    "red": [
     "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "players-never-visible",
@@ -254,7 +271,7 @@
    "red": [
     "pixels: hiding the players changes the frame"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "los-off-by-ten",
@@ -264,7 +281,7 @@
    "red": [
     "sweep: LOS and first-down lines are drawn where the data puts them"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "label-shows-position-not-name",
@@ -274,7 +291,7 @@
    "red": [
     "labels: all 22 on-field labels read \"jersey Surname\" from the roster"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "selection-shows-neighbour",
@@ -285,7 +302,7 @@
     "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run",
     "layout: every control, panel and readout can be scrolled to, lies inside the window, and is not covered"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "card-top-speed-from-acceleration",
@@ -295,7 +312,7 @@
    "red": [
     "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "time-label-swapped",
@@ -308,7 +325,7 @@
     "sweep: no unexplained mismatch",
     "transport: \".\" and \",\" step exactly one frame; the scrubber maps tenths of a frame and says interpolated"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "event-tick-misplaced",
@@ -318,7 +335,7 @@
    "red": [
     "sweep: scrubber event ticks are the capture's events at their frames"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "snap-button-off-by-one",
@@ -328,7 +345,7 @@
    "red": [
     "transport: Snap, Release, Start, End jump to the snap, pass_forward, first and last frame"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "playback-ignores-speed",
@@ -338,7 +355,7 @@
    "red": [
     "playback: 2x advances twice the frames of 1x, 1x twice those of 0.5x, in the same wall time"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "layout-canvas-can-collapse",
@@ -349,7 +366,7 @@
     "layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size",
     "layout: wide, a click on a drive moves neither the page nor the stage"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "layout-canvas-fixed-size",
@@ -357,11 +374,10 @@
    "caught": true,
    "exit": 1,
    "red": [
-    "layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size",
-    "layout: nothing covers the canvas (header, panels, play strip, controls), and the note is inside it or wholly outside",
-    "layout: wide, a wheel turn over the canvas zooms the camera"
+    "cameras: Follow ball stays 1 yd above the grass when the user zooms in and orbits down to the horizon",
+    "layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "layout-stacked-view-loses-ratio",
@@ -371,7 +387,35 @@
    "red": [
     "layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size"
    ],
-   "checks": 56
+   "checks": 78
+  },
+  {
+   "name": "layout-note-back-over-the-canvas",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: nothing covers the canvas (header, panels, play strip, controls), and the note is wholly outside it",
+    "layout: nothing sits on top of the canvas: at every point of a 40 x 26 grid over it the topmost element is the canvas, and every point is inside the window"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "layout-labels-layer-takes-the-pointer",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: Follow ball keeps the angle the user orbited to while the play moves on",
+    "cameras: Follow ball keeps the zoom the user chose while the play moves on",
+    "cameras: Follow ball keeps the pan the user made while the play moves on",
+    "cameras: Follow ball stays 1 yd above the grass when the user zooms in and orbits down to the horizon",
+    "cameras: a view the user has moved is left where it is when the canvas changes shape",
+    "layout: nothing sits on top of the canvas: at every point of a 40 x 26 grid over it the topmost element is the canvas, and every point is inside the window",
+    "layout: wide, a wheel turn over the canvas zooms the camera",
+    "layout: stacked, ctrl and a wheel turn zooms the camera and leaves the page"
+   ],
+   "checks": 78
   },
   {
    "name": "layout-controls-overlay-canvas",
@@ -379,11 +423,13 @@
    "caught": true,
    "exit": 1,
    "red": [
+    "cameras: Follow ball stays 1 yd above the grass when the user zooms in and orbits down to the horizon",
     "layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size",
-    "layout: nothing covers the canvas (header, panels, play strip, controls), and the note is inside it or wholly outside",
+    "layout: nothing covers the canvas (header, panels, play strip, controls), and the note is wholly outside it",
+    "layout: nothing sits on top of the canvas: at every point of a 40 x 26 grid over it the topmost element is the canvas, and every point is inside the window",
     "layout: wide, a click on a drive moves neither the page nor the stage"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "layout-stage-clips-instead-of-scrolling",
@@ -393,7 +439,7 @@
    "red": [
     "layout: no page, column or panel has content cut off by overflow hidden"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "layout-stacked-page-cannot-scroll",
@@ -404,7 +450,7 @@
     "layout: no page, column or panel has content cut off by overflow hidden",
     "layout: stacked, a wheel turn over the canvas scrolls the page and leaves the camera alone"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "layout-stacked-app-stays-fixed",
@@ -413,17 +459,17 @@
    "exit": 1,
    "red": [
     "layout: the stacked layout is on exactly where the media query (declared in main.js) says",
-    "layout: nothing covers the canvas (header, panels, play strip, controls), and the note is inside it or wholly outside",
+    "layout: nothing covers the canvas (header, panels, play strip, controls), and the note is wholly outside it",
+    "layout: nothing sits on top of the canvas: at every point of a 40 x 26 grid over it the topmost element is the canvas, and every point is inside the window",
     "layout: every control, panel and readout can be scrolled to, lies inside the window, and is not covered",
     "layout: stacked, the drives list and the play panel show all their content in the page, with no scroll box of their own",
     "layout: stacked, the page is taller than the window and scrolls to its end; wide, the page does not scroll and each column ends inside the window",
     "layout: stacked, a wheel turn over the canvas scrolls the page and leaves the camera alone",
     "layout: portrait, a click on the first and on the last drive of the list opens that drive",
     "layout: portrait, with the canvas out of sight, a click on a drive scrolls the page back so the whole canvas is in view at the top of the window",
-    "layout: reduced motion, the scroll back to the canvas is immediate",
-    "layout: stacked, ctrl and a wheel turn zooms the camera and leaves the page"
+    "layout: reduced motion, the scroll back to the canvas is immediate"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "layout-stacked-drives-list-capped",
@@ -434,7 +480,7 @@
     "layout: stacked, the drives list and the play panel show all their content in the page, with no scroll box of their own",
     "layout: choosing the last play of the longest drive scrolls the play strip to it and does not move the page"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "reveal-never-scrolls",
@@ -445,7 +491,7 @@
     "layout: portrait, with the canvas out of sight, a click on a drive scrolls the page back so the whole canvas is in view at the top of the window",
     "layout: reduced motion, the scroll back to the canvas is immediate"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "reveal-aligns-to-the-bottom",
@@ -456,7 +502,7 @@
     "layout: portrait, with the canvas out of sight, a click on a drive scrolls the page back so the whole canvas is in view at the top of the window",
     "layout: reduced motion, the scroll back to the canvas is immediate"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "reveal-also-when-wide",
@@ -466,7 +512,7 @@
    "red": [
     "layout: wide, a click on a drive moves neither the page nor the stage"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "reveal-ignores-canvas-in-view",
@@ -476,7 +522,7 @@
    "red": [
     "layout: stacked, a click on a drive with the whole canvas already in view leaves the page where it is"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "reveal-ignores-reduced-motion",
@@ -486,7 +532,7 @@
    "red": [
     "layout: reduced motion, the scroll back to the canvas is immediate"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "strip-selection-scrolls-the-page-again",
@@ -497,7 +543,7 @@
     "layout: portrait, with the canvas out of sight, a click on a drive scrolls the page back so the whole canvas is in view at the top of the window",
     "layout: choosing the last play of the longest drive scrolls the play strip to it and does not move the page"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "strip-selection-never-scrolls-the-strip",
@@ -507,7 +553,7 @@
    "red": [
     "layout: choosing the last play of the longest drive scrolls the play strip to it and does not move the page"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "layout-controls-overflow-sideways",
@@ -516,10 +562,9 @@
    "exit": 1,
    "red": [
     "layout: no horizontal scroll",
-    "layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size",
     "layout: no page, column or panel has content cut off by overflow hidden"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "layout-css-query-drops-aspect",
@@ -532,7 +577,7 @@
     "layout: stacked, the drives list and the play panel show all their content in the page, with no scroll box of their own",
     "layout: stacked, the page is taller than the window and scrolls to its end; wide, the page does not scroll and each column ends inside the window"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "layout-js-query-drifts-from-css",
@@ -544,7 +589,7 @@
     "layout: the query is width <= 999 or aspect <= 5:4, at both sides of both boundaries",
     "layout: stacked, the page is taller than the window and scrolls to its end; wide, the page does not scroll and each column ends inside the window"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "camera-fov-never-fitted",
@@ -552,10 +597,9 @@
    "caught": true,
    "exit": 1,
    "red": [
-    "layout: the camera keeps the 1.5:1 horizontal field of view on a narrower canvas, and the preset is unchanged on a wider one",
-    "layout: all 22 players are in frame (feet and head) with the all-22 camera at the snap"
+    "layout: the camera keeps the 1.5:1 horizontal field of view on a narrower canvas, and the preset is unchanged on a wider one"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "camera-fov-fit-starts-too-low",
@@ -563,20 +607,307 @@
    "caught": true,
    "exit": 1,
    "red": [
-    "layout: the camera keeps the 1.5:1 horizontal field of view on a narrower canvas, and the preset is unchanged on a wider one",
-    "layout: all 22 players are in frame (feet and head) with the all-22 camera at the snap"
+    "layout: the camera keeps the 1.5:1 horizontal field of view on a narrower canvas, and the preset is unchanged on a wider one"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
-   "name": "camera-all22-too-close",
+   "name": "camera-all22-looks-from-a-different-angle",
    "kind": "source",
    "caught": true,
    "exit": 1,
    "red": [
+    "cameras: the four fitted views keep the viewing directions they had before the fit"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-fit-margin-gone",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.70:1",
+    "cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas 1.70:1",
+    "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 1.70:1",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.33:1",
+    "cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas 1.33:1",
+    "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 1.33:1",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 2.17:1",
+    "cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas 2.17:1",
+    "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 2.17:1",
+    "cameras: Follow ball has the next second of the play in the picture before it happens: at 1x, on every step, every body and the ball at 0 to 1 s ahead",
+    "cameras: Follow ball in the running page holds all 22 bodies and the ball in the picture after every frame it draws while the play runs",
+    "cameras: a fitted view the user has not touched is fitted again when the canvas changes shape: the whole play in frame and no further back than it must be",
     "layout: all 22 players are in frame (feet and head) with the all-22 camera at the snap"
    ],
-   "checks": 56
+   "checks": 78
+  },
+  {
+   "name": "camera-fit-ignores-body-height",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: the body-top height used to frame covers the tallest body and its name label, measured on every 5th frame of every play",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.70:1",
+    "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 1.70:1",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.33:1",
+    "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 1.33:1",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 2.17:1",
+    "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 2.17:1",
+    "cameras: Follow ball has the next second of the play in the picture before it happens: at 1x, on every step, every body and the ball at 0 to 1 s ahead",
+    "cameras: Follow ball stays 1 yd above the grass when the user zooms in and orbits down to the horizon",
+    "cameras: a fitted view the user has not touched is fitted again when the canvas changes shape: the whole play in frame and no further back than it must be"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-presets-not-fitted",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.70:1",
+    "cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas 1.70:1",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.33:1",
+    "cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas 1.33:1",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 2.17:1",
+    "cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas 2.17:1",
+    "cameras: Follow ball moves smoothly: the aim at most 12 yd/s, the distance at most 45 yd/s, never further back than 1.25x the whole-play view",
+    "cameras: a fitted view looks at a point on the grass, from at least 1 yd up, inside the 220 yd orbit limit",
+    "cameras: a fitted view the user has not touched is fitted again when the canvas changes shape: the whole play in frame and no further back than it must be"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-fit-only-from-the-line-set",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.70:1",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.33:1",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 2.17:1"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-fit-forgets-the-ball-in-the-air",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.70:1",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.33:1",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 2.17:1",
+    "cameras: Follow ball has the next second of the play in the picture before it happens: at 1x, on every step, every body and the ball at 0 to 1 s ahead"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-fit-forgets-the-ball-altogether",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 2.17:1",
+    "cameras: Follow ball has the next second of the play in the picture before it happens: at 1x, on every step, every body and the ball at 0 to 1 s ahead"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-fit-uses-the-wrong-fov",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas 1.33:1",
+    "cameras: a fitted view the user has not touched is fitted again when the canvas changes shape: the whole play in frame and no further back than it must be"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-fit-aim-centred-on-the-wrong-side",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.70:1",
+    "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 1.70:1",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.33:1",
+    "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 1.33:1",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 2.17:1",
+    "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 2.17:1",
+    "cameras: Follow ball has the next second of the play in the picture before it happens: at 1x, on every step, every body and the ball at 0 to 1 s ahead",
+    "cameras: Follow ball moves smoothly: the aim at most 12 yd/s, the distance at most 45 yd/s, never further back than 1.25x the whole-play view",
+    "cameras: Follow ball comes to rest where a fresh start puts it: 5 s after the last frame its distance is within 3% and its aim within 1 yd",
+    "cameras: Follow ball in the running page holds all 22 bodies and the ball in the picture after every frame it draws while the play runs",
+    "cameras: Follow ball keeps the zoom the user chose while the play moves on",
+    "cameras: Follow ball keeps the pan the user made while the play moves on",
+    "cameras: Follow ball stays 1 yd above the grass when the user zooms in and orbits down to the horizon",
+    "cameras: a fitted view the user has not touched is fitted again when the canvas changes shape: the whole play in frame and no further back than it must be"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-fit-aspect-swapped",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.70:1",
+    "cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas 1.70:1",
+    "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 1.70:1",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.33:1",
+    "cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas 1.33:1",
+    "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 1.33:1",
+    "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 2.17:1",
+    "cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas 2.17:1",
+    "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 2.17:1",
+    "cameras: Follow ball has the next second of the play in the picture before it happens: at 1x, on every step, every body and the ball at 0 to 1 s ahead",
+    "cameras: a fitted view the user has not touched is fitted again when the canvas changes shape: the whole play in frame and no further back than it must be"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-fit-stands-too-far-back",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas 1.70:1",
+    "cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas 1.33:1",
+    "cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas 2.17:1",
+    "cameras: a fitted view the user has not touched is fitted again when the canvas changes shape: the whole play in frame and no further back than it must be"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-pivot-stays-in-the-air",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: Follow ball comes to rest where a fresh start puts it: 5 s after the last frame its distance is within 3% and its aim within 1 yd",
+    "cameras: a fitted view looks at a point on the grass, from at least 1 yd up, inside the 220 yd orbit limit"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-follow-forgets-to-hold-the-current-frame",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 1.70:1",
+    "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 1.33:1",
+    "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 2.17:1"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-follow-looks-nowhere-ahead",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: Follow ball has the next second of the play in the picture before it happens: at 1x, on every step, every body and the ball at 0 to 1 s ahead"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-follow-aim-is-not-eased",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: Follow ball has the next second of the play in the picture before it happens: at 1x, on every step, every body and the ball at 0 to 1 s ahead",
+    "cameras: Follow ball moves smoothly: the aim at most 12 yd/s, the distance at most 45 yd/s, never further back than 1.25x the whole-play view"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-follow-distance-is-not-eased",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: Follow ball moves smoothly: the aim at most 12 yd/s, the distance at most 45 yd/s, never further back than 1.25x the whole-play view"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-follow-never-relaxes",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: Follow ball comes to rest where a fresh start puts it: 5 s after the last frame its distance is within 3% and its aim within 1 yd"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-follow-forgets-the-orbit",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: Follow ball keeps the angle the user orbited to while the play moves on",
+    "cameras: Follow ball stays 1 yd above the grass when the user zooms in and orbits down to the horizon"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-follow-forgets-the-zoom",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: Follow ball keeps the zoom the user chose while the play moves on",
+    "cameras: Follow ball stays 1 yd above the grass when the user zooms in and orbits down to the horizon"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-follow-forgets-the-pan",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: Follow ball keeps the pan the user made while the play moves on"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-follow-has-no-floor",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: Follow ball stays 1 yd above the grass when the user zooms in and orbits down to the horizon"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-no-refit-on-resize",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: a fitted view the user has not touched is fitted again when the canvas changes shape: the whole play in frame and no further back than it must be"
+   ],
+   "checks": 78
+  },
+  {
+   "name": "camera-refit-overrides-the-user",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "cameras: a view the user has moved is left where it is when the canvas changes shape"
+   ],
+   "checks": 78
   },
   {
    "name": "wheel-always-zooms",
@@ -586,7 +917,7 @@
    "red": [
     "layout: stacked, a wheel turn over the canvas scrolls the page and leaves the camera alone"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "wheel-ctrl-never-zooms-stacked",
@@ -596,7 +927,7 @@
    "red": [
     "layout: stacked, ctrl and a wheel turn zooms the camera and leaves the page"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "wheel-never-zooms-wide",
@@ -604,10 +935,12 @@
    "caught": true,
    "exit": 1,
    "red": [
+    "cameras: Follow ball keeps the zoom the user chose while the play moves on",
+    "cameras: Follow ball stays 1 yd above the grass when the user zooms in and orbits down to the horizon",
     "layout: wide, a wheel turn over the canvas zooms the camera",
     "layout: stacked, ctrl and a wheel turn zooms the camera and leaves the page"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "hosted-fetches-the-wrong-file",
@@ -634,7 +967,7 @@
    "red": [
     "hosted: a missing frames file is a named error on the page, not a blank"
    ],
-   "checks": 59
+   "checks": 81
   },
   {
    "name": "hosted-never-caches-a-game",
@@ -644,7 +977,7 @@
    "red": [
     "hosted: every game was fetched, once"
    ],
-   "checks": 59
+   "checks": 81
   },
   {
    "name": "hosted-never-reads-the-declaration",
@@ -695,7 +1028,7 @@
    "red": [
     "hosted: the page is within the 16 MiB a hosted page may be, embeds no frames, and has asked only for its own files"
    ],
-   "checks": 59
+   "checks": 81
   },
   {
    "name": "hosted-build-omits-the-declaration",
@@ -725,7 +1058,7 @@
    "red": [
     "sweep: still linemen take the three-point stance when the line is set; the fastest player runs a stride"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "linemen-lose-the-stance",
@@ -733,9 +1066,10 @@
    "caught": true,
    "exit": 1,
    "red": [
-    "sweep: still linemen take the three-point stance when the line is set; the fastest player runs a stride"
+    "sweep: still linemen take the three-point stance when the line is set; the fastest player runs a stride",
+    "playback: 2x advances twice the frames of 1x, 1x twice those of 0.5x, in the same wall time"
    ],
-   "checks": 56
+   "checks": 78
   },
   {
    "name": "build-checksum-drops-a-field",

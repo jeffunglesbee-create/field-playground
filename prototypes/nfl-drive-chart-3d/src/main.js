@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { FIELD_W, HALF_W, toWorld, paintGround, buildStadium, buildGoalpost, buildPylons, buildBoards, buildSkyDome } from './field.js'
 import { makePlayer, makeKit, makeBall, poseAt } from './players.js'
 import { loadGameFrames, framesFor, timeline, sampleAt, headingAt, ballHeight, frameName, lastEvent, FRAME_MS } from './frames.js'
+import { fitView, needDistance, unit } from './camfit.js'
 
 const DATA = JSON.parse(document.getElementById('data').textContent)
 const $ = id => document.getElementById(id)
@@ -28,6 +29,7 @@ const resOf = d => RESULT[d.kind === 'patOnly' ? 'PAT only' : d.result] ?? { c: 
 const S = {
   gi: 0, mode: 'board', di: null, pi: 0, f: 0, PF: null, tl: null, token: 0, cam: 'all22', sel: null, hov: null,
   labels: true, names: true, vec: true, trails: true, body: true, size: 1.4, playing: false, speed: 1,
+  fit: null, fol: null, moved: false, // the play's points for framing, the Follow ball state, whether the user has moved the camera since a preset
 }
 const game = () => DATA.games[S.gi]
 const drive = () => (S.di == null ? null : game().drives[S.di])
@@ -45,6 +47,7 @@ const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(38, 1.6, 0.5, 900)
 camera.position.set(0, 90, 80)
 const controls = new OrbitControls(camera, canvas)
+controls.addEventListener('start', () => { S.moved = true })
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 4; controls.maxDistance = 220
 // In the stacked layout the page scrolls, and the canvas is most of its width: a wheel turn over it scrolls the page, and zooms only
 // with ctrl or cmd held (a trackpad pinch arrives as a wheel event with ctrl set). Registered after OrbitControls and in the capture
@@ -351,7 +354,7 @@ function dropPlayerLabels() { labelLayer.querySelectorAll('.lbl.off,.lbl.def').f
 
 // ------------------------------------------------------------------ camera
 let tween = null
-function camPreset(name) {
+function fixedPreset(name) {
   const p = play()
   const X0 = (p ? losOff(p) : 60) - 60
   const q = rigs.find(o => o.isPasser) ?? rigs.find(o => o.pos === 'QB' && o.side === 'O')
@@ -364,9 +367,104 @@ function camPreset(name) {
     case 'qb': return { pos: V(qx.x - 8.5, 4.4, qx.z), target: V(X0 + 14, 1.1, qx.z * 0.55) }
     case 'top': return { pos: V(X0 + 2, 64, 0.01), target: V(X0 + 2, 0, 0) }
     case 'defense': return { pos: V(X0 + 31, 21, 3), target: V(X0 - 1, 0.8, 0) }
-    case 'follow': { const w = S.PF ? toWorld(sampleAt(S.PF, 22, S.f).x, sampleAt(S.PF, 22, S.f).y) : V(X0, 0, 0); return { pos: V(w.x - 15, 9, w.z + 15), target: V(w.x, 0.5, w.z) } }
     default: return { pos: V(X0 - 31, 28, 2), target: V(X0 + 6, 0, 0) } // all22: high, behind the offense
   }
+}
+
+// ---- framing: the whole play in view --------------------------------------------------------------------------------------
+// Four presets keep their viewing direction (the one the fixed pose above looks along) and take their distance and aim from the play:
+// the nearest camera along that direction that holds all 22 players (feet and the top of the body) and the ball on every frame
+// of the play, 0 to the last (what the scrubber reaches; src/camfit.js solves it in closed form). Follow ball does the same continuously over a
+// short window of the play around the current frame. A play with no tracking has no players to frame and keeps the fixed pose.
+const FIT_PRESETS = new Set(['all22', 'sideline', 'top', 'defense'])
+const FIT_MARGIN = 0.94 // the extremes stop 3% short of each edge of the picture
+const PLAYER_TOP = 2.6 // yd per unit of the size slider: the top of the tallest body and the room for its name above it (measured at most 2.47)
+const FOLLOW = { back: 3, ahead: 15, tauPos: 0.3, tauUp: 0.25, tauDown: 1.0, zoomMin: 0.1, zoomMax: 4 } // frames behind and ahead; easing times in seconds; user zoom limits
+const CAM_FLOOR = 1 // yd: the camera does not go lower than this above the grass
+const tanY = () => Math.tan((fitFov(38, camera.aspect) * Math.PI) / 360)
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z)
+const dirOf = c => unit([c.pos.x - c.target.x, c.pos.y - c.target.y, c.pos.z - c.target.z])
+function buildFit() {
+  const P = S.PF, n = P.n, x = new Float32Array(n * 23), z = new Float32Array(n * 23), by = new Float32Array(n)
+  for (let f = 0; f < n; f++) {
+    for (let k = 0; k < 23; k++) { const w = toWorld(P.x[k][f], P.y[k][f]); x[f * 23 + k] = w.x; z[f * 23 + k] = w.z }
+    by[f] = ballHeight(P, S.tl, f)
+  }
+  S.fit = { n, x, z, by, buf: new Float32Array(n * 46 * 3) }
+}
+// Points to hold in frame for frames f0..f1 (clamped to the play): per frame 22 feet, 22 body tops, the ball and its spot on the grass. Written to S.fit.buf; returns how many.
+function fitPoints(f0, f1) {
+  const F = S.fit, out = F.buf, top = PLAYER_TOP * S.size
+  let m = 0
+  for (let f = Math.max(0, f0); f <= Math.min(F.n - 1, f1); f++) {
+    for (let k = 0; k < 22; k++) { const x = F.x[f * 23 + k], z = F.z[f * 23 + k]; out[m++] = x; out[m++] = 0; out[m++] = z; out[m++] = x; out[m++] = top; out[m++] = z }
+    const bx = F.x[f * 23 + 22], bz = F.z[f * 23 + 22]
+    out[m++] = bx; out[m++] = 0; out[m++] = bz; out[m++] = bx; out[m++] = F.by[f]; out[m++] = bz // the ball on the grass beneath it, and where it is
+  }
+  return m / 3
+}
+// The best place to look at can be well below the grass (the middle of a deep play on a tilted view). The camera stays where it is and the
+// point it orbits slides along the view axis towards the grass, at most 0.8 of the distance either way; lam is how far it slid.
+function pivotOf(T, d, t) {
+  const lam = Math.abs(d[1]) < 1e-3 ? 0 : clamp(T[1] / d[1], -0.8 * t, 0.8 * t)
+  return { P: V3(T[0] - d[0] * lam, T[1] - d[1] * lam, T[2] - d[2] * lam), lam }
+}
+// The 23 bodies where they are drawn now, at the fractional frame f (linear between frames, as the rigs are placed): same points as fitPoints.
+function fitPointsAt(f) {
+  const F = S.fit, out = F.buf, top = PLAYER_TOP * S.size, i0 = Math.max(0, Math.min(F.n - 1, Math.floor(f))), i1 = Math.min(F.n - 1, i0 + 1), u = Math.min(1, Math.max(0, f - i0))
+  let m = 0
+  for (let k = 0; k < 23; k++) {
+    const x = F.x[i0 * 23 + k] + (F.x[i1 * 23 + k] - F.x[i0 * 23 + k]) * u, z = F.z[i0 * 23 + k] + (F.z[i1 * 23 + k] - F.z[i0 * 23 + k]) * u
+    out[m++] = x; out[m++] = 0; out[m++] = z
+    if (k < 22) { out[m++] = x; out[m++] = top; out[m++] = z } else { out[m++] = x; out[m++] = ballHeight(S.PF, S.tl, f); out[m++] = z }
+  }
+  return m / 3
+}
+function fitPose(c) {
+  const F = S.fit, d = dirOf(c), n = fitPoints(0, F.n - 1)
+  const r = fitView(F.buf, n, d, tanY(), camera.aspect, FIT_MARGIN, [c.target.x, c.target.y, c.target.z])
+  return { pos: V3(r.T[0] + d[0] * r.t, r.T[1] + d[1] * r.t, r.T[2] + d[2] * r.t), target: pivotOf(r.T, d, r.t).P }
+}
+function camPreset(name) {
+  if (name === 'follow') return followStart()
+  const c = fixedPreset(name)
+  return S.fit && FIT_PRESETS.has(name) ? fitPose(c) : c
+}
+
+// Follow ball: every frame, the nearest camera along the viewing direction that holds all 22 players and the ball for the frames
+// from just behind the current one to 1.5 s ahead. The aim eases towards that (0.3 s), the distance grows in a quarter second and relaxes over a
+// second, and it is never less than the current frame needs, so the current frame is always held. What the user does with the mouse is kept: the viewing direction, a zoom factor on
+// the distance and a pan offset on the aim; each is read back from the camera before the next frame is set.
+function followStart() {
+  S.fol = null
+  if (!S.fit) return fixedPreset('all22')
+  S.fol = { d: dirOf(fixedPreset('all22')), zoom: 1, pan: V3(0, 0, 0), P: null, s: 0, set: null }
+  return { ...followStep(0), live: true }
+}
+// State: P, the point on the grass the camera looks at (eased), s, its distance from P along d (eased), and what the user changed.
+// Both are defined on the view axis itself, not on a plane through some origin, so nothing in them depends on where a fit started.
+function followStep(dt) {
+  const F = S.fol, fit = S.fit, ty = tanY(), asp = camera.aspect
+  const n = fitPoints(Math.floor(S.f) - FOLLOW.back, Math.ceil(S.f) + FOLLOW.ahead)
+  const o = F.P ?? [fit.x[Math.round(S.f) * 23 + 22], 0, fit.z[Math.round(S.f) * 23 + 22]]
+  const ideal = fitView(fit.buf, n, F.d, ty, asp, FIT_MARGIN, o), Pi = pivotOf(ideal.T, F.d, ideal.t).P
+  if (!F.P) F.P = [Pi.x, Pi.y, Pi.z]
+  else { const k = 1 - Math.exp(-dt / FOLLOW.tauPos); F.P[0] += (Pi.x - F.P[0]) * k; F.P[1] += (Pi.y - F.P[1]) * k; F.P[2] += (Pi.z - F.P[2]) * k }
+  const need = needDistance(fit.buf, n, F.d, ty, asp, FIT_MARGIN, F.P, F.P)
+  F.s = F.s ? F.s + (need - F.s) * (1 - Math.exp(-dt / (need > F.s ? FOLLOW.tauUp : FOLLOW.tauDown))) : need
+  // whatever the easing says, the frame on screen is held
+  F.s = Math.max(F.s, needDistance(fit.buf, fitPointsAt(S.f), F.d, ty, asp, FIT_MARGIN, F.P, F.P))
+  const target = V3(F.P[0] + F.pan.x, F.P[1] + F.pan.y, F.P[2] + F.pan.z), dist = clamp(F.s * F.zoom, controls.minDistance, controls.maxDistance)
+  const pos = target.clone().addScaledVector(V3(F.d[0], F.d[1], F.d[2]), dist)
+  if (pos.y < CAM_FLOOR) pos.y = CAM_FLOOR
+  return { pos, target, dist }
+}
+// What the user changed since the pose last set: orbit (the direction), dolly (a factor on the distance), pan (an offset on the aim).
+function followRead() {
+  const F = S.fol; if (!F?.set) return
+  const dx = camera.position.x - controls.target.x, dy = camera.position.y - controls.target.y, dz = camera.position.z - controls.target.z, dist = Math.hypot(dx, dy, dz)
+  if (dist > 1e-6) { F.d = [dx / dist, dy / dist, dz / dist]; F.zoom = clamp(dist / F.s, FOLLOW.zoomMin, FOLLOW.zoomMax) }
+  F.pan.x += controls.target.x - F.set.tgt.x; F.pan.y += controls.target.y - F.set.tgt.y; F.pan.z += controls.target.z - F.set.tgt.z
 }
 // The field has to stay in view when the canvas is not wide: a preset's field of view is the vertical one for a canvas at
 // least REF_ASPECT wide, and below that it widens so the horizontal field of view stays what it is at REF_ASPECT.
@@ -375,6 +473,7 @@ let baseFov = 38
 const fitFov = (base, aspect) => aspect >= REF_ASPECT ? base : Math.min(MAX_FOV, 2 * Math.atan(Math.tan(base * Math.PI / 360) * REF_ASPECT / aspect) * 180 / Math.PI)
 function applyFov() { camera.fov = fitFov(baseFov, camera.aspect); camera.updateProjectionMatrix() }
 function camTo(c, dur = 0.9) {
+  S.moved = false // a preset is being set: until the user drags, wheels or pans, the framing may be refitted
   tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: c.pos, t1: c.target, f0: baseFov, f1: c.fov ?? 38, s: performance.now(), dur: dur * 1000 }
 }
 function stepTween(now) {
@@ -395,13 +494,14 @@ async function selectPlay(i, keepCam) {
   const d = drive(); if (!d) return
   S.pi = Math.max(0, Math.min(d.plays.length - 1, i)); S.playing = false
   const p = play(), token = ++S.token
-  S.sel = null; S.PF = null; S.tl = null
+  S.sel = null; S.PF = null; S.tl = null; S.fit = null; S.fol = null
   dropPlayerLabels(); clearRigs(); disposeGroup(playG); showError(null)
   if (p.trk) {
     try { S.PF = await framesFor(game().id, p.id) } catch (e) { showError(`Tracking for this play could not be unpacked: ${e.message}`); return }
     if (token !== S.token) return // another play was chosen while this one unpacked
     S.tl = timeline(S.PF)
     if (S.tl.sn !== p.trk.sn || S.PF.n !== p.trk.n) { showError(`The unpacked tracking (${S.PF.n} frames, snap at ${S.tl.sn}) disagrees with the play record (${p.trk.n}, ${p.trk.sn}).`); S.PF = S.tl = null; return }
+    buildFit()
   }
   S.f = p.trk ? (S.tl.lineSet ?? Math.max(0, S.tl.sn - 20)) : 0 // start where the line is set
   buildRigs(); buildOverlay(); setTransport()
@@ -674,7 +774,7 @@ function boot() {
   $('optVec').addEventListener('change', e => { S.vec = e.target.checked; applyOverlayVisibility() })
   $('optTrail').addEventListener('change', e => { S.trails = e.target.checked; applyOverlayVisibility() })
   $('optBody').addEventListener('change', e => { S.body = e.target.checked; applyBodies() })
-  $('size').addEventListener('input', e => { S.size = Number(e.target.value) / 10; applyBodies() })
+  $('size').addEventListener('input', e => { S.size = Number(e.target.value) / 10; applyBodies(); refit() })
   window.addEventListener('keydown', e => {
     if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return
     if (S.mode === 'drive' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { selectPlay(S.pi + (e.key === 'ArrowRight' ? 1 : -1), true); e.preventDefault() }
@@ -700,20 +800,27 @@ function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return
   renderer.setSize(w, h, false); camera.aspect = w / h
   applyFov()
+  refit()
 }
+// The shape of the picture sets how far back the whole play fits, so a fitted preset the user has not touched is fitted again.
+function refit() { if (S.mode === 'drive' && S.fit && !S.moved && FIT_PRESETS.has(S.cam)) camTo(camPreset(S.cam), tween ? 0.5 : 0.25) }
 
 let last = performance.now(), frames = 0
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now
-  stepTween(now)
   if (S.playing && S.PF) {
     const end = S.PF.n - 1
     setFrame(Math.min(end, S.f + (dt * 1000 * S.speed) / FRAME_MS)) // real time at 1x: 10 frames a second
     if (S.f >= end) { S.playing = false; $('play').textContent = 'Play' }
   }
-  if (S.cam === 'follow' && !tween && ballMesh && S.mode === 'drive') {
-    const dx = (ballMesh.position.x - controls.target.x) * 0.2, dz = (ballMesh.position.z - controls.target.z) * 0.2
-    camera.position.x += dx; camera.position.z += dz; controls.target.x += dx; controls.target.z += dz
+  const following = S.cam === 'follow' && S.mode === 'drive' && S.fol && S.fit
+  if (following && !tween) followRead()
+  const pose = following ? followStep(dt) : null
+  if (pose && tween) { tween.p1 = pose.pos; tween.t1 = pose.target } // the glide into Follow ball ends on the live pose
+  stepTween(now)
+  if (pose) {
+    if (tween) S.fol.set = null
+    else { camera.position.copy(pose.pos); controls.target.copy(pose.target); S.fol.set = { tgt: pose.target, dist: pose.dist } }
   }
   controls.update()
   updateLabels()
@@ -726,6 +833,6 @@ function frame(now) {
 window.__drive = {
   S, DATA, THREE,
   info: () => ({ mode: S.mode, game: game().id, drive: S.di, play: S.pi, rigs: rigs.length, tracked: !!play()?.trk, frame: S.f, n: S.PF?.n ?? null, frames, tris: renderer.info.render.triangles, calls: renderer.info.render.calls, players: rigs.map(o => ({ id: o.id, side: o.side, pos: o.pos, n: o.info.n, j: o.info.j, gun: o.gun })) }),
-  api: { STACK_MQ, fitFov, REF_ASPECT, baseFov: () => baseFov, selectDrive, selectPlay, setMode, setCam, setFrame, setSpeed, loadGame, camera, controls, rigs: () => rigs, scene, renderer, rigGroup: rigG, laneCount: () => laneMeshes.length, overlay: playG, ball: () => ballMesh, play: () => play(), timeline: () => S.tl, tracking: () => S.PF, framesFor, sampleAt, trails: () => trailObjs, arrows: () => arrowObjs },
+  api: { STACK_MQ, fitFov, REF_ASPECT, PLAYER_TOP, baseFov: () => baseFov, camPreset, fixedPreset, followStep, followState: () => S.fol, moved: () => S.moved, ballHeight, selectDrive, selectPlay, setMode, setCam, setFrame, setSpeed, loadGame, camera, controls, rigs: () => rigs, scene, renderer, rigGroup: rigG, laneCount: () => laneMeshes.length, overlay: playG, ball: () => ballMesh, play: () => play(), timeline: () => S.tl, tracking: () => S.PF, framesFor, sampleAt, trails: () => trailObjs, arrows: () => arrowObjs },
 }
 boot()

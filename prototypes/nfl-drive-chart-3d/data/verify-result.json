@@ -1,5 +1,5 @@
 {
- "at": "2026-12-21T06:22:59.844Z",
+ "at": "2026-12-21T17:22:02.372Z",
  "dist": "dist/index.html",
  "stride": 1,
  "population": {
@@ -9,13 +9,13 @@
   "pin": "5a1157afe68972d2a104161016e1260a711cc7ba"
  },
  "unpackMs": {
-  "2022091500": 129,
-  "2022091800": 22,
+  "2022091500": 154,
+  "2022091800": 18,
   "2022091801": 17,
-  "2022091802": 97,
-  "2022091803": 18,
-  "2022091804": 99,
-  "2022091805": 101
+  "2022091802": 108,
+  "2022091803": 14,
+  "2022091804": 111,
+  "2022091805": 109
  },
  "results": [
   {
@@ -146,7 +146,7 @@
   {
    "name": "playback: 2x advances twice the frames of 1x, 1x twice those of 0.5x, in the same wall time",
    "ok": true,
-   "detail": "frames in 2.5 s: 0.5x 12.7, 1x 25.0, 2x 49.7"
+   "detail": "frames in 2.5 s: 0.5x 12.6, 1x 25.5, 2x 51.0"
   },
   {
    "name": "playback: stops on the last frame and the button says Play",
@@ -156,17 +156,17 @@
   {
    "name": "pixels: the canvas is large enough to photograph",
    "ok": true,
-   "detail": "canvas 936x611 at 1600x900 (need at least 100x100)"
+   "detail": "canvas 936x551 at 1600x900 (need at least 100x100)"
   },
   {
    "name": "pixels: hiding the players changes the frame",
    "ok": true,
-   "detail": "59746 of 571896 pixels differ with players hidden (need > 1500)"
+   "detail": "54244 of 515736 pixels differ with players hidden (need > 1500)"
   },
   {
    "name": "pixels: frame is not blank",
    "ok": true,
-   "detail": "luminance stddev 82.6 over 571896 pixels (need > 25)"
+   "detail": "luminance stddev 85.4 over 515736 pixels (need > 25)"
   },
   {
    "name": "labels: all 22 on-field labels read \"jersey Surname\" from the roster",
@@ -189,9 +189,114 @@
    "detail": "7/7"
   },
   {
-   "name": "cameras: follow-ball keeps the ball within 2 yd of the camera target after the ball moves",
+   "name": "cameras: the four fitted views keep the viewing directions they had before the fit",
    "ok": true,
-   "detail": "ball moved to frame snap+40; target settled: true"
+   "detail": "worst error 0.0000 deg over 10068 views (plays x 4 views x 3 sizes)"
+  },
+  {
+   "name": "cameras: the body-top height used to frame covers the tallest body and its name label, measured on every 5th frame of every play",
+   "ok": true,
+   "detail": "tallest measured 2.471 per unit size, framed at 2.6, 839 plays, every 5th frame, 22 bodies"
+  },
+  {
+   "name": "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.70:1",
+   "ok": true,
+   "detail": "3356/3356 play-views fully in frame, 24799336/24799336 points; canvas aspect 1.699 to 1.699, 0 plays where the page's aspect differed from the canvas's; none out"
+  },
+  {
+   "name": "cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas 1.70:1",
+   "ok": true,
+   "detail": "smallest outermost point per view: all22 0.931, sideline 0.928, top 0.928, defense 0.931"
+  },
+  {
+   "name": "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 1.70:1",
+   "ok": true,
+   "detail": "27793660/27793660 points over 604210 steps of 839 plays; 2517/2517 scrubs held; none out"
+  },
+  {
+   "name": "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 1.33:1",
+   "ok": true,
+   "detail": "3356/3356 play-views fully in frame, 24799336/24799336 points; canvas aspect 1.331 to 1.331, 0 plays where the page's aspect differed from the canvas's; none out"
+  },
+  {
+   "name": "cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas 1.33:1",
+   "ok": true,
+   "detail": "smallest outermost point per view: all22 0.931, sideline 0.927, top 0.926, defense 0.930"
+  },
+  {
+   "name": "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 1.33:1",
+   "ok": true,
+   "detail": "27793660/27793660 points over 604210 steps of 839 plays; 2517/2517 scrubs held; none out"
+  },
+  {
+   "name": "cameras: All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass on every frame of every play, canvas 2.17:1",
+   "ok": true,
+   "detail": "3356/3356 play-views fully in frame, 24799336/24799336 points; canvas aspect 2.167 to 2.167, 0 plays where the page's aspect differed from the canvas's; none out"
+  },
+  {
+   "name": "cameras: and each stands no further back than it must: the outermost point of every play is within 10% of the frame edge, canvas 2.17:1",
+   "ok": true,
+   "detail": "smallest outermost point per view: all22 0.931, sideline 0.929, top 0.928, defense 0.932"
+  },
+  {
+   "name": "cameras: Follow ball holds all 22, the ball and its spot at every step of every play at 1x and 2x, and at once after a scrub, canvas 2.17:1",
+   "ok": true,
+   "detail": "27793660/27793660 points over 604210 steps of 839 plays; 2517/2517 scrubs held; none out"
+  },
+  {
+   "name": "cameras: Follow ball has the next second of the play in the picture before it happens: at 1x, on every step, every body and the ball at 0 to 1 s ahead",
+   "ok": true,
+   "detail": "1600x900: 377054/377054 steps; 390x844: 377054/377054 steps; 1200x480: 377054/377054 steps"
+  },
+  {
+   "name": "cameras: Follow ball moves smoothly: the aim at most 12 yd/s, the distance at most 45 yd/s, never further back than 1.25x the whole-play view",
+   "ok": true,
+   "detail": "1600x900: aim 8.6 yd/s, distance 25.8 yd/s, 1.11x; 390x844: aim 8.9 yd/s, distance 29.7 yd/s, 1.10x; 1200x480: aim 8.5 yd/s, distance 25.9 yd/s, 1.10x"
+  },
+  {
+   "name": "cameras: Follow ball comes to rest where a fresh start puts it: 5 s after the last frame its distance is within 3% and its aim within 1 yd",
+   "ok": true,
+   "detail": "1600x900: 839/839 plays, worst distance off by 0.3%; 390x844: 839/839 plays, worst distance off by 0.4%; 1200x480: 839/839 plays, worst distance off by 0.2%"
+  },
+  {
+   "name": "cameras: a fitted view looks at a point on the grass, from at least 1 yd up, inside the 220 yd orbit limit",
+   "ok": true,
+   "detail": "1600x900: aim height <= 0.0000, camera >= 4.4 yd, distance <= 99; 390x844: aim height <= 0.0000, camera >= 3.6 yd, distance <= 112; 1200x480: aim height <= 0.0000, camera >= 4.3 yd, distance <= 96"
+  },
+  {
+   "name": "cameras: Follow ball in the running page holds all 22 bodies and the ball in the picture after every frame it draws while the play runs",
+   "ok": true,
+   "detail": "2790/2790 points over 62 drawn frames, play ran from frame 0.0 to 50.8; none out"
+  },
+  {
+   "name": "cameras: Follow ball keeps the angle the user orbited to while the play moves on",
+   "ok": true,
+   "detail": "orbited 98.6 deg by dragging 220 px; after the play moved 2.5 s on the angle changed 0.05 deg"
+  },
+  {
+   "name": "cameras: Follow ball keeps the zoom the user chose while the play moves on",
+   "ok": true,
+   "detail": "wheel in took the zoom from 1.00 to 0.66; 2 s of play later 0.66; camera distance 27.7 yd against the fitted 41.7 x zoom = 27.7"
+  },
+  {
+   "name": "cameras: Follow ball keeps the pan the user made while the play moves on",
+   "ok": true,
+   "detail": "right-drag 140 px panned 5.0 yd; 1.5 s of play later it moved 0.02 yd"
+  },
+  {
+   "name": "cameras: Follow ball stays 1 yd above the grass when the user zooms in and orbits down to the horizon",
+   "ok": true,
+   "detail": "camera 1.00 yd up, 3.9 deg above level, 14.8 yd from the aim (the orbit's own lowest angle, 0.9 deg, would be 0.23 yd up at that distance)"
+  },
+  {
+   "name": "cameras: a fitted view the user has not touched is fitted again when the canvas changes shape: the whole play in frame and no further back than it must be",
+   "ok": true,
+   "detail": "1600x900 (1.70:1): 7866/7866 points, outermost 0.937; 1200x480 (2.17:1): 7866/7866 points, outermost 0.936; 390x844 (1.33:1): 7866/7866 points, outermost 0.937"
+  },
+  {
+   "name": "cameras: a view the user has moved is left where it is when the canvas changes shape",
+   "ok": true,
+   "detail": "after a drag the camera stood still through a resize from 1600x900 to 1200x480: it moved 0.0332 yd"
   },
   {
    "name": "layout: no horizontal scroll",
@@ -211,12 +316,17 @@
   {
    "name": "layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size",
    "ok": true,
-   "detail": "14/14 viewports; canvas sizes 1920x1080=1256x791 1600x900=936x611 1400x800=736x462 1200x800=650x462 1200x480=650x300 1000x700=450x300 1000x799=450x355 1000x800=1000x576 1000x1100=1000x750 999x700=999x504 820x900=820x615 600x800=600x450 390x844=390x293 320x568=320x260; failing: none"
+   "detail": "14/14 viewports; canvas sizes 1920x1080=1256x731 1600x900=936x551 1400x800=736x386 1200x800=650x386 1200x480=650x300 1000x700=450x300 1000x799=450x300 1000x800=1000x576 1000x1100=1000x750 999x700=999x504 820x900=820x615 600x800=600x450 390x844=390x293 320x568=320x260; failing: none"
   },
   {
-   "name": "layout: nothing covers the canvas (header, panels, play strip, controls), and the note is inside it or wholly outside",
+   "name": "layout: nothing covers the canvas (header, panels, play strip, controls), and the note is wholly outside it",
    "ok": true,
    "detail": "14/14 viewports; failing: none"
+  },
+  {
+   "name": "layout: nothing sits on top of the canvas: at every point of a 40 x 26 grid over it the topmost element is the canvas, and every point is inside the window",
+   "ok": true,
+   "detail": "14560/14560 points over 14 viewports; 0 outside the window; failing: none"
   },
   {
    "name": "layout: every control, panel and readout can be scrolled to, lies inside the window, and is not covered",
@@ -241,7 +351,7 @@
   {
    "name": "layout: the camera keeps the 1.5:1 horizontal field of view on a narrower canvas, and the preset is unchanged on a wider one",
    "ok": true,
-   "detail": "14/14 viewports; fov 1920x1080=38.0 1600x900=38.0 1400x800=38.0 1200x800=40.3 1200x480=38.0 1000x700=38.0 1000x799=44.3 1000x800=38.0 1000x1100=42.3 999x700=38.0 820x900=42.3 600x800=42.3 390x844=42.4 320x568=45.5"
+   "detail": "14/14 viewports; fov 1920x1080=38.0 1600x900=38.0 1400x800=38.0 1200x800=38.0 1200x480=38.0 1000x700=38.0 1000x799=38.0 1000x800=38.0 1000x1100=42.3 999x700=38.0 820x900=42.3 600x800=42.3 390x844=42.4 320x568=45.5"
   },
   {
    "name": "layout: all 22 players are in frame (feet and head) with the all-22 camera at the snap",
@@ -251,7 +361,7 @@
   {
    "name": "layout: wide, a wheel turn over the canvas zooms the camera",
    "ok": true,
-   "detail": "1600x900: camera distance changed by 7.73 yd (need > 0.5), page scroll 0"
+   "detail": "1600x900: camera distance changed by 7.13 yd (need > 0.5), page scroll 0"
   },
   {
    "name": "layout: stacked, a wheel turn over the canvas scrolls the page and leaves the camera alone",
@@ -291,7 +401,7 @@
   {
    "name": "layout: stacked, ctrl and a wheel turn zooms the camera and leaves the page",
    "ok": true,
-   "detail": "820x900: camera distance changed by -10.51 yd (need < -0.5), page scrolled 0 px (need 0)"
+   "detail": "820x900: camera distance changed by -10.66 yd (need < -0.5), page scrolled 0 px (need 0)"
   },
   {
    "name": "console: no errors or warnings",

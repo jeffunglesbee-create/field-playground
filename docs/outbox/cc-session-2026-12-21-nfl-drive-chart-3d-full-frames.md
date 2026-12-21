@@ -31,7 +31,7 @@ Follows `cc-session-2026-12-20-nfl-drive-chart-3d.md` (two frames per play, drop
 - **56/56 checks on `dist/index.html`, every tracked play (stride 1), each printing its denominator** (the 21 layout and pixel-size checks were added by the third to fifth commits, see "Layout"; the 35 before them are described here): 839/839 plays unpack to the capture's own numbers on x, y, s, a, o of 23 entities (134,779 frames); 120,692/120,692 sampled player-frames equal the capture in position (max error 0) and speed, and in body orientation to 8.5e-6 deg; 5,486/5,486 sampled ball frames; halfway between two samples is the midpoint, the facing the shorter-arc mean, and the label says interpolated, 839 plays x 22; event ticks 839/839 at their frames; top speed and distance run 18,458/18,458 player-plays; 226/226 untracked plays show no players, a disabled transport and the no-tracking note; LOS drawn on 1,065/1,065 plays, first-down line on 1,027/1,027; labels 22/22; 66/66 player cards (22 players on a pass, a run and a sack); 7/7 cameras; 0 console messages; 0 network requests.
 - **Hosted build, same sweep over http: 59/59 checks, every tracked play** (`data/verify-result-hosted.json`): the 56 above plus the page within 16 MiB with no embedded frames and requests only to its own origin (1.84 MiB of 16; `/index.html` then `/frames/2022091500.json`), 7/7 frames files equal in sha256 to the embedded form of the verified capture, every game fetched exactly once (7 requests), and a frames file removed from a copy is a named error on the page ("Tracking for this game could not be read: frames/2022091805.json: HTTP 404", 0 players drawn). The embedded build was re-run after the loader change: 35/35 on all 839 plays (56/56 after the layout changes).
 - **65/65 mutations caught** (41 at the second commit, plus 16 for the layout and camera at the third, 1 for the drives list at the fourth and 7 for the scroll back to the canvas at the fifth), each by the check built for it (`scripts/mutate.mjs`; anchors asserted unique and applied before each run): 60 source mutants (29 of the decoder, sampler, page and pose, 24 of the layout, camera fit, wheel and scroll handling, and 7 of the hosted loader and hosted build: wrong file fetched, HTTP status ignored, no caching, declaration never read, gzip written as json, frames still embedded, declaration omitted), each run through the verifier on every 12th play (64 tracked plays and 28 untracked), and 5 of the data build (checksum drops a field, decode without angle wrap, quantiser off by one, embed writes y as x, and one flipped byte in a cached capture file).
-- **Artifact:** `https://claude.ai/artifact/9FwjfemSKDUkugrkJLZptp` (private, version `1797836425-79b9` after the scroll back to the canvas; `1797827613-09a7` after the drives-list fix; `1797824851-e28e` after the layout commit; `1797818542-a2c1` before it) holds `dist-hosted/`: 8 files, 45,538,197 bytes, and the server's sha256 for each equals the local file's (read back with `list_files` after the layout publish; only `index.html` was sent, the seven frames files were unchanged and already equal).
+- **Artifact:** `https://claude.ai/artifact/9FwjfemSKDUkugrkJLZptp` (private, version `1797874468-9d71` after the whole-play camera and the note moved off the canvas, index.html sha256 `10c1a694c92824eb4dbd3aecb763fd8d54bb2296beef0935ea852095f68ade5f`; `1797836425-79b9` after the scroll back to the canvas; `1797827613-09a7` after the drives-list fix; `1797824851-e28e` after the layout commit; `1797818542-a2c1` before it) holds `dist-hosted/`: 8 files, 45,542,209 bytes, and the server's sha256 for each equals the local file's (read back with `list_files` after the camera publish, index.html 1,941,140 bytes; only `index.html` was sent, the seven frames files were unchanged and already equal).
 
 ## Layout (third commit): aspect ratio and scrolling in the artifact frame
 
@@ -110,6 +110,85 @@ Still not verified: a recorded touch scroll (what the owner saw is not measured)
 Defects found on the way, in the page and in my own checks: the camera-button row was 447 px wide in a 390 px window (the control groups now wrap; found by listing elements past the window's right edge); the first layout run failed at 320x568 (a 347 px canvas on a 320 px window: with `aspect-ratio` set and a width of `auto`, `min-height: 260px` is carried into the width by the ratio; fixed with `width: 100%`) and on `#sit` at 1200x480 (the check required a box taller than the window to lie inside it); one mutant (canvas fixed 300x150) was first NOT CAUGHT because the existing pixel check cut `height - 190` out of a 150 px canvas, got a negative clip and hung in `page.screenshot` until its timeout instead of printing FAIL. The pixel check now cuts nothing (the controls are not over the canvas) and fails by name when the canvas is under 100x100. The first reach check also could not see an `overflow: hidden` stage, because `scrollIntoView` scrolls such a box from script; the check "no box has content cut off by overflow hidden" asks the boxes themselves.
 
 Not verified: touch. OrbitControls sets `touch-action: none` on the canvas, so a finger that starts on the canvas rotates and does not scroll; the stacked canvas is at most 72% of the window, so the header, controls and panels are there to start a scroll from. Whether this is comfortable on a phone, or whether `touch-action: pan-y` would be better, was not tried: Chromium here cannot arbitrate a real touch scroll against a pinch. Also not checked: the page in claude.ai's frame (the emulator did not start earlier), a pixel ratio other than 1, the board view at the narrow sizes beyond two screenshots (1600x900 and 390x844: the whole field and the lane labels are in frame), and the other six camera presets for being in frame at narrow sizes (only all-22 is asserted).
+
+## Camera (sixth commit): the whole play in view, and a Follow ball that shows the play
+
+Request, 2026-12-21: "Different views are good, but, Camera isn't as flexible from a fixed position". Asked which limit it was, the owner answered (free text): "The viewfinder often doesn't show the whole play or the follow ball option often isn't at a conducive angle to see full context". So the work is framing, not controls.
+
+**Premise measured before building** (Chromium, every 3rd tracked play = 280 plays, every 2nd frame from the line set to the last frame, the 22 players' feet and heads at 2 yd and the ball; a camera built from the preset's pose with three's own `lookAt` and projection): the share of plays where all of them are inside the picture on every frame.
+
+| view | canvas 1.53:1 | canvas 1.33:1 |
+|---|---|---|
+| All-22 | 55.0% | 58.2% |
+| Sideline | 45.7% | 48.9% |
+| Top | 39.6% | 57.1% |
+| Defense end | 8.2% | 9.6% |
+| Follow ball (the old offset, 15 yd back, 9 up, 15 over) | 2.9% | 2.9% |
+
+Orbit, pan and zoom all worked (zoom 4 to 220 yd, camera down to 1.2 yd above the grass); what failed was where each preset started. The plays' footprint explains it: 22 players span a median 29 yd along the field (90th percentile 44) and 39 across (47), and the fixed poses assumed a 40-yd box.
+
+**A second premise, found by looking at the pictures after the fit was verified.** In the screenshots the note box ("Tracked play, every 0.1 s ...") lay over the top-left of the canvas, and the fit knows nothing about it: every check projected points into the canvas, and the layout check allowed the note to be "inside it or wholly outside it". One probe (Chromium on SwiftShader; every 25th tracked play = 34 plays; every 5th frame; the settled fitted camera, projected to pixels with the page's own camera; a hit is any of a player's 44 points, feet and body top, inside `#note`'s rectangle):
+
+| canvas (note) | All-22 | Sideline | Top | Defense end |
+|---|---|---|---|---|
+| 1600x900 (936x611, note 480x85) frames with a body under the note | 337/1090 (31%) | 640/1090 (59%) | 511/1090 (47%) | 372/1090 (34%) |
+| plays where it happened | 29/34 | 23/34 | 30/34 | 17/34 |
+| 1280x720 (730x382) frames | 898/1090 (82%) | 1013/1090 (93%) | 929/1090 (85%) | 1088/1090 (99.8%) |
+| 390x844 stacked (note under the canvas) | 0/1090 | 0/1090 | 0/1090 | 0/1090 |
+
+So "the whole play is in the picture" was true of the projection and false of what a person saw, on the sizes the page is most likely to be used at. The fix is the layout, not the fit (a corner box is not a rectangle the fit can reserve): the note has a row of its own under the canvas at every size, as the stacked layout already had. The cost is the canvas's height by the note's (1600x900: 611 to 551 px, 1.53:1 to 1.70:1; a play with no tracking, or the board, has a longer note, so the canvas is up to one line shorter there, and a note that changes height resizes the canvas, which refits).
+
+**What changed** (`src/camfit.js` new; `src/template.html`: the note moves out of the canvas; `src/main.js`; the data, decoder and players are untouched):
+
+- **All-22, Sideline, Top and Defense end** keep the direction they looked along (`position - target` of the old fixed pose, which is still the single source of it, `fixedPreset`) and take their distance and aim from the play: the nearest camera along that direction that holds all 22 players (feet and the top of the body, 2.6 yd per unit of the size slider with the name label), the ball (on the grass and where it is, at its inferred height) on every frame of the play, 0 to the last, with a 3% margin to each edge. The distance and aim come from a closed form (`fitView`): for each point the frustum constraint is linear in the aim and the distance, so the answer is four maxima over the points. Nothing is searched. The effective field of view is the layout's (`fitFov`), so a narrow canvas gets a nearer or wider fit.
+- **The point the camera orbits** is slid along the view axis to the grass (at most 0.8 of the distance either way). The best aim for a deep play on a tilted view was up to 24 yd below the grass; the camera does not move, only its pivot.
+- **Refit.** When the canvas changes shape, and the user has not dragged, wheeled or panned since the preset was set (`S.moved`, set by OrbitControls' `start` event, cleared by every preset), the preset is fitted again (0.25 s glide). Moving the size slider does the same.
+- **Follow ball** is the same fit made every frame over the frames from 3 behind to 15 ahead (1.5 s) of the current one, along the All-22 direction. The aim eases (0.3 s), the distance grows in 0.25 s and relaxes over 1 s, and it is never less than the current frame needs, so the frame on screen is always held. The ball is always in the picture; it is not held at the centre. What the user does is read back from the camera before each frame and kept: orbit as the direction, wheel as a factor on the distance, pan as an offset on the aim. The camera never goes below 1 yd. Entering Follow ball glides to the live pose.
+- **The note** is a row of the stage under the canvas, wide and stacked alike (`grid-template-areas: "view" "note" "bottom"`); it no longer overlays the canvas at any size.
+- QB view, Whole drive and the board are the fixed poses they were. A play with no tracking has no players to frame and keeps the fixed pose.
+
+**Verified** (every check prints its denominator; embedded and hosted builds; `data/verify-result.json`, `data/verify-result-hosted.json`). The pose is the page's; the test is made in the verifier with a fresh three.js camera built from that pose, the layout's fov rule and the canvas's own size, and positions from the unpacked capture mapped by the formula written out again (`x - 60`, `26.65 - y`); the capture itself is proved equal to the reference decode by the sweep above it.
+
+| claim | artifact (embedded build, every tracked play; the hosted build has the same camera rows) |
+|---|---|
+| the four fitted views look along the directions they did | worst error 0.0000 deg over 10,068 views (839 plays x 4 views x 3 canvas shapes) |
+| the body-top height used covers the tallest body and its name label | tallest measured 2.471 per unit size on every 5th frame of 839 plays, framed at 2.6 |
+| All-22, Sideline, Top and Defense end hold all 22, the ball and its spot on the grass, every frame of every play | 3,356/3,356 play-views and 24,799,336/24,799,336 points, at each of canvas 1.70:1, 1.33:1 and 2.17:1 |
+| and stand no further back than they must | outermost point of every play 0.926 to 0.932 of the frame edge (margin 0.94) at each shape |
+| Follow ball holds all of them at every step, at 1x and 2x, and at once after a scrub | 27,793,660/27,793,660 points over 604,210 steps of 839 plays; 2,517/2,517 scrubs held; each shape |
+| Follow ball has the next second in the picture | 377,054/377,054 steps at each of three sizes |
+| Follow ball moves smoothly and comes to rest where a fresh start puts it | aim at most 8.9 yd/s, distance at most 29.7 yd/s, at most 1.11x the whole-play view; 839/839 plays rest within 0.4% of the fresh fit |
+| a fitted view orbits about a point on the grass, from at least 1 yd up | aim height at most 0.0000, camera at least 3.6 yd up, distance at most 112 yd (limit 220) |
+| in the running page (the real loop), Follow ball holds all 22 and the ball after every frame it draws | 2,790/2,790 points over 62 drawn frames |
+| the user's orbit, zoom and pan are kept while Follow ball runs; 1 yd floor | orbit 98.6 deg and 0.05 deg change in 2.5 s; zoom 0.66 and 0.66 after 2 s; pan 5.0 yd and 0.02 yd drift; camera 1.00 yd up at the horizon |
+| a fitted view is fitted again when the canvas changes shape, and a moved view is left where it is | 7,866/7,866 points at each of three sizes, outermost 0.936 to 0.937; the moved view shifted 0.033 yd |
+| nothing sits on the canvas | at every point of a 40 x 26 grid over it the topmost element is the canvas: 14,560/14,560 points over 14 window sizes, 0 outside the window; the note wholly outside it: 14/14 |
+| totals | embedded build 78/78 checks (`data/verify-result.json`), hosted build 81/81 (`data/verify-result-hosted.json`) |
+| mutants | 89/89 caught, each by the check built for it (`data/mutation-result.json`; 84 source mutants on every 12th play, 5 build mutants; anchors unique and applied before each run): the 65 of the earlier commits with "all-22 too close" replaced by "all-22 looks from a different angle", plus 22 for the fit and Follow ball (margin, body height, presets not fitted, line-set-only fit, ball in the air or at all forgotten, wrong fov, aim off-centre, aspect swapped, too far back, pivot in the air, current frame not held, no look-ahead, aim or distance not eased, never relaxes, orbit, zoom or pan forgotten, no floor, no refit on resize, refit overriding the user), plus 2 for the layout (note back over the canvas; the labels layer taking the pointer). The first full run of the 87 mutants before the note was moved was 87/87; it was repeated on the final code. |
+
+**Defects found on the way** (in my first drafts and in the checks, none shipped):
+
+| defect | how found | fix |
+|---|---|---|
+| the first probe counted the ball at height 0 and found one sideline play with the ball 0.013 of the picture below the edge | the probe, one play of 280 | the ball's spot on the grass is a point to hold, as well as the ball in the air |
+| Follow ball's distance jumped 224 yd/s | a 60 Hz simulation of Follow ball, worst step printed with its state | the eased aim and distance were measured from a plane through an origin that switched at `round(frame)`; they are now defined on the view axis (the grass point and the distance from it), which depends on no origin. Worst step 23.8 yd/s |
+| Follow ball's distance moved in 10 Hz steps | same simulation, 60 Hz | the current-frame guarantee reads the bodies at the drawn (interpolated) position, not the two frames around it |
+| the pivot of a fitted view was up to 24 yd below the grass | target heights printed in the after-measurement | slid along the axis to the grass |
+| the first aspect the sweep used was the board's (1.10:1), not the drive view's (1.53:1) | tightness check failed at one size only | the sweep reads the canvas's size per play after the drive layout is in and fails if the page's camera aspect differs |
+| the orbit, pan and "left where it is" checks failed | the canvas drag was still gliding: OrbitControls' damping is counted in frames and this renderer draws few | the checks wait until the camera has stood still for three samples |
+| the 1 yd floor check passed with the floor removed | the mutant was not caught, the detail line showed the camera 90 yd from the aim | the check zooms in first and requires that the orbit's own lowest angle at that distance is under 1 yd |
+| the mutant "Follow ball never relaxes" survived | 22 of 23 caught | a check that Follow ball, held on the last frame for 5 s, ends where a fresh start would put it |
+| the note over the canvas hid bodies on 31 to 59% of the frames at 1600x900, and the checks said the whole play was in view | the screenshots, then the probe above; the layout check had been written to allow the note "inside" the canvas, and the camera checks never asked what was drawn over it | the note leaves the canvas; the layout check requires it wholly outside, a new check requires the topmost element at every point of a grid over the canvas to be the canvas, and two mutants (note back over the canvas; the labels layer taking the pointer) turn them red |
+| the mutant "no look-ahead" was not separable by speed (34.9 against 29.7 yd/s) | speeds printed for the mutant | a check that the next second of the play is already in the picture: 100.0% of steps against 66 to 73% without look-ahead |
+
+**Not verified:**
+
+- How Follow ball and the fitted views feel (comfort of the zoom as a play spreads, the aim moving up to 8.9 yd/s, whether 1.5 s of look-ahead is the right amount). Measured: speeds and distances, not preference.
+- Frame rate on a real GPU. The sweeps step the page's own function with a synthetic clock, and one run drives the real loop (55 frames), on SwiftShader.
+- Name labels at long distance. They are HTML at a fixed size and may overlap when All-22 stands back 100 yd; the check holds bodies and the label's anchor in frame, not that labels are legible.
+- Shadows. The sun's shadow box is 72 yd wide and is placed at the line of scrimmage, so players more than about 36 yd from it cast no shadow in any view; a fitted view now shows more of that.
+- Touch input for the Follow ball state (orbit, pinch and two-finger pan are read the same way; only mouse was exercised).
+- QB view and Whole drive were not changed and were not re-examined for the owner's complaint.
 
 ## Defects found on the way (all in the checks or the first drafts, none in what the checks guard)
 
