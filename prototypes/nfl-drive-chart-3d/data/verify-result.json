@@ -1,5 +1,5 @@
 {
- "at": "2026-12-21T02:00:35.905Z",
+ "at": "2026-12-21T03:18:44.058Z",
  "dist": "dist/index.html",
  "stride": 1,
  "population": {
@@ -9,13 +9,13 @@
   "pin": "5a1157afe68972d2a104161016e1260a711cc7ba"
  },
  "unpackMs": {
-  "2022091500": 163,
-  "2022091800": 22,
-  "2022091801": 16,
-  "2022091802": 107,
+  "2022091500": 142,
+  "2022091800": 17,
+  "2022091801": 17,
+  "2022091802": 115,
   "2022091803": 15,
-  "2022091804": 103,
-  "2022091805": 101
+  "2022091804": 114,
+  "2022091805": 118
  },
  "results": [
   {
@@ -146,7 +146,7 @@
   {
    "name": "playback: 2x advances twice the frames of 1x, 1x twice those of 0.5x, in the same wall time",
    "ok": true,
-   "detail": "frames in 2.5 s: 0.5x 11.9, 1x 23.0, 2x 46.0"
+   "detail": "frames in 2.5 s: 0.5x 12.6, 1x 24.0, 2x 48.0"
   },
   {
    "name": "playback: stops on the last frame and the button says Play",
@@ -154,14 +154,19 @@
    "detail": "frame 170 of 170, playing false, button \"Play\""
   },
   {
+   "name": "pixels: the canvas is large enough to photograph",
+   "ok": true,
+   "detail": "canvas 936x611 at 1600x900 (need at least 100x100)"
+  },
+  {
    "name": "pixels: hiding the players changes the frame",
    "ok": true,
-   "detail": "60350 of 621504 pixels differ with players hidden (need > 1500)"
+   "detail": "60239 of 571896 pixels differ with players hidden (need > 1500)"
   },
   {
    "name": "pixels: frame is not blank",
    "ok": true,
-   "detail": "luminance stddev 79.1 over 621504 pixels (need > 25)"
+   "detail": "luminance stddev 82.6 over 571896 pixels (need > 25)"
   },
   {
    "name": "labels: all 22 on-field labels read \"jersey Surname\" from the roster",
@@ -187,6 +192,71 @@
    "name": "cameras: follow-ball keeps the ball within 2 yd of the camera target after the ball moves",
    "ok": true,
    "detail": "ball moved to frame snap+40; target settled: true"
+  },
+  {
+   "name": "layout: no horizontal scroll",
+   "ok": true,
+   "detail": "14/14 viewports; failing: none"
+  },
+  {
+   "name": "layout: the stacked layout is on exactly where the media query (declared in main.js) says",
+   "ok": true,
+   "detail": "14/14 viewports agree; stacked at 1000x800, 1000x1100, 999x700, 820x900, 600x800, 390x844, 320x568; wide at 1920x1080, 1600x900, 1400x800, 1200x800, 1200x480, 1000x700, 1000x799"
+  },
+  {
+   "name": "layout: the query is width <= 999 or aspect <= 5:4, at both sides of both boundaries",
+   "ok": true,
+   "detail": "14/14 viewports"
+  },
+  {
+   "name": "layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size",
+   "ok": true,
+   "detail": "14/14 viewports; canvas sizes 1920x1080=1256x791 1600x900=936x611 1400x800=736x462 1200x800=650x462 1200x480=650x300 1000x700=450x300 1000x799=450x355 1000x800=1000x576 1000x1100=1000x750 999x700=999x504 820x900=820x615 600x800=600x450 390x844=390x293 320x568=320x260; failing: none"
+  },
+  {
+   "name": "layout: nothing covers the canvas (header, panels, play strip, controls), and the note is inside it or wholly outside",
+   "ok": true,
+   "detail": "14/14 viewports; failing: none"
+  },
+  {
+   "name": "layout: every control, panel and readout can be scrolled to, lies inside the window, and is not covered",
+   "ok": true,
+   "detail": "490/490 elements over 14 viewports; failing: none"
+  },
+  {
+   "name": "layout: no page, column or panel has content cut off by overflow hidden",
+   "ok": true,
+   "detail": "126/126 boxes (html, body, app, stage, left, right, top, bottom, ctl) over 14 viewports; failing: none"
+  },
+  {
+   "name": "layout: stacked, the page is taller than the window and scrolls to its end; wide, the page does not scroll and each column ends inside the window",
+   "ok": true,
+   "detail": "14/14 viewports; failing: none"
+  },
+  {
+   "name": "layout: the camera keeps the 1.5:1 horizontal field of view on a narrower canvas, and the preset is unchanged on a wider one",
+   "ok": true,
+   "detail": "14/14 viewports; fov 1920x1080=38.0 1600x900=38.0 1400x800=38.0 1200x800=40.3 1200x480=38.0 1000x700=38.0 1000x799=44.3 1000x800=38.0 1000x1100=42.3 999x700=38.0 820x900=42.3 600x800=42.3 390x844=42.4 320x568=45.5"
+  },
+  {
+   "name": "layout: all 22 players are in frame (feet and head) with the all-22 camera at the snap",
+   "ok": true,
+   "detail": "616/616 points over 14 viewports; failing: none"
+  },
+  {
+   "name": "layout: wide, a wheel turn over the canvas zooms the camera",
+   "ok": true,
+   "detail": "1600x900: camera distance changed by 7.73 yd (need > 0.5), page scroll 0"
+  },
+  {
+   "name": "layout: stacked, a wheel turn over the canvas scrolls the page and leaves the camera alone",
+   "ok": true,
+   "detail": "820x900: camera distance changed by 0.0e+0 yd (need 0), page scrolled 300 px (need > 0)"
+  },
+  {
+   "name": "layout: stacked, ctrl and a wheel turn zooms the camera and leaves the page",
+   "ok": true,
+   "detail": "820x900: camera distance changed by -10.51 yd (need < -0.5), page scrolled 0 px (need 0)"
   },
   {
    "name": "console: no errors or warnings",

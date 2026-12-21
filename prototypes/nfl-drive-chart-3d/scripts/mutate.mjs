@@ -11,7 +11,7 @@
 // Every mutation asserts its anchor is UNIQUE and that the edit CHANGED the text before anything runs;
 // "not caught" with nothing mutated would be worse than no test, so a bad anchor aborts with exit 2.
 //
-// Usage: node scripts/mutate.mjs [--only <name>] [--stride N] [--jobs N]
+// Usage: node scripts/mutate.mjs [--only <name>[,<name>...]] [--stride N] [--jobs N]
 //   Writes data/mutation-result.json (name, kind, caught, exit, which checks went red, the denominator).
 import fs from 'node:fs'
 import os from 'node:os'
@@ -57,6 +57,23 @@ const SRC = [
   { name: 'event-tick-misplaced', file: 'main.js', find: 't.style.left = `${(i / (S.PF.n - 1)) * 100}%`', rep: 't.style.left = `${(i / S.PF.n) * 100}%`', expect: /event ticks/ },
   { name: 'snap-button-off-by-one', file: 'main.js', find: "$('toSnap').addEventListener('click', () => jump(S.tl.sn))", rep: "$('toSnap').addEventListener('click', () => jump(S.tl.sn + 1))", expect: /transport: Snap/ },
   { name: 'playback-ignores-speed', file: 'main.js', find: '(dt * 1000 * S.speed) / FRAME_MS', rep: '(dt * 1000) / FRAME_MS', expect: /playback: 2x/ },
+  // layout: the sizes an artifact frame can have (template.html is the stylesheet, main.js the camera and wheel)
+  { name: 'layout-canvas-can-collapse', file: 'template.html', find: 'grid-template-rows: minmax(300px, 1fr) auto; grid-template-areas: "view" "bottom"', rep: 'grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "view" "bottom"', expect: /canvas is at least 320 x 260/ },
+  { name: 'layout-canvas-fixed-size', file: 'template.html', find: '#gl { position: absolute; inset: 0; width: 100%; height: 100%;', rep: '#gl { position: absolute; inset: 0; width: 300px; height: 150px;', expect: /canvas is at least 320 x 260/ },
+  { name: 'layout-stacked-view-loses-ratio', file: 'template.html', find: 'aspect-ratio: 4 / 3; min-height: 260px;', rep: 'min-height: 260px;', expect: /canvas is at least 320 x 260/ },
+  { name: 'layout-controls-overlay-canvas', file: 'template.html', find: '#bottom { grid-area: bottom; display: flex;', rep: '#bottom { grid-area: view; align-self: end; position: relative; z-index: 4; display: flex;', expect: /nothing covers the canvas/ },
+  { name: 'layout-stage-clips-instead-of-scrolling', file: 'template.html', find: '#stage { grid-area: stage; min-width: 0; min-height: 0; overflow-y: auto;', rep: '#stage { grid-area: stage; min-width: 0; min-height: 0; overflow-y: hidden;', expect: /cut off by overflow hidden/ },
+  { name: 'layout-stacked-page-cannot-scroll', file: 'template.html', find: '  html { height: auto; overflow-y: auto; } body { height: auto; overflow: visible; }', rep: '  html { height: 100%; overflow: hidden; } body { height: auto; overflow: visible; }', expect: /cut off by overflow hidden|stacked, the page is taller/ },
+  { name: 'layout-stacked-app-stays-fixed', file: 'template.html', find: '  #app { position: relative; inset: auto; min-height: 100vh;', rep: '  #app { position: fixed; inset: 0; min-height: 100vh;', expect: /stacked layout is on exactly|stacked, the page is taller|every control/ },
+  { name: 'layout-controls-overflow-sideways', file: 'template.html', find: '#ctl .grp { display: inline-flex; flex-wrap: wrap; max-width: 100%;', rep: '#ctl .grp { display: inline-flex;', expect: /no horizontal scroll/ },
+  { name: 'layout-css-query-drops-aspect', file: 'template.html', find: '@media (max-width: 999px), (max-aspect-ratio: 5/4) {', rep: '@media (max-width: 999px) {', expect: /stacked layout is on exactly|the query is width/ },
+  { name: 'layout-js-query-drifts-from-css', file: 'main.js', find: "const STACK_MQ = '(max-width: 999px), (max-aspect-ratio: 5/4)'", rep: "const STACK_MQ = '(max-width: 899px), (max-aspect-ratio: 5/4)'", expect: /stacked layout is on exactly|the query is width/ },
+  { name: 'camera-fov-never-fitted', file: 'main.js', find: 'aspect >= REF_ASPECT ? base : Math.min(', rep: 'true ? base : Math.min(', expect: /camera keeps the 1.5:1/ },
+  { name: 'camera-fov-fit-starts-too-low', file: 'main.js', find: 'const REF_ASPECT = 1.5,', rep: 'const REF_ASPECT = 1.0,', expect: /camera keeps the 1.5:1/ },
+  { name: 'camera-all22-too-close', file: 'main.js', find: 'default: return { pos: V(X0 - 31, 28, 2), target: V(X0 + 6, 0, 0) }', rep: 'default: return { pos: V(X0 - 9, 9, 2), target: V(X0 + 6, 0, 0) }', expect: /all 22 players are in frame/ },
+  { name: 'wheel-always-zooms', file: 'main.js', find: 'if (matchMedia(STACK_MQ).matches && !ev.ctrlKey && !ev.metaKey) ev.stopImmediatePropagation()', rep: 'if (false) ev.stopImmediatePropagation()', expect: /stacked, a wheel turn over the canvas scrolls/ },
+  { name: 'wheel-ctrl-never-zooms-stacked', file: 'main.js', find: 'if (matchMedia(STACK_MQ).matches && !ev.ctrlKey && !ev.metaKey) ev.stopImmediatePropagation()', rep: 'if (matchMedia(STACK_MQ).matches) ev.stopImmediatePropagation()', expect: /stacked, ctrl and a wheel turn zooms/ },
+  { name: 'wheel-never-zooms-wide', file: 'main.js', find: 'if (matchMedia(STACK_MQ).matches && !ev.ctrlKey && !ev.metaKey) ev.stopImmediatePropagation()', rep: 'ev.stopImmediatePropagation()', expect: /wide, a wheel turn over the canvas zooms/ },
   // the hosted build: where the frames come from
   { name: 'hosted-fetches-the-wrong-file', hosted: true, file: 'frames.js', find: "const url = `${source.slice('files:'.length)}${gameId}.json`", rep: "const url = `${source.slice('files:'.length)}2022091500.json`", expect: /unpacks every play|22 rigs|fetched, once/ },
   { name: 'hosted-ignores-the-http-status', hosted: true, file: 'frames.js', find: 'if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`)', rep: '', expect: /missing frames file/ },
@@ -149,8 +166,9 @@ if (new Set(names).size !== names.length) { console.error('duplicate mutant name
 for (const m of SRC) { const s = fs.readFileSync(path.join(ROOT, m.script ? 'scripts' : 'src', m.script ?? m.file), 'utf8'); const n = s.split(m.find).length - 1; if (n !== 1) { console.error(`ANCHOR NOT UNIQUE (${n}x) for ${m.name} in ${m.script ? 'scripts' : 'src'}/${m.script ?? m.file}`); process.exit(2) } if (m.find === m.rep) { console.error(`NO-OP MUTATION ${m.name}`); process.exit(2) } }
 for (const m of BUILD) if (!m.tamper) { const s = fs.readFileSync(path.join(ROOT, 'scripts', m.file), 'utf8'); const n = s.split(m.find).length - 1; if (n !== 1) { console.error(`ANCHOR NOT UNIQUE (${n}x) for ${m.name} in scripts/${m.file}`); process.exit(2) } }
 
-const picked = jobs.map((j, i) => ({ j, name: names[i] })).filter(x => !only || x.name === only)
-if (!picked.length) { console.error(`no mutant named ${only}`); process.exit(2) }
+const wanted = only ? only.split(',') : null
+for (const w of wanted ?? []) if (!names.includes(w)) { console.error(`no mutant named ${w}`); process.exit(2) }
+const picked = jobs.map((j, i) => ({ j, name: names[i] })).filter(x => !wanted || wanted.includes(x.name))
 const out = []
 let next = 0
 async function worker() {

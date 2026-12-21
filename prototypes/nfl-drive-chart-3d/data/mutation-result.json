@@ -1,9 +1,9 @@
 {
- "at": "2026-12-21T02:16:10.717Z",
+ "at": "2026-12-21T03:43:38.359Z",
  "stride": 12,
- "sourceMutants": 36,
+ "sourceMutants": 52,
  "buildMutants": 5,
- "caught": 41,
+ "caught": 57,
  "out": [
   {
    "name": "decode-ignores-deltas",
@@ -22,9 +22,10 @@
     "sweep: still linemen take the three-point stance when the line is set; the fastest player runs a stride",
     "sweep: no unexplained mismatch",
     "pixels: hiding the players changes the frame",
-    "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
+    "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run",
+    "layout: all 22 players are in frame (feet and head) with the all-22 camera at the snap"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "decode-angle-wrap-removed",
@@ -35,7 +36,7 @@
     "sweep: the page unpacks every play to the capture's own numbers",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "decode-x-reads-y",
@@ -50,10 +51,10 @@
     "sweep: top speed and distance run of each player equal the capture",
     "sweep: the tracked ball at the snap sits on the pbp line of scrimmage",
     "sweep: no unexplained mismatch",
-    "pixels: hiding the players changes the frame",
-    "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
+    "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run",
+    "layout: all 22 players are in frame (feet and head) with the all-22 camera at the snap"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "decode-orientation-scale",
@@ -66,7 +67,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "timeline-snap-off-by-one",
@@ -101,7 +102,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "interpolation-floor-only",
@@ -112,7 +113,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "interpolation-half-weight",
@@ -123,7 +124,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "facing-longer-arc",
@@ -134,7 +135,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "top-speed-from-acceleration",
@@ -145,7 +146,7 @@
     "sweep: top speed and distance run of each player equal the capture",
     "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "distance-run-halved",
@@ -156,7 +157,7 @@
     "sweep: top speed and distance run of each player equal the capture",
     "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "ball-never-arcs",
@@ -166,7 +167,7 @@
    "red": [
     "sweep: ball on the ground at frame 0; carried at pass_forward; an arc in between"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "yaw-mirrored",
@@ -178,7 +179,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "yaw-without-quarter-turn",
@@ -190,7 +191,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "field-axis-flipped",
@@ -203,7 +204,7 @@
     "sweep: halfway between two samples is the midpoint, the facing is the shorter-arc mean, and the page says interpolated",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "ball-follows-wrong-entity",
@@ -214,7 +215,7 @@
     "sweep: the football is drawn where the capture has it",
     "sweep: no unexplained mismatch"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "drop-one-player",
@@ -243,7 +244,7 @@
    "red": [
     "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "players-never-visible",
@@ -253,7 +254,7 @@
    "red": [
     "pixels: hiding the players changes the frame"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "los-off-by-ten",
@@ -263,7 +264,7 @@
    "red": [
     "sweep: LOS and first-down lines are drawn where the data puts them"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "label-shows-position-not-name",
@@ -273,7 +274,7 @@
    "red": [
     "labels: all 22 on-field labels read \"jersey Surname\" from the roster"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "selection-shows-neighbour",
@@ -281,9 +282,10 @@
    "caught": true,
    "exit": 1,
    "red": [
-    "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
+    "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run",
+    "layout: every control, panel and readout can be scrolled to, lies inside the window, and is not covered"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "card-top-speed-from-acceleration",
@@ -293,7 +295,7 @@
    "red": [
     "card: each of 22 players on 3 plays (pass, run, sack) shows the record, the capture's top speed (mph) and distance run"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "time-label-swapped",
@@ -306,7 +308,7 @@
     "sweep: no unexplained mismatch",
     "transport: \".\" and \",\" step exactly one frame; the scrubber maps tenths of a frame and says interpolated"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "event-tick-misplaced",
@@ -316,7 +318,7 @@
    "red": [
     "sweep: scrubber event ticks are the capture's events at their frames"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "snap-button-off-by-one",
@@ -326,7 +328,7 @@
    "red": [
     "transport: Snap, Release, Start, End jump to the snap, pass_forward, first and last frame"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "playback-ignores-speed",
@@ -336,7 +338,185 @@
    "red": [
     "playback: 2x advances twice the frames of 1x, 1x twice those of 0.5x, in the same wall time"
    ],
-   "checks": 35
+   "checks": 49
+  },
+  {
+   "name": "layout-canvas-can-collapse",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size"
+   ],
+   "checks": 49
+  },
+  {
+   "name": "layout-canvas-fixed-size",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size",
+    "layout: nothing covers the canvas (header, panels, play strip, controls), and the note is inside it or wholly outside",
+    "layout: wide, a wheel turn over the canvas zooms the camera"
+   ],
+   "checks": 49
+  },
+  {
+   "name": "layout-stacked-view-loses-ratio",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size"
+   ],
+   "checks": 49
+  },
+  {
+   "name": "layout-controls-overlay-canvas",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size",
+    "layout: nothing covers the canvas (header, panels, play strip, controls), and the note is inside it or wholly outside"
+   ],
+   "checks": 49
+  },
+  {
+   "name": "layout-stage-clips-instead-of-scrolling",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: no page, column or panel has content cut off by overflow hidden"
+   ],
+   "checks": 49
+  },
+  {
+   "name": "layout-stacked-page-cannot-scroll",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: no page, column or panel has content cut off by overflow hidden",
+    "layout: stacked, a wheel turn over the canvas scrolls the page and leaves the camera alone"
+   ],
+   "checks": 49
+  },
+  {
+   "name": "layout-stacked-app-stays-fixed",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: the stacked layout is on exactly where the media query (declared in main.js) says",
+    "layout: nothing covers the canvas (header, panels, play strip, controls), and the note is inside it or wholly outside",
+    "layout: every control, panel and readout can be scrolled to, lies inside the window, and is not covered",
+    "layout: stacked, the page is taller than the window and scrolls to its end; wide, the page does not scroll and each column ends inside the window",
+    "layout: stacked, a wheel turn over the canvas scrolls the page and leaves the camera alone",
+    "layout: stacked, ctrl and a wheel turn zooms the camera and leaves the page"
+   ],
+   "checks": 49
+  },
+  {
+   "name": "layout-controls-overflow-sideways",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: no horizontal scroll",
+    "layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size",
+    "layout: no page, column or panel has content cut off by overflow hidden"
+   ],
+   "checks": 49
+  },
+  {
+   "name": "layout-css-query-drops-aspect",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: the stacked layout is on exactly where the media query (declared in main.js) says",
+    "layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size",
+    "layout: stacked, the page is taller than the window and scrolls to its end; wide, the page does not scroll and each column ends inside the window"
+   ],
+   "checks": 49
+  },
+  {
+   "name": "layout-js-query-drifts-from-css",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: the stacked layout is on exactly where the media query (declared in main.js) says",
+    "layout: the query is width <= 999 or aspect <= 5:4, at both sides of both boundaries",
+    "layout: stacked, the page is taller than the window and scrolls to its end; wide, the page does not scroll and each column ends inside the window"
+   ],
+   "checks": 49
+  },
+  {
+   "name": "camera-fov-never-fitted",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: the camera keeps the 1.5:1 horizontal field of view on a narrower canvas, and the preset is unchanged on a wider one",
+    "layout: all 22 players are in frame (feet and head) with the all-22 camera at the snap"
+   ],
+   "checks": 49
+  },
+  {
+   "name": "camera-fov-fit-starts-too-low",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: the camera keeps the 1.5:1 horizontal field of view on a narrower canvas, and the preset is unchanged on a wider one",
+    "layout: all 22 players are in frame (feet and head) with the all-22 camera at the snap"
+   ],
+   "checks": 49
+  },
+  {
+   "name": "camera-all22-too-close",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: all 22 players are in frame (feet and head) with the all-22 camera at the snap"
+   ],
+   "checks": 49
+  },
+  {
+   "name": "wheel-always-zooms",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: stacked, a wheel turn over the canvas scrolls the page and leaves the camera alone"
+   ],
+   "checks": 49
+  },
+  {
+   "name": "wheel-ctrl-never-zooms-stacked",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: stacked, ctrl and a wheel turn zooms the camera and leaves the page"
+   ],
+   "checks": 49
+  },
+  {
+   "name": "wheel-never-zooms-wide",
+   "kind": "source",
+   "caught": true,
+   "exit": 1,
+   "red": [
+    "layout: wide, a wheel turn over the canvas zooms the camera",
+    "layout: stacked, ctrl and a wheel turn zooms the camera and leaves the page"
+   ],
+   "checks": 49
   },
   {
    "name": "hosted-fetches-the-wrong-file",
@@ -363,7 +543,7 @@
    "red": [
     "hosted: a missing frames file is a named error on the page, not a blank"
    ],
-   "checks": 38
+   "checks": 52
   },
   {
    "name": "hosted-never-caches-a-game",
@@ -373,7 +553,7 @@
    "red": [
     "hosted: every game was fetched, once"
    ],
-   "checks": 38
+   "checks": 52
   },
   {
    "name": "hosted-never-reads-the-declaration",
@@ -424,7 +604,7 @@
    "red": [
     "hosted: the page is within the 16 MiB a hosted page may be, embeds no frames, and has asked only for its own files"
    ],
-   "checks": 38
+   "checks": 52
   },
   {
    "name": "hosted-build-omits-the-declaration",
@@ -454,7 +634,7 @@
    "red": [
     "sweep: still linemen take the three-point stance when the line is set; the fastest player runs a stride"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "linemen-lose-the-stance",
@@ -464,7 +644,7 @@
    "red": [
     "sweep: still linemen take the three-point stance when the line is set; the fastest player runs a stride"
    ],
-   "checks": 35
+   "checks": 49
   },
   {
    "name": "build-checksum-drops-a-field",

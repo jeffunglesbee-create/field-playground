@@ -11,18 +11,25 @@
   --text: #e8ecf1; --dim: #97a2b0; --faint: #66717f; --accent: #5aa9ff;
   --off: #ffb347; --def: #7fb7ff; --good: #54c7a2; --bad: #ef5b5b;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --lw: 312px; --rw: 352px;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
-#app { position: fixed; inset: 0; }
-#gl { position: absolute; left: 312px; right: 352px; top: 46px; bottom: 0; width: calc(100% - 664px); height: calc(100% - 46px); display: block; outline: none; }
-#labels { position: absolute; left: 312px; right: 352px; top: 46px; bottom: 0; pointer-events: none; overflow: hidden; }
+/* Layout. Wide: header over three columns (drives, stage, play); the stage is a grid of the canvas (never under 300 px tall)
+   over the controls, and it scrolls when both do not fit. Stacked (narrow or portrait window): the page scrolls and the
+   canvas is a 4:3 box, so the controls and panels follow it instead of covering it. The media query is repeated in
+   src/main.js (STACK_MQ), which the verifier compares. */
+#app { position: fixed; inset: 0; display: grid; grid-template-columns: var(--lw) minmax(0, 1fr) var(--rw); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "top top top" "left stage right"; }
+#stage { grid-area: stage; min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2c3642 transparent; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(300px, 1fr) auto; grid-template-areas: "view" "bottom"; }
+#view { grid-area: view; position: relative; overflow: hidden; min-height: 0; }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+#labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .lbl { position: absolute; transform: translate(-50%, -100%); font: 700 11px var(--mono); color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: nowrap; padding: 0 2px; }
 .lbl { letter-spacing: .01em; } .lbl.off { color: #ffd9a0; } .lbl.def { color: #cfe4ff; } .lbl.sel { color: #fff; font-size: 12px; }
 .lbl.lane { transform: translate(0, -50%); font-weight: 600; color: #fff; }
 .num { font-variant-numeric: tabular-nums; }
 
-#top { position: absolute; left: 0; right: 0; top: 0; height: 46px; display: flex; align-items: center; gap: 14px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--line); z-index: 5; }
+#top { grid-area: top; min-height: 46px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 14px; background: var(--panel); border-bottom: 1px solid var(--line); z-index: 5; }
 #top .brand { font-weight: 700; letter-spacing: .01em; }
 #top .brand span { color: var(--dim); font-weight: 500; }
 select, button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
@@ -31,12 +38,12 @@ button:hover, select:hover { border-color: #3a4656; }
 button.on { background: #22446b; border-color: var(--accent); }
 button:disabled { opacity: .4; cursor: default; }
 .seg { display: inline-flex; } .seg button { border-radius: 0; margin-left: -1px; } .seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .seg button:last-child { border-radius: 0 6px 6px 0; }
-#scoreline { margin-left: auto; display: flex; gap: 16px; align-items: baseline; color: var(--dim); }
+#scoreline { margin-left: auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 16px; align-items: baseline; color: var(--dim); }
 #scoreline b { color: var(--text); font-size: 15px; }
 
-aside { position: absolute; top: 46px; bottom: 0; background: var(--panel); z-index: 4; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2c3642 transparent; }
-#left { left: 0; width: 312px; border-right: 1px solid var(--line); }
-#right { right: 0; width: 352px; border-left: 1px solid var(--line); }
+aside { min-width: 0; min-height: 0; background: var(--panel); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2c3642 transparent; }
+#left { grid-area: left; border-right: 1px solid var(--line); }
+#right { grid-area: right; border-left: 1px solid var(--line); }
 aside h3 { margin: 0; padding: 12px 14px 6px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
 .drv { display: block; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; padding: 8px 14px 9px; }
 .drv:hover { background: var(--panel2); } .drv.sel { background: #1e2f45; }
@@ -64,8 +71,7 @@ aside h3 { margin: 0; padding: 12px 14px 6px; font-size: 11px; font-weight: 600;
 #card .nm { font-size: 16px; font-weight: 700; } #card .meta { color: var(--dim); }
 #card .empty { color: var(--faint); }
 
-#bottom { position: absolute; left: 312px; right: 352px; bottom: 0; z-index: 4; display: flex; flex-direction: column; gap: 8px; padding: 0 12px 12px; pointer-events: none; }
-#bottom > * { pointer-events: auto; }
+#bottom { grid-area: bottom; display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 12px; min-width: 0; }
 #strip { display: flex; gap: 6px; overflow-x: auto; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; scrollbar-width: thin; }
 .chip { flex: 0 0 auto; min-width: 86px; text-align: left; padding: 5px 8px 6px; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; }
 .chip.sel { background: #1e2f45; border-color: var(--accent); }
@@ -82,18 +88,29 @@ aside h3 { margin: 0; padding: 12px 14px 6px; font-size: 11px; font-weight: 600;
 #evbar i.k { height: 10px; width: 2px; margin-left: -1px; background: #ffd24a; }
 #timeLbl { font: 12px var(--mono); color: var(--dim); flex: 1 1 200px; min-width: 0; }
 #spk { display: block; width: 100%; height: 44px; margin: 8px 0 2px; background: #10151b; border-radius: 4px; }
-#ctl .grp { display: inline-flex; gap: 8px; align-items: center; }
+#ctl .grp { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 8px; align-items: center; }
 #tip { position: fixed; z-index: 9; pointer-events: none; background: #0b0e12; border: 1px solid #333c49; border-radius: 6px; padding: 6px 9px; font-size: 12px; display: none; max-width: 260px; }
-#note { position: absolute; left: 324px; top: 56px; z-index: 3; max-width: 480px; color: #cfd6df; background: #11161c; border: 1px solid var(--line); border-radius: 6px; padding: 8px 11px; font-size: 12px; }
+#note { grid-area: view; align-self: start; justify-self: start; position: relative; z-index: 3; margin: 10px 0 0 12px; max-width: min(480px, calc(100% - 24px)); color: #cfd6df; background: #11161c; border: 1px solid var(--line); border-radius: 6px; padding: 8px 11px; font-size: 12px; }
 #note b { color: #fff; }
 #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); z-index: 20; color: var(--dim); }
-@media (max-width: 1100px) { #left { width: 230px; } #right { width: 290px; } #bottom { left: 230px; right: 290px; } #note { left: 242px; } #gl, #labels { left: 230px; right: 290px; } #gl { width: calc(100% - 520px); } }
+@media (max-width: 1399px) { :root { --lw: 250px; --rw: 300px; } #top .brand span { display: none; } }
+@media (max-width: 999px), (max-aspect-ratio: 5/4) {
+  html { height: auto; overflow-y: auto; } body { height: auto; overflow: visible; }
+  #app { position: relative; inset: auto; min-height: 100vh; align-content: start; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "top top" "stage stage" "left right"; }
+  #stage { overflow: visible; grid-template-rows: auto auto auto; grid-template-areas: "view" "note" "bottom"; }
+  #view { width: 100%; aspect-ratio: 4 / 3; min-height: 260px; max-height: 72vh; } /* width set, so that min-height is not carried into the width by the ratio */
+  #note { grid-area: note; margin: 8px 12px 0; max-width: none; justify-self: stretch; }
+  #left { max-height: min(520px, 70vh); border-top: 1px solid var(--line); }
+  #right { border-top: 1px solid var(--line); }
+}
+@media (max-width: 599px) {
+  #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto; grid-template-areas: "top" "stage" "left" "right"; }
+  #left { border-right: 0; } #right { border-left: 0; }
+}
 </style>
 </head>
 <body>
 <div id="app">
-  <canvas id="gl" tabindex="0" aria-label="3D drive chart"></canvas>
-  <div id="labels"></div>
   <header id="top">
     <div class="brand">Drive Chart 3D <span>/ every frame, all 22 players</span></div>
     <select id="gameSel" aria-label="Game"></select>
@@ -103,12 +120,9 @@ aside h3 { margin: 0; padding: 12px 14px 6px; font-size: 11px; font-weight: 600;
     <div id="scoreline"></div>
   </header>
   <aside id="left"><h3>Drives</h3><div id="drives"></div></aside>
-  <aside id="right">
-    <section><h3 style="padding-left:0">Play</h3><div id="desc"></div><div id="playMeta"></div></section>
-    <section><h3 style="padding-left:0">Situation and model</h3><dl class="kv" id="sit"></dl></section>
-    <section id="card"><h3 style="padding:0 0 6px">Player</h3><div id="cardBody"></div></section>
-    <div id="rosterBox"></div>
-  </aside>
+  <main id="stage">
+  <div id="view"><canvas id="gl" tabindex="0" aria-label="3D drive chart"></canvas><div id="labels"></div></div>
+  <div id="note"></div>
   <div id="bottom">
     <div id="strip" role="listbox" aria-label="Plays in drive"></div>
     <div id="ctl">
@@ -123,7 +137,13 @@ aside h3 { margin: 0; padding: 12px 14px 6px; font-size: 11px; font-weight: 600;
       </div>
     </div>
   </div>
-  <div id="note"></div>
+  </main>
+  <aside id="right">
+    <section><h3 style="padding-left:0">Play</h3><div id="desc"></div><div id="playMeta"></div></section>
+    <section><h3 style="padding-left:0">Situation and model</h3><dl class="kv" id="sit"></dl></section>
+    <section id="card"><h3 style="padding:0 0 6px">Player</h3><div id="cardBody"></div></section>
+    <div id="rosterBox"></div>
+  </aside>
   <div id="tip"></div>
   <div id="loading">Loading data…</div>
 </div>

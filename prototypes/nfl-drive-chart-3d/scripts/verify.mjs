@@ -306,7 +306,12 @@ check('playback: stops on the last frame and the button says Play', endRun.f ===
 // ---- V5 pixels: the players are actually painted
 await page.evaluate(() => { const A = window.__drive.api; A.setSpeed(1); A.setFrame(A.timeline().sn + 12); A.setCam('all22') })
 await page.waitForTimeout(1600)
-const clip = await page.evaluate(() => { const r = document.getElementById('gl').getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height - 190) } })
+// the controls sit below the canvas now, so the whole canvas is the picture
+const clip = await page.evaluate(() => { const r = document.getElementById('gl').getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) } })
+// a canvas too small to photograph is a failed check, not a screenshot that hangs until its timeout
+const canShoot = clip.width >= 100 && clip.height >= 100
+check('pixels: the canvas is large enough to photograph', canShoot, `canvas ${clip.width}x${clip.height} at 1600x900 (need at least 100x100)`)
+if (canShoot) {
 const withP = await page.screenshot({ clip }); await shot('drive-all22.png')
 await page.evaluate(() => { window.__drive.api.rigGroup.visible = false }); await page.waitForTimeout(350)
 const noP = await page.screenshot({ clip })
@@ -323,6 +328,7 @@ for (let i = 0; i < n; i++) { const o = i * 4; if (Math.abs(A1.px[o] - A2.px[o])
 const sd = Math.sqrt(lumSq / n - (lumSum / n) ** 2)
 check('pixels: hiding the players changes the frame', diff > 1500, `${diff} of ${n} pixels differ with players hidden (need > 1500)`)
 check('pixels: frame is not blank', sd > 25, `luminance stddev ${sd.toFixed(1)} over ${n} pixels (need > 25)`)
+}
 
 // ---- V5b every one of the 22 on-field labels carries that player's surname
 const names = await page.evaluate(async () => {
@@ -395,6 +401,93 @@ if (HOSTED) {
   check('hosted: a missing frames file is a named error on the page, not a blank', !!note && note.includes(`frames/${gone}.json: HTTP 404`) && drawn === 0, `game ${gone}: ${note ? JSON.stringify(note.slice(0, 120)) : 'no error shown'}; ${drawn} players drawn`)
   await p2.close(); miss.srv.close(); fs.rmSync(tmp, { recursive: true, force: true })
 }
+
+// ---- V7b layout: the page is usable at the sizes an artifact frame can have
+// Each viewport is measured with a tracked pass play open in drive mode and the all-22 camera settled. What is asserted is the
+// outcome a person sees (the canvas has a usable size and shape, nothing covers it, every control can be reached by scrolling and
+// is not covered, no horizontal scroll, the field is in frame), and the formulas here are written out again rather than read
+// back from the page. Boundary sizes are included on both sides of the stacked layout's media query (width 999 / 1000, aspect 5:4).
+const VIEWPORTS = [[1920, 1080], [1600, 900], [1400, 800], [1200, 800], [1200, 480], [1000, 700], [1000, 799], [1000, 800], [1000, 1100], [999, 700], [820, 900], [600, 800], [390, 844], [320, 568]]
+await page.evaluate(async cp => { const A = window.__drive.api; A.loadGame(cp.gi); await A.selectDrive(cp.di); await A.selectPlay(cp.pi, true); A.setMode('drive') }, pass)
+const REACH = ['#gameSel', '#modeBoard', '#modeDrive', '#scoreline', '#drives .drv:last-child', '#strip .chip:last-child', '#camSeg button', '#optLabels', '#optNames', '#optVec', '#optTrail', '#optBody', '#size',
+  '#toStart', '#toSnap', '#toRel', '#toEnd', '#play', '#spdSeg button', '#scrub', '#timeLbl', '#desc', '#sit', '#cardBody', '#rosterBox .pl:last-child', '#note']
+const lay = []
+for (const [vw, vh] of VIEWPORTS) {
+  await page.setViewportSize({ width: vw, height: vh })
+  await page.evaluate(() => { const A = window.__drive.api; A.setCam('all22'); A.setFrame(A.timeline().sn) })
+  await page.waitForTimeout(1500)
+  const m = await page.evaluate(selectors => {
+    const D = window.__drive, A = D.api, de = document.documentElement, W = de.clientWidth, H = de.clientHeight
+    const rect = e => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height } }
+    const area = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t))
+    const $ = id => document.getElementById(id), c = $('gl'), cr = rect(c)
+    const out = { vw: W, vh: H, stackedQuery: matchMedia(A.STACK_MQ).matches, appPos: getComputedStyle($('app')).position, scrollW: de.scrollWidth, cw: c.clientWidth, ch: c.clientHeight, bufW: c.width, bufH: c.height, pr: Math.min(devicePixelRatio, 2), aspect: A.camera.aspect, fov: A.camera.fov, base: A.baseFov() }
+    // nothing but the canvas's own overlays (labels) sits on it; the note is inside it or wholly outside it
+    out.covers = ['top', 'left', 'right', 'strip', 'ctl'].filter(id => area(cr, rect($(id))) > 1)
+    const nr = rect($('note')), inside = nr.l >= cr.l - 1 && nr.r <= cr.r + 1 && nr.t >= cr.t - 1 && nr.b <= cr.b + 1
+    out.noteOk = inside || area(cr, nr) <= 1
+    // columns end inside the window; whatever is longer scrolls inside its own box
+    out.bottoms = ['left', 'right', 'stage'].map(id => Math.round(rect($(id)).b))
+    // every control: scroll it into view, then it lies inside the window and the topmost thing at its centre is itself
+    const bad = []; let n = 0
+    for (const sel of selectors) for (const el of document.querySelectorAll(sel)) {
+      n++; el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      // an element taller than the window cannot lie inside it: then its top edge must be in view and the point tested is the centre of the part in view
+      const r = rect(el), vis = { l: Math.max(0, r.l), r: Math.min(W, r.r), t: Math.max(0, r.t), b: Math.min(H, r.b) }
+      const fits = r.h <= H + 1 && r.w <= W + 1, t = document.elementFromPoint((vis.l + vis.r) / 2, (vis.t + vis.b) / 2)
+      if (!(r.w > 0 && r.h > 0 && r.l >= -1 && r.r <= W + 1 && r.t >= -1 && (fits ? r.b <= H + 1 : r.t < H) && t && el.contains(t))) bad.push(`${sel}${el.id ? '#' + el.id : ''}@${Math.round(r.l)},${Math.round(r.t)} ${Math.round(r.w)}x${Math.round(r.h)}`)
+    }
+    out.reach = { n, bad }
+    // scrollIntoView moves a box that overflow:hidden would stop a person from scrolling, so the boxes themselves are asked: none may hide content it cannot scroll
+    const boxes = [['html', de], ['body', document.body], ...['app', 'stage', 'left', 'right', 'top', 'bottom', 'ctl'].map(id => [id, $(id)])]
+    out.clipped = boxes.filter(([, e]) => { const cs = getComputedStyle(e), hid = v => v === 'hidden' || v === 'clip'; return (hid(cs.overflowY) && e.scrollHeight > e.clientHeight + 1) || (hid(cs.overflowX) && e.scrollWidth > e.clientWidth + 1) }).map(([n]) => n)
+    out.nBoxes = boxes.length
+    // the page itself scrolls to its end where it is taller than the window
+    window.scrollTo(0, 1e7); out.docH = de.scrollHeight; out.docEnd = Math.ceil(window.scrollY + H); window.scrollTo(0, 0); $('stage').scrollTo(0, 0)
+    // all 22 and the ball, feet and head, in the frame of the camera
+    A.camera.updateMatrixWorld(); const v = new D.THREE.Vector3(); let seen = 0, tot = 0
+    for (const o of A.rigs()) for (const dy of [0, 2]) { o.rig.root.getWorldPosition(v); v.y += dy; v.project(A.camera); tot++; if (Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1 && v.z < 1) seen++ }
+    out.inFrame = { seen, tot }
+    return out
+  }, REACH)
+  lay.push({ ...m, req: [vw, vh] })
+}
+await page.setViewportSize({ width: 1600, height: 900 })
+const tag = l => `${l.req[0]}x${l.req[1]}`, bad = (f) => lay.filter(l => !f(l)).map(tag)
+const tn = x => Math.tan((x * Math.PI) / 360)
+check('layout: no horizontal scroll', lay.every(l => l.scrollW <= l.vw), `${lay.filter(l => l.scrollW <= l.vw).length}/${lay.length} viewports; failing: ${bad(l => l.scrollW <= l.vw).join(', ') || 'none'}`)
+check('layout: the stacked layout is on exactly where the media query (declared in main.js) says', lay.every(l => l.stackedQuery === (l.appPos === 'relative')) && lay.some(l => l.stackedQuery) && lay.some(l => !l.stackedQuery),
+  `${lay.filter(l => l.stackedQuery === (l.appPos === 'relative')).length}/${lay.length} viewports agree; stacked at ${lay.filter(l => l.stackedQuery).map(tag).join(', ')}; wide at ${lay.filter(l => !l.stackedQuery).map(tag).join(', ')}`)
+// the 5:4 boundary, evaluated from the window's own width and height: aspect <= 1.25 or width <= 999 is stacked
+check('layout: the query is width <= 999 or aspect <= 5:4, at both sides of both boundaries', lay.every(l => l.stackedQuery === (l.req[0] <= 999 || l.req[0] / l.req[1] <= 1.25)), `${lay.filter(l => l.stackedQuery === (l.req[0] <= 999 || l.req[0] / l.req[1] <= 1.25)).length}/${lay.length} viewports`)
+const shapeOk = l => l.ch >= 260 && l.cw >= 320 && l.cw / l.ch >= 1.2 && l.cw / l.ch <= 2.4 && Math.abs(l.bufW - l.cw * l.pr) <= 1 && Math.abs(l.bufH - l.ch * l.pr) <= 1 && Math.abs(l.aspect - l.cw / l.ch) < 0.01
+check('layout: the canvas is at least 320 x 260, between 1.2:1 and 2.4:1, and its drawing buffer and camera follow its size', lay.every(shapeOk), `${lay.filter(shapeOk).length}/${lay.length} viewports; canvas sizes ${lay.map(l => `${tag(l)}=${l.cw}x${l.ch}`).join(' ')}; failing: ${bad(shapeOk).join(', ') || 'none'}`)
+check('layout: nothing covers the canvas (header, panels, play strip, controls), and the note is inside it or wholly outside', lay.every(l => l.covers.length === 0 && l.noteOk), `${lay.filter(l => l.covers.length === 0 && l.noteOk).length}/${lay.length} viewports; failing: ${lay.filter(l => l.covers.length || !l.noteOk).map(l => `${tag(l)} (${l.covers.join('+') || 'note'})`).join(', ') || 'none'}`)
+check('layout: every control, panel and readout can be scrolled to, lies inside the window, and is not covered', lay.every(l => l.reach.bad.length === 0 && l.reach.n >= REACH.length), `${lay.reduce((n, l) => n + l.reach.n - l.reach.bad.length, 0)}/${lay.reduce((n, l) => n + l.reach.n, 0)} elements over ${lay.length} viewports; failing: ${lay.filter(l => l.reach.bad.length).map(l => `${tag(l)}: ${l.reach.bad.slice(0, 3).join(' ; ')}`).join(' | ') || 'none'}`)
+check('layout: no page, column or panel has content cut off by overflow hidden', lay.every(l => l.clipped.length === 0), `${lay.reduce((n, l) => n + l.nBoxes - l.clipped.length, 0)}/${lay.reduce((n, l) => n + l.nBoxes, 0)} boxes (html, body, app, stage, left, right, top, bottom, ctl) over ${lay.length} viewports; failing: ${lay.filter(l => l.clipped.length).map(l => `${tag(l)} ${l.clipped.join('+')}`).join(', ') || 'none'}`)
+const endOk = l => l.stackedQuery ? (l.docH > l.vh && l.docEnd >= l.docH) : l.docH <= l.vh + 1 && l.bottoms.every(b => b <= l.vh + 1)
+check('layout: stacked, the page is taller than the window and scrolls to its end; wide, the page does not scroll and each column ends inside the window', lay.every(endOk), `${lay.filter(endOk).length}/${lay.length} viewports; failing: ${bad(endOk).join(', ') || 'none'}`)
+// the field stays in frame: the vertical field of view of the all-22 preset (38 deg) widens below 1.5:1 so that the horizontal one does not shrink
+const fovOk = l => Math.abs(l.base - 38) < 1e-6 && (l.aspect >= 1.5 ? Math.abs(l.fov - 38) < 1e-6 : Math.abs(tn(l.fov) * l.aspect - tn(38) * 1.5) < 1e-6)
+check('layout: the camera keeps the 1.5:1 horizontal field of view on a narrower canvas, and the preset is unchanged on a wider one', lay.every(fovOk), `${lay.filter(fovOk).length}/${lay.length} viewports; fov ${lay.map(l => `${tag(l)}=${l.fov.toFixed(1)}`).join(' ')}`)
+check('layout: all 22 players are in frame (feet and head) with the all-22 camera at the snap', lay.every(l => l.inFrame.seen === l.inFrame.tot && l.inFrame.tot === 44), `${lay.reduce((n, l) => n + l.inFrame.seen, 0)}/${lay.reduce((n, l) => n + l.inFrame.tot, 0)} points over ${lay.length} viewports; failing: ${lay.filter(l => l.inFrame.seen !== l.inFrame.tot).map(l => `${tag(l)} ${l.inFrame.seen}/${l.inFrame.tot}`).join(', ') || 'none'}`)
+
+// wheel: wide, a turn over the canvas zooms; stacked, it scrolls the page, and zooms only with ctrl held
+const wheelRun = async (vw, vh, ctrl) => {
+  await page.setViewportSize({ width: vw, height: vh }); await page.evaluate(() => { window.scrollTo(0, 0); window.__drive.api.setCam('all22') }); await page.waitForTimeout(1300)
+  const c = await page.evaluate(() => { const r = document.getElementById('gl').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
+  const dist = () => page.evaluate(() => { const A = window.__drive.api; return { d: A.camera.position.distanceTo(A.controls.target), y: window.scrollY } })
+  const a = await dist(); await page.mouse.move(c.x, c.y)
+  if (ctrl) await page.keyboard.down('Control')
+  await page.mouse.wheel(0, ctrl ? -500 : 300); await page.waitForTimeout(900)
+  if (ctrl) await page.keyboard.up('Control')
+  const b = await dist(); await page.evaluate(() => window.scrollTo(0, 0)); return { dd: b.d - a.d, dy: b.y - a.y }
+}
+const wideW = await wheelRun(1600, 900, false), stkPlain = await wheelRun(820, 900, false), stkCtrl = await wheelRun(820, 900, true)
+await page.setViewportSize({ width: 1600, height: 900 })
+check('layout: wide, a wheel turn over the canvas zooms the camera', wideW.dd > 0.5, `1600x900: camera distance changed by ${wideW.dd.toFixed(2)} yd (need > 0.5), page scroll ${wideW.dy}`)
+check('layout: stacked, a wheel turn over the canvas scrolls the page and leaves the camera alone', Math.abs(stkPlain.dd) < 1e-6 && stkPlain.dy > 0, `820x900: camera distance changed by ${stkPlain.dd.toExponential(1)} yd (need 0), page scrolled ${stkPlain.dy} px (need > 0)`)
+check('layout: stacked, ctrl and a wheel turn zooms the camera and leaves the page', stkCtrl.dd < -0.5 && stkCtrl.dy === 0, `820x900: camera distance changed by ${stkCtrl.dd.toFixed(2)} yd (need < -0.5), page scrolled ${stkCtrl.dy} px (need 0)`)
 
 // ---- V8 errors
 check('console: no errors or warnings', errors.length === 0, `${errors.length} messages${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`)

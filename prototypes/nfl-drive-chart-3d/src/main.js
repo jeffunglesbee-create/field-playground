@@ -46,6 +46,11 @@ const camera = new THREE.PerspectiveCamera(38, 1.6, 0.5, 900)
 camera.position.set(0, 90, 80)
 const controls = new OrbitControls(camera, canvas)
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 4; controls.maxDistance = 220
+// In the stacked layout the page scrolls, and the canvas is most of its width: a wheel turn over it scrolls the page, and zooms only
+// with ctrl or cmd held (a trackpad pinch arrives as a wheel event with ctrl set). Registered after OrbitControls and in the capture
+// phase, which runs first on the target itself.
+const STACK_MQ = '(max-width: 999px), (max-aspect-ratio: 5/4)' // the same query as the stacked layout in template.html
+canvas.addEventListener('wheel', ev => { if (matchMedia(STACK_MQ).matches && !ev.ctrlKey && !ev.metaKey) ev.stopImmediatePropagation() }, { capture: true })
 
 const hemi = new THREE.HemisphereLight(0xdfe9ff, 0x3b5a3a, 0.9); scene.add(hemi)
 const sun = new THREE.DirectionalLight(0xffffff, 2.1); sun.castShadow = true
@@ -363,14 +368,20 @@ function camPreset(name) {
     default: return { pos: V(X0 - 31, 28, 2), target: V(X0 + 6, 0, 0) } // all22: high, behind the offense
   }
 }
+// The field has to stay in view when the canvas is not wide: a preset's field of view is the vertical one for a canvas at
+// least REF_ASPECT wide, and below that it widens so the horizontal field of view stays what it is at REF_ASPECT.
+const REF_ASPECT = 1.5, MAX_FOV = 100
+let baseFov = 38
+const fitFov = (base, aspect) => aspect >= REF_ASPECT ? base : Math.min(MAX_FOV, 2 * Math.atan(Math.tan(base * Math.PI / 360) * REF_ASPECT / aspect) * 180 / Math.PI)
+function applyFov() { camera.fov = fitFov(baseFov, camera.aspect); camera.updateProjectionMatrix() }
 function camTo(c, dur = 0.9) {
-  tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: c.pos, t1: c.target, f0: camera.fov, f1: c.fov ?? 38, s: performance.now(), dur: dur * 1000 }
+  tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: c.pos, t1: c.target, f0: baseFov, f1: c.fov ?? 38, s: performance.now(), dur: dur * 1000 }
 }
 function stepTween(now) {
   if (!tween) return
   const k = Math.min(1, (now - tween.s) / tween.dur), e = ease(k)
   camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.t0, tween.t1, e)
-  camera.fov = tween.f0 + (tween.f1 - tween.f0) * e; camera.updateProjectionMatrix()
+  baseFov = tween.f0 + (tween.f1 - tween.f0) * e; applyFov()
   if (k >= 1) tween = null
 }
 function setCam(name) {
@@ -675,8 +686,7 @@ function setSpeed(v) { S.speed = v; document.querySelectorAll('#spdSeg button').
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return
   renderer.setSize(w, h, false); camera.aspect = w / h
-  camera.setViewOffset(w, h, 0, 70, w, h) // lift the scene clear of the bottom controls
-  camera.updateProjectionMatrix()
+  applyFov()
 }
 
 let last = performance.now(), frames = 0
@@ -703,6 +713,6 @@ function frame(now) {
 window.__drive = {
   S, DATA, THREE,
   info: () => ({ mode: S.mode, game: game().id, drive: S.di, play: S.pi, rigs: rigs.length, tracked: !!play()?.trk, frame: S.f, n: S.PF?.n ?? null, frames, tris: renderer.info.render.triangles, calls: renderer.info.render.calls, players: rigs.map(o => ({ id: o.id, side: o.side, pos: o.pos, n: o.info.n, j: o.info.j, gun: o.gun })) }),
-  api: { selectDrive, selectPlay, setMode, setCam, setFrame, setSpeed, loadGame, camera, controls, rigs: () => rigs, scene, renderer, rigGroup: rigG, laneCount: () => laneMeshes.length, overlay: playG, ball: () => ballMesh, play: () => play(), timeline: () => S.tl, tracking: () => S.PF, framesFor, sampleAt, trails: () => trailObjs, arrows: () => arrowObjs },
+  api: { STACK_MQ, fitFov, REF_ASPECT, baseFov: () => baseFov, selectDrive, selectPlay, setMode, setCam, setFrame, setSpeed, loadGame, camera, controls, rigs: () => rigs, scene, renderer, rigGroup: rigG, laneCount: () => laneMeshes.length, overlay: playG, ball: () => ballMesh, play: () => play(), timeline: () => S.tl, tracking: () => S.PF, framesFor, sampleAt, trails: () => trailObjs, arrows: () => arrowObjs },
 }
 boot()
