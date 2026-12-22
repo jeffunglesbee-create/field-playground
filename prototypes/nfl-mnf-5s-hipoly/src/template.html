@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MNF in 5 seconds: TEN at BUF, 2022-09-19, high poly</title>
+<meta name="claude:search" content="A five second 3D replay of one play from a football game, drawn from player tracking, with all 22 players and the ball as high detail figures with names and jersey numbers. Loop it, scrub it, slow it down, switch between action, ball and wide cameras, or drag to orbit. It looks like a night stadium broadcast replay on a painted field.">
+<style>
+:root { --bg: #0b0e12; --panel: #141a21; --panel2: #1b232c; --line: #26303b; --text: #e8edf2; --dim: #9aa7b4; --faint: #6b7886; --accent: #5aa9ff; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#app { height: 100%; display: grid; grid-template-rows: auto minmax(240px, 1fr) auto; min-height: 0; }
+#cap { padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+#cap .l1 { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; color: var(--dim); }
+#cap .l1 b { color: var(--text); font-size: 15px; }
+#cap .l2 { margin-top: 2px; }
+#view { position: relative; min-height: 0; overflow: hidden; }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+#labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.lbl { position: absolute; transform: translate(-50%, -100%); font: 700 11px var(--mono); color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: nowrap; }
+.lbl.o { color: #ffd9a0; } .lbl.d { color: #cfe4ff; } .lbl.b { color: #ffe27a; font-size: 12px; }
+#ctl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 14px; background: var(--panel); border-top: 1px solid var(--line); }
+button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+button.on { background: #1e2f45; border-color: var(--accent); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+input[type=range] { accent-color: var(--accent); }
+#scrub { flex: 1 1 260px; min-width: 160px; }
+#time { font: 12px var(--mono); color: var(--dim); min-width: 96px; }
+#about { flex: 1 1 100%; color: var(--faint); font-size: 12px; }
+#about summary { cursor: pointer; color: var(--dim); }
+#info { margin-top: 4px; }
+#info b { color: var(--dim); font-weight: 600; }
+#err { color: #ff8a8a; padding: 10px 14px; display: none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="cap"><div class="l1"><b id="cMatch"></b><span id="cWhen"></span><span id="cDown"></span></div><div class="l2" id="cDesc"></div></header>
+  <main id="view"><canvas id="gl" tabindex="0" aria-label="3D render of the play"></canvas><div id="labels"></div></main>
+  <footer id="ctl">
+    <button id="play" aria-label="Play or pause">Pause</button>
+    <span id="spd" role="group" aria-label="Speed"><button data-s="1" class="on">1x</button> <button data-s="0.5">0.5x</button> <button data-s="0.25">0.25x</button></span>
+    <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position in the 5 second clip">
+    <span id="time"></span>
+    <span id="cams" role="group" aria-label="Camera"><button data-c="action" class="on" title="The ball and every player within 13 yards of it, held in frame while the camera turns">Action</button> <button data-c="ball" title="The ball and the 3 nearest players, close">Ball</button> <button data-c="wide" title="All 22 players and the ball for the whole 5 seconds, never cropped">All 22</button></span> <button id="free" title="Drag the view to take the camera; click a mode to hand it back">Free</button>
+    <label><input type="checkbox" id="names" checked> names</label>
+    <label>player size <input id="size" type="range" min="10" max="25" value="10"></label>
+    <details id="about"><summary>How this is made: what is measured and what is drawn</summary><div id="info"></div></details>
+  </footer>
+  <div id="err"></div>
+</div>
+</body>
+</html>

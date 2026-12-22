@@ -1,0 +1,12 @@
+{
+  "name": "nfl-mnf-5s-hipoly",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "description": "field-playground prototype: five seconds of Monday night football, high poly, from the Big Data Bowl tracking (reuses ../nfl-drive-chart-3d for the stadium, decoder, camera fit and pose)",
+  "scripts": {
+    "clip": "node scripts/build-clip.mjs --pin 365a226062f6a38b416ab95ae7ae86d37270aa1a --play 3598 --from 116 --to 166 --must fumble,fumble_defense_recovered,out_of_bounds",
+    "build": "node scripts/build.mjs",
+    "verify": "node scripts/verify-clip.mjs"
+  }
+}

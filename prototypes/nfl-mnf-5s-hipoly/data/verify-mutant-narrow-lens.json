@@ -1,0 +1,63 @@
+{
+ "mutant": "narrow-lens",
+ "when": "2026-12-22T03:48:06.792Z",
+ "checks": 11,
+ "failed": 6,
+ "rows": [
+  {
+   "name": "page decoder equals the reference decoder on x, y, s, o",
+   "ok": true,
+   "covered": "15561 values compared (23 entities x 171 frames x 4 fields, less 1 series the page leaves null: the football has no orientation), 0 differ"
+  },
+  {
+   "name": "the clip window is 51 frames and holds the fumble and the recovery",
+   "ok": true,
+   "covered": "window 116..166, events 8"
+  },
+  {
+   "name": "ball height: grass before the snap, carried before the fumble, on the grass until the recovery, carried after",
+   "ok": true,
+   "covered": "6 moments: {\"g\":0.17,\"carried\":1.25,\"down\":0.17,\"lying\":0.17,\"up\":1.25,\"fumbleRises\":0.87}"
+  },
+  {
+   "name": "framing 1600x900 action: every promised point is inside the canvas and in front of the camera",
+   "ok": false,
+   "covered": "52000 points over 201 poses, 10462 outside, 0 behind, worst edge 1.612 of 1.000"
+  },
+  {
+   "name": "framing 1600x900 ball: every promised point is inside the canvas and in front of the camera",
+   "ok": false,
+   "covered": "10944 points over 201 poses, 2858 outside, 0 behind, worst edge 1.612 of 1.000"
+  },
+  {
+   "name": "framing 1600x900 wide: every promised point is inside the canvas and in front of the camera",
+   "ok": false,
+   "covered": "471546 points over 201 poses, 165253 outside, 0 behind, worst edge 1.606 of 1.000"
+  },
+  {
+   "name": "framing 390x844 portrait action: every promised point is inside the canvas and in front of the camera",
+   "ok": false,
+   "covered": "52000 points over 201 poses, 13745 outside, 0 behind, worst edge 1.639 of 1.000"
+  },
+  {
+   "name": "framing 390x844 portrait ball: every promised point is inside the canvas and in front of the camera",
+   "ok": false,
+   "covered": "10944 points over 201 poses, 3150 outside, 0 behind, worst edge 1.637 of 1.000"
+  },
+  {
+   "name": "framing 390x844 portrait wide: every promised point is inside the canvas and in front of the camera",
+   "ok": false,
+   "covered": "471546 points over 201 poses, 191509 outside, 0 behind, worst edge 1.626 of 1.000"
+  },
+  {
+   "name": "every one of the 22 players has at least 20,000 triangles",
+   "ok": true,
+   "covered": "22 players, min 34890, max 34890, 22 players + ball 773948, one frame as drawn 1356044"
+  },
+  {
+   "name": "no page error and no console error",
+   "ok": true,
+   "covered": "0 errors"
+  }
+ ]
+}
