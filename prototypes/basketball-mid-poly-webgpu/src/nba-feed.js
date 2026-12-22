@@ -110,12 +110,21 @@ export function normalizeEspnSummary(payload, identity) {
   if (providerHomeCode !== expectedHome || providerAwayCode !== expectedAway) {
     throw new Error(`ESPN teams do not match FIELD identity: expected ${expectedAway} at ${expectedHome}, received ${providerAwayCode} at ${providerHomeCode}.`);
   }
+  const roster = new Map();
   const actions = plays.map((play, index) => {
     const period = finiteNumber(play.period?.number ?? play.period) ?? 1;
     const clock = String(play.clock?.displayValue ?? play.clock ?? '');
     const team = play.team ?? {};
     const participants = Array.isArray(play.participants) ? play.participants : [];
     const actor = participants[0]?.athlete ?? participants[0] ?? {};
+    for (const participant of participants) {
+      const athlete = participant?.athlete ?? participant ?? {};
+      const athleteId = String(athlete.id ?? '');
+      const athleteName = String(athlete.displayName ?? athlete.fullName ?? athlete.shortName ?? '');
+      if (athleteId && athleteName && !roster.has(athleteId)) {
+        roster.set(athleteId, { id: athleteId, name: athleteName, team: String(team.abbreviation ?? ''), source: 'ESPN play participant' });
+      }
+    }
     const type = play.type ?? {};
     const homeScore = finiteNumber(play.homeScore);
     const awayScore = finiteNumber(play.awayScore);
@@ -159,7 +168,7 @@ export function normalizeEspnSummary(payload, identity) {
       gameDate: competition.date ?? header.date ?? '',
     },
     actions,
-    roster: [],
+    roster: [...roster.values()].map(player => ({ ...player, team: player.team === expectedHome ? identity.home.code : player.team === expectedAway ? identity.away.code : player.team })),
     measuredCount: 0,
   };
 }
