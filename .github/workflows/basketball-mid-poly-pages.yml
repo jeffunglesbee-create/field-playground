@@ -132,27 +132,60 @@ jobs:
             ' "$output"
           }
           FRESH=false
+          ESPN_FRESH=false
+          ESPN_EVENT_ID="401910160"
+          ESPN_URL="https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${ESPN_EVENT_ID}"
+          ESPN_TARGET="_site/data/espn_summary_${ESPN_EVENT_ID}.json"
+          ESPN_CACHE=".pbp-cache/espn_summary_${ESPN_EVENT_ID}.json"
+          fetch_espn_and_verify() {
+            local url="$1"
+            local output="$2"
+            curl --fail --silent --show-error --location --retry 2 --retry-all-errors \
+              --connect-timeout 10 --max-time 45 \
+              -H "User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36" \
+              -H "Accept: application/json, text/plain, */*" \
+              "$url" -o "$output"
+            node --input-type=module -e '
+              import fs from "node:fs";
+              const p=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));
+              const h=p?.header, c=h?.competitions?.[0], plays=p?.plays;
+              if(String(h?.id ?? "") !== process.env.ESPN_EVENT_ID) throw new Error("ESPN event ID mismatch");
+              const home=c?.competitors?.find(x=>x.homeAway==="home");
+              const away=c?.competitors?.find(x=>x.homeAway==="away");
+              if(home?.team?.abbreviation !== "CLE" || away?.team?.abbreviation !== "NY") throw new Error("ESPN matchup does not match FIELD Knicks-at-Cavaliers identity");
+              if(!Array.isArray(plays) || plays.length < 100) throw new Error("ESPN play-by-play coverage is incomplete");
+              console.log("Verified ESPN game:",h.id,away.team.displayName,"at",home.team.displayName,"plays:",plays.length);
+            ' "$output"
+          }
           if fetch_and_verify "$NBA_URL" "$TARGET"; then
             FRESH=true
             echo "Using fresh NBA CDN payload."
           elif fetch_and_verify "$RELAY_URL" "$TARGET"; then
             FRESH=true
             echo "Using fresh FIELD relay payload."
+          elif fetch_espn_and_verify "$ESPN_URL" "$ESPN_TARGET"; then
+            ESPN_FRESH=true
+            cp "$ESPN_TARGET" "$ESPN_CACHE"
+            echo "Using fresh, identity-verified ESPN summary payload."
           else
-            echo "::warning::Live NBA sources unavailable; attempting last-known-good cached payload."
+            echo "::warning::Live NBA and ESPN sources unavailable; attempting last-known-good payloads."
             rm -f "$TARGET"
             if [ -s "$CACHE" ]; then
               cp "$CACHE" "$TARGET"
               echo "Using cached real NBA play-by-play; preview will publish in degraded mode."
+            elif [ -s "$ESPN_CACHE" ]; then
+              cp "$ESPN_CACHE" "$ESPN_TARGET"
+              echo "Using cached identity-verified ESPN play-by-play; preview will publish in degraded mode."
             else
               echo "No cached real payload exists yet; publishing renderer without a replay payload."
-              printf '{"status":"unavailable","gameId":"%s","message":"Live NBA play-by-play was unavailable and no last-known-good payload has been cached yet. The 3D preview is still published; retry loading later."}\n' "$GAME_ID" > "_site/data/status_${GAME_ID}.json"
+              printf '{"status":"unavailable","gameId":"%s","espnEventId":"%s","message":"Live NBA and ESPN play-by-play were unavailable and no last-known-good payload has been cached yet. The 3D preview is still published; retry loading later."}\n' "$GAME_ID" "$ESPN_EVENT_ID" > "_site/data/status_${GAME_ID}.json"
             fi
           fi
           if [ "$FRESH" = true ]; then
             cp "$TARGET" "$CACHE"
           fi
           echo "fresh=$FRESH" >> "$GITHUB_OUTPUT"
+          echo "espn_fresh=$ESPN_FRESH" >> "$GITHUB_OUTPUT"
           touch _site/.nojekyll
 
       - name: Save last known good NBA play-by-play
