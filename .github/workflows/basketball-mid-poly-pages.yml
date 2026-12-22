@@ -43,6 +43,7 @@ jobs:
             nba-pbp-0022600355-
 
       - name: Assemble preview and acquire NBA play-by-play (degraded mode supported)
+        id: acquire
         env:
           GAME_ID: "0022600355"
         run: |
@@ -93,10 +94,11 @@ jobs:
           if [ "$FRESH" = true ]; then
             cp "$TARGET" "$CACHE"
           fi
+          echo "fresh=$FRESH" >> "$GITHUB_OUTPUT"
           touch _site/.nojekyll
 
       - name: Save last known good NBA play-by-play
-        if: success()
+        if: steps.acquire.outputs.fresh == 'true'
         uses: actions/cache/save@v4
         with:
           path: .pbp-cache
