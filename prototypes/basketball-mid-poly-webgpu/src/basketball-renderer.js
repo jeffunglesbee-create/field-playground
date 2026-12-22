@@ -136,7 +136,7 @@ export class BasketballRenderer {
       const ctx=texture.getContext();ctx.clearRect(0,0,512,96);
       ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillStyle='#f5f7fa';ctx.shadowColor='#081018';ctx.shadowBlur=8;
-      ctx.fillText(player ? `${player.name} · inferred slot` : `${code} · inferred slot ${slot+1}`,256,48);
+      ctx.fillText(player ? `${player.name} · event participant` : `${code} · inferred slot ${slot+1}`,256,48);
       texture.update();
       rig.label.material.diffuseTexture=texture;rig.label.material.emissiveTexture=texture;
     };
