@@ -33,31 +33,74 @@ jobs:
         with:
           enablement: true
 
-      - name: Assemble preview site and acquire real NBA play-by-play
+      - name: Restore last known good NBA play-by-play
+        id: pbp-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .pbp-cache
+          key: nba-pbp-0022600355-${{ github.run_id }}
+          restore-keys: |
+            nba-pbp-0022600355-
+
+      - name: Assemble preview and acquire NBA play-by-play (degraded mode supported)
         env:
           GAME_ID: "0022600355"
         run: |
           set -euo pipefail
-          mkdir -p _site/data
+          mkdir -p _site/data .pbp-cache
           cp -R prototypes/basketball-mid-poly-webgpu/. _site/
-          curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
-            -H "User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36" \
-            -H "Referer: https://www.nba.com/standings" \
-            -H "Origin: https://www.nba.com" \
-            -H "Accept: application/json, text/plain, */*" \
-            -H "Accept-Language: en-US,en;q=0.9" \
-            -H "Cache-Control: no-cache" \
-            -H "Pragma: no-cache" \
-            "https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_${GAME_ID}.json" \
-            -o "_site/data/playbyplay_${GAME_ID}.json"
-          node --input-type=module -e '
-            import fs from "node:fs";
-            const p=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));
-            const a=p?.game?.actions;
-            if(!Array.isArray(a)||a.length===0) throw new Error("NBA PBP payload has no actions");
-            console.log("Verified real NBA PBP:",a.length,"actions");
-          ' "_site/data/playbyplay_${GAME_ID}.json"
+          TARGET="_site/data/playbyplay_${GAME_ID}.json"
+          CACHE=".pbp-cache/playbyplay_${GAME_ID}.json"
+          NBA_URL="https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_${GAME_ID}.json"
+          RELAY_URL="https://field-relay-nba.jeffunglesbee.workers.dev/nba/liveData/playbyplay/playbyplay_${GAME_ID}.json"
+          fetch_and_verify() {
+            local url="$1"
+            local output="$2"
+            curl --fail --silent --show-error --location --retry 2 --retry-all-errors \
+              --connect-timeout 10 --max-time 45 \
+              -H "User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36" \
+              -H "Referer: https://www.nba.com/standings" \
+              -H "Origin: https://www.nba.com" \
+              -H "Accept: application/json, text/plain, */*" \
+              -H "Accept-Language: en-US,en;q=0.9" \
+              "$url" -o "$output"
+            node --input-type=module -e '
+              import fs from "node:fs";
+              const p=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));
+              const a=p?.game?.actions;
+              if(!Array.isArray(a)||a.length===0) throw new Error("NBA PBP payload has no actions");
+              console.log("Verified real NBA PBP:",a.length,"actions");
+            ' "$output"
+          }
+          FRESH=false
+          if fetch_and_verify "$NBA_URL" "$TARGET"; then
+            FRESH=true
+            echo "Using fresh NBA CDN payload."
+          elif fetch_and_verify "$RELAY_URL" "$TARGET"; then
+            FRESH=true
+            echo "Using fresh FIELD relay payload."
+          else
+            echo "::warning::Live NBA sources unavailable; attempting last-known-good cached payload."
+            rm -f "$TARGET"
+            if [ -s "$CACHE" ]; then
+              cp "$CACHE" "$TARGET"
+              echo "Using cached real NBA play-by-play; preview will publish in degraded mode."
+            else
+              echo "No cached real payload exists yet; publishing renderer without a replay payload."
+              printf '{"status":"unavailable","gameId":"%s","message":"Live NBA play-by-play was unavailable and no last-known-good payload has been cached yet. The 3D preview is still published; retry loading later."}\n' "$GAME_ID" > "_site/data/status_${GAME_ID}.json"
+            fi
+          fi
+          if [ "$FRESH" = true ]; then
+            cp "$TARGET" "$CACHE"
+          fi
           touch _site/.nojekyll
+
+      - name: Save last known good NBA play-by-play
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: .pbp-cache
+          key: nba-pbp-0022600355-${{ github.run_id }}
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
