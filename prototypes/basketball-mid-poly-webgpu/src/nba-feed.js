@@ -74,7 +74,7 @@ export function normalizeNbaPlayByPlay(payload, gameId) {
     sourceStatus: { selected: 'nba-cdn-pbp', attempts: [] },
     gameId,
     game: {
-      homeCode, awayCode,
+      homeCode: identity.home.code, awayCode: identity.away.code,
       homeName: [home.teamCity, home.teamName].filter(Boolean).join(' ') || homeCode,
       awayName: [away.teamCity, away.teamName].filter(Boolean).join(' ') || awayCode,
       homeScore: finiteNumber(home.score ?? game.homeTeamScore) ?? 0,
@@ -103,12 +103,12 @@ export function normalizeEspnSummary(payload, identity) {
   const home = competitors.find(team => team.homeAway === 'home');
   const away = competitors.find(team => team.homeAway === 'away');
   if (!home || !away) throw new Error('ESPN competition does not identify home and away teams.');
-  const expectedHome = identity.home.code;
-  const expectedAway = identity.away.code;
-  const homeCode = String(home.team?.abbreviation ?? '');
-  const awayCode = String(away.team?.abbreviation ?? '');
-  if (homeCode !== expectedHome || awayCode !== expectedAway) {
-    throw new Error(`ESPN teams do not match FIELD identity: expected ${expectedAway} at ${expectedHome}, received ${awayCode} at ${homeCode}.`);
+  const expectedHome = identity.home.providerTeamCodes?.espn ?? identity.home.code;
+  const expectedAway = identity.away.providerTeamCodes?.espn ?? identity.away.code;
+  const providerHomeCode = String(home.team?.abbreviation ?? '');
+  const providerAwayCode = String(away.team?.abbreviation ?? '');
+  if (providerHomeCode !== expectedHome || providerAwayCode !== expectedAway) {
+    throw new Error(`ESPN teams do not match FIELD identity: expected ${expectedAway} at ${expectedHome}, received ${providerAwayCode} at ${providerHomeCode}.`);
   }
   const actions = plays.map((play, index) => {
     const period = finiteNumber(play.period?.number ?? play.period) ?? 1;
@@ -129,7 +129,7 @@ export function normalizeEspnSummary(payload, identity) {
       eventType: String(type.text ?? type.name ?? type.abbreviation ?? 'event'),
       eventSubtype: String(type.abbreviation ?? ''),
       description: String(play.text ?? play.shortText ?? type.text ?? 'Game event'),
-      team: { id: String(team.id ?? ''), code: String(team.abbreviation ?? '') },
+      team: { id: String(team.id ?? ''), code: String(team.abbreviation ?? '') === expectedHome ? identity.home.code : String(team.abbreviation ?? '') === expectedAway ? identity.away.code : String(team.abbreviation ?? '') },
       actor: { id: String(actor.id ?? ''), name: String(actor.displayName ?? actor.fullName ?? actor.shortName ?? '') },
       result: play.scoringPlay ? 'scoring' : '',
       points: finiteNumber(play.scoreValue) ?? 0,
@@ -184,7 +184,7 @@ export async function loadNbaGame(gameId) {
       const normalized = source.id === 'field-static-espn-pbp' ? normalizeEspnSummary(payload, identity) : normalizeNbaPlayByPlay(payload, id);
       normalized.sourceStatus = { selected: source.id, attempts: [...attempts, { source: source.id, ok: true }] };
       normalized.source = source.id;
-      normalized.sourceLabel = source.id === 'field-static-pbp' ? 'FIELD published / last-known-good NBA payload' : source.id === 'nba-cdn-direct' ? 'NBA CDN direct' : 'FIELD NBA relay';
+      normalized.sourceLabel = source.id === 'field-static-pbp' ? 'FIELD published / last-known-good NBA payload' : source.id === 'nba-cdn-direct' ? 'NBA CDN direct' : source.id === 'field-nba-relay' ? 'FIELD NBA relay' : 'ESPN verified game summary play-by-play';
       normalized.identity = identity ? { canonicalId: identity.canonicalId, providerIds: structuredClone(identity.providerIds), identityEvidence: structuredClone(identity.identityEvidence) } : { canonicalId: null, providerIds: { nba: { gameId: id } }, identityEvidence: null };
       return normalized;
     } catch (error) {
