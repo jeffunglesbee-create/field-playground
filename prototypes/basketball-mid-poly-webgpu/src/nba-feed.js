@@ -150,9 +150,9 @@ export function normalizeEspnSummary(payload, identity) {
       identityEvidence: structuredClone(identity.identityEvidence),
     },
     game: {
-      homeCode, awayCode,
-      homeName: home.team?.displayName ?? home.team?.name ?? homeCode,
-      awayName: away.team?.displayName ?? away.team?.name ?? awayCode,
+      homeCode: identity.home.code, awayCode: identity.away.code,
+      homeName: home.team?.displayName ?? home.team?.name ?? identity.home.name,
+      awayName: away.team?.displayName ?? away.team?.name ?? identity.away.name,
       homeScore: finiteNumber(home.score) ?? 0,
       awayScore: finiteNumber(away.score) ?? 0,
       gameStatus: competition.status?.type?.detail ?? competition.status?.type?.name ?? '',
@@ -176,7 +176,7 @@ export async function loadNbaGame(gameId) {
     { id: 'field-static-pbp', url: './data/playbyplay_' + encodeURIComponent(id) + '.json' },
     { id: 'nba-cdn-direct', url: NBA_CDN + encodeURIComponent(id) + '.json' },
     { id: 'field-nba-relay', url: RELAY + encodeURIComponent(id) + '.json' },
-    { id: 'field-static-espn-pbp', url: './data/espn_summary_' + encodeURIComponent(identity?.providerIds?.espn?.eventId ?? '') + '.json' },
+    ...(identity?.providerIds?.espn?.eventId ? [{ id: 'field-static-espn-pbp', url: './data/espn_summary_' + encodeURIComponent(identity.providerIds.espn.eventId) + '.json' }] : []),
   ];
   for (const source of sources) {
     try {
