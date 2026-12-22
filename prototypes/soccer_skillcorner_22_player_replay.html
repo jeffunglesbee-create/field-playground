@@ -34,7 +34,7 @@ return {root,body,head,r,team};}
 for(let i=0;i<roster.length;i++)actors.push(makeActor(i));
 const ball=BABYLON.MeshBuilder.CreateSphere('tracked ball',{diameter:.48,segments:20},scene);ball.material=ballMat;
 const heroIndex=9,hero=actors[heroIndex];hero.body.scaling.set(1.18,1.08,1.18);hero.head.scaling.set(1.08,1.08,1.08);hero.body.material=mat('featured Auckland shirt','#154eaa');
-const labels=actors.map((a,i)=>{const t=new BABYLON.GUI?null:null;return null});
+
 let frame=0,playing=true,rate=1,showGhost=true,showNames=true,top=false,last=performance.now();
 const time=document.getElementById('time'),timeOut=document.getElementById('timeOut');
 function sample(t){const ix=Math.min(DATA.frames.length-1,Math.floor(t*10)),j=Math.min(DATA.frames.length-1,ix+1),u=t*10-ix,A=DATA.frames[ix],B=DATA.frames[j];return {A,B,u}}
