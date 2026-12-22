@@ -1,0 +1,21 @@
+name: Basketball Mid-Poly Prototype Check
+
+on:
+  pull_request:
+    paths:
+      - "prototypes/basketball-mid-poly-webgpu/**"
+      - ".github/workflows/basketball-mid-poly-check.yml"
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax check
+        run: npm run check --prefix prototypes/basketball-mid-poly-webgpu
+      - name: Source adapter tests
+        run: npm test --prefix prototypes/basketball-mid-poly-webgpu
