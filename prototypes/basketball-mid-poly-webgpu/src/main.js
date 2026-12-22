@@ -51,7 +51,7 @@ function renderCurrent() {
   $('coordinate-tag').textContent=pos.provenance==='measured'?'MEASURED X/Y':pos.provenance==='interpolated'?'INTERPOLATED BALL':'NO X/Y';
   $('score').textContent=scoreString(a);
   const rawXY= a.measuredXY ? ' · raw x/y '+a.coordinates.x.toFixed(2)+', '+a.coordinates.y.toFixed(2)+' → court '+pos.x.toFixed(1)+', '+pos.z.toFixed(1)+' ft' : '';
-  $('event-detail').innerHTML=`<b>${escapeHtml(a.description)}</b><div class="meta">${escapeHtml(a.team.code||'TEAM UNKNOWN')} · ${periodLabel(a.period)} · ${escapeHtml(a.clock)}<br>Source action #${escapeHtml(a.id)} · ${pos.provenance.toUpperCase()} spatial state${escapeHtml(rawXY)}</div>`;
+  $('event-detail').innerHTML=`<b>${escapeHtml(a.description)}</b><div class="meta">${escapeHtml(a.team.code||'TEAM UNKNOWN')} · ${periodLabel(a.period)} · ${escapeHtml(a.clock)}<br>Source action #${escapeHtml(a.sourceEventId)} · ${pos.provenance.toUpperCase()} spatial state${escapeHtml(rawXY)}</div>`;
   eventList.querySelectorAll('.event').forEach((el,i)=>el.classList.toggle('active',i===current));
 }
 
@@ -88,7 +88,7 @@ async function load() {
     const loaded=await loadNbaGame($('game-id').value);
     game=loaded;current=0;
     $('game-meta').textContent=`Game ${loaded.gameId} · ${loaded.actions.length} actions · ${loaded.measuredCount} measured x/y anchors`;
-    $('status').textContent=`Loaded ${loaded.actions.length} source actions. ${loaded.measuredCount} contain measured x/y; all other player/ball positions are inferred or unavailable.`;
+    $('status').textContent=`Loaded ${loaded.actions.length} source actions from ${loaded.sourceLabel}. ${loaded.measuredCount} contain measured x/y; all other player/ball positions are inferred or unavailable. Tried: ${loaded.sourceStatus.attempts.map(a=>a.source+(a.ok?' OK':' failed')).join(', ')}.`;
     $('scrub').max=String(Math.max(0,loaded.actions.length-1));
     renderer.setGame(loaded.game, loaded.roster);
     buildEventList();
