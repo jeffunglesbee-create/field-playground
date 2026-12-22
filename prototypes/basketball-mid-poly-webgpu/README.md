@@ -42,3 +42,10 @@ No build step or credentials are required. Babylon.js is loaded from its public 
 - **INTERPOLATED** — ball position estimated between measured event anchors.
 - **INFERRED** — player placement, player movement, pose, ball height and shot flight path reconstructed for visualization.
 - **UNAVAILABLE** — no source value; never silently substituted with a claimed measurement.
+
+
+## Preview deployment resilience
+
+The GitHub Pages workflow treats live NBA CDN access as optional. It tries the NBA CDN and FIELD relay, validates that a response contains a non-empty `game.actions` array, and caches the last verified real payload with GitHub Actions cache. If both live sources fail, the workflow reuses that cached payload when available. If no cached payload exists yet, it still publishes the renderer and a small availability status file rather than failing the deployment.
+
+The browser loader prefers the same-origin published payload, then tries the NBA CDN and FIELD relay. It never fabricates play-by-play events. A cached replay is labelled as a published/last-known-good payload, and source failures remain visible in the UI.
