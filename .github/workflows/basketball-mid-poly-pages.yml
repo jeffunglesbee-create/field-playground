@@ -33,6 +33,12 @@ jobs:
         with:
           enablement: true
 
+      - name: Validate replay adapters and identity tests
+        run: |
+          cd prototypes/basketball-mid-poly-webgpu
+          npm run check
+          npm test
+
       - name: Probe alternate replay endpoints (diagnostic only)
         env:
           NBA_GAME_ID: "0022600411"
