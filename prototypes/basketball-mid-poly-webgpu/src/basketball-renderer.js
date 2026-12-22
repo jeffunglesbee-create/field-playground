@@ -27,6 +27,7 @@ export class BasketballRenderer {
       this.engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true, adaptToDeviceRatio: true });
       this.engineLabel = 'WEBGL2 FALLBACK';
     }
+    this.engine.resize();
     this.scene = new BABYLON.Scene(this.engine);
     this.scene.clearColor = new BABYLON.Color4(0.035, 0.052, 0.07, 1);
     this.camera = new BABYLON.ArcRotateCamera('basketball-camera', -Math.PI / 2, 1.04, 75, new BABYLON.Vector3(47, 0, 25), this.scene);
