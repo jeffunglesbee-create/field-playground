@@ -104,6 +104,7 @@ jobs:
         id: acquire
         env:
           GAME_ID: "0022600411"
+          ESPN_EVENT_ID: "401910160"
         run: |
           set -euo pipefail
           mkdir -p _site/data .pbp-cache
