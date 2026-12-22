@@ -24,6 +24,11 @@ Standalone HTML prototypes built with **Three.js `0.160.0`** and **Babylon.js `9
 | `rangers_islanders_threejs_30s.html` | Three.js mid-poly recap | Event-anchored |
 | `rangers_islanders_30s_midpoly.html` | Early mid-poly recap | Event-anchored |
 
+## NBA — WebGPU
+| File | Description | Motion Source |
+|---|---|---|
+| `knicks_cavs_nba_webgpu.html` | **Latest.** Knicks @ Cavaliers (21 Dec 2026, Rocket Arena), Babylon.js `9.40` WebGPU, full `94×50 ft` hardwood court, 30-team `NBA_PALETTE`, persistent 10-player rig pool, `Slow-Mo · 0.35×`, `Arcs: Play / All (Chart)` | Measured ESPN live shot `(x, y)` coords (`nba_ny_cle_compact.json`) + 5v5 tactical spacing |
+
 ## NFL & Early Soccer Maquettes
 - `falcons_commanders_live_midpoly.html` — Falcons–Commanders live mid-poly render
 - `commanders_td_highpoly_10s.html` — Commanders 10s high-poly touchdown drive
@@ -31,6 +36,7 @@ Standalone HTML prototypes built with **Three.js `0.160.0`** and **Babylon.js `9
 
 ## `builders/`
 Source builder scripts (`.mjs`) and compact data fixtures:
+- `nba_ny_cle_compact.json` (`6.5 KB`) — 16 curated live ESPN shot/steal plays + starters (`event 401910160`)
 - `bsd_parma_udinese.json` (`23 KB`) — 131 deduplicated BSD WS `210143` frames (`19:36 → 29:31`)
 - `sc_1886347_goal_chain.json` (`68 KB`) — 161 real 10 Hz 22-player SkillCorner frames (match `1886347`)
 - `nhl_tracked_compact.json` (`138 KB`) — compact 10 Hz NHL `pptReplayUrl` tracking (all 7 goals)
