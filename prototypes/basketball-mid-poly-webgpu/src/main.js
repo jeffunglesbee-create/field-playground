@@ -87,7 +87,7 @@ async function load() {
   try{
     const loaded=await loadNbaGame($('game-id').value);
     game=loaded;current=0;
-    $('game-meta').textContent=`Game ${loaded.gameId} · ${loaded.actions.length} actions · ${loaded.measuredCount} measured x/y anchors`;
+    $('game-meta').textContent=`${loaded.identity?.canonicalId ?? 'Unregistered NBA game'} · NBA ${loaded.gameId} · ${loaded.actions.length} actions · ${loaded.measuredCount} measured x/y anchors`;
     $('status').textContent=`Loaded ${loaded.actions.length} source actions from ${loaded.sourceLabel}. ${loaded.measuredCount} contain measured x/y; all other player/ball positions are inferred or unavailable. Tried: ${loaded.sourceStatus.attempts.map(a=>a.source+(a.ok?' OK':' failed')).join(', ')}.`;
     $('scrub').max=String(Math.max(0,loaded.actions.length-1));
     renderer.setGame(loaded.game, loaded.roster);
