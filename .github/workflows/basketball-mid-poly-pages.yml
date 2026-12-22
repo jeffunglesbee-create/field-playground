@@ -33,10 +33,27 @@ jobs:
         with:
           enablement: true
 
-      - name: Assemble preview site
+      - name: Assemble preview site and acquire real NBA play-by-play
+        env:
+          GAME_ID: "0022600411"
         run: |
-          mkdir -p _site
+          set -euo pipefail
+          mkdir -p _site/data
           cp -R prototypes/basketball-mid-poly-webgpu/. _site/
+          curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
+            -H "Accept: application/json" \
+            -H "User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" \
+            -H "Referer: https://www.nba.com/" \
+            -H "Origin: https://www.nba.com" \
+            "https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_${GAME_ID}.json" \
+            -o "_site/data/playbyplay_${GAME_ID}.json"
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const p=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));
+            const a=p?.game?.actions;
+            if(!Array.isArray(a)||a.length===0) throw new Error("NBA PBP payload has no actions");
+            console.log("Verified real NBA PBP:",a.length,"actions");
+          ' "_site/data/playbyplay_${GAME_ID}.json"
           touch _site/.nojekyll
 
       - name: Upload Pages artifact
