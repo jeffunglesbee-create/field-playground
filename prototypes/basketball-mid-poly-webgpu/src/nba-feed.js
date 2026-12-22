@@ -18,7 +18,7 @@ export function normalizeNbaPlayByPlay(payload, gameId) {
   const game = payload?.game;
   if (!game || !Array.isArray(game.actions)) throw new Error('NBA PBP payload has no game.actions array');
   const actions = game.actions.map((a, index) => {
-    const hasXY = Number.isFinite(Number(a.x)) && Number.isFinite(Number(a.y)) && a.x !== '' && a.y !== '';
+    const hasXY = a.x != null && a.y != null && a.x !== '' && a.y !== '' && Number.isFinite(Number(a.x)) && Number.isFinite(Number(a.y));
     return {
       index,
       id: String(a.actionNumber ?? a.actionId ?? index),
