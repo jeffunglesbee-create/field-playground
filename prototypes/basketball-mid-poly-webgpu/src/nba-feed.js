@@ -103,7 +103,7 @@ export async function loadNbaGame(gameId) {
       const normalized = normalizeNbaPlayByPlay(payload, id);
       normalized.sourceStatus = { selected: source.id, attempts: [...attempts, { source: source.id, ok: true }] };
       normalized.source = source.id;
-      normalized.sourceLabel = source.id === 'nba-cdn-direct' ? 'NBA CDN direct' : 'FIELD NBA relay';
+      normalized.sourceLabel = source.id === 'field-static-pbp' ? 'FIELD published / last-known-good NBA payload' : source.id === 'nba-cdn-direct' ? 'NBA CDN direct' : 'FIELD NBA relay';
       return normalized;
     } catch (error) {
       attempts.push({ source: source.id, ok: false, error: error.message });
