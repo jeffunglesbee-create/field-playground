@@ -125,11 +125,28 @@ export class BasketballRenderer {
     }
   }
 
-  setGame(game) {
+  setGame(game, roster = []) {
     this.home=game.homeCode;this.away=game.awayCode;
     this.playerRigs.forEach(p=>p.root.dispose());this.playerRigs=[];
-    for(let i=0;i<5;i++)this.playerRigs.push(this.buildPlayer('away',i,'#e8edf2','#24313c'));
-    for(let i=0;i<5;i++)this.playerRigs.push(this.buildPlayer('home',i,'#e34f54','#7d242b'));
+    const awayPlayers=roster.filter(p=>p.team===this.away);
+    const homePlayers=roster.filter(p=>p.team===this.home);
+    const labelPlayer=(rig, player, code, slot) => {
+      const BBL=B(), texture=new BBL.DynamicTexture(`name-${code}-${slot}`,{width:512,height:96},this.scene,false);
+      const ctx=texture.getContext();ctx.clearRect(0,0,512,96);
+      ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillStyle='#f5f7fa';ctx.shadowColor='#081018';ctx.shadowBlur=8;
+      ctx.fillText(player ? `${player.name} · inferred slot` : `${code} · inferred slot ${slot+1}`,256,48);
+      texture.update();
+      rig.label.material.diffuseTexture=texture;rig.label.material.emissiveTexture=texture;
+    };
+    for(let i=0;i<5;i++){
+      const rig=this.buildPlayer('away',i,'#e8edf2','#24313c');
+      labelPlayer(rig,awayPlayers[i],this.away,i);this.playerRigs.push(rig);
+    }
+    for(let i=0;i<5;i++){
+      const rig=this.buildPlayer('home',i,'#e34f54','#7d242b');
+      labelPlayer(rig,homePlayers[i],this.home,i);this.playerRigs.push(rig);
+    }
   }
 
   renderFrame(frame) {
