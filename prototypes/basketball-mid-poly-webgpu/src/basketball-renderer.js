@@ -87,7 +87,7 @@ export class BasketballRenderer {
       const board=BBL.MeshBuilder.CreateBox('backboard',{width:.18,height:3.5,depth:6},s);
       board.position.set(rimX,4.4,25); board.material=lineMat;
       const rim=BBL.MeshBuilder.CreateTorus('rim',{diameter:1.5,thickness:.12,tessellation:12},s);
-      rim.rotation.x=Math.PI/2; rim.position.set(x<47?4.15:89.85,3.05,25); rim.material=this.mat('rim-orange','#ed733c');
+      rim.position.set(x<47?4.15:89.85,3.05,25); rim.material=this.mat('rim-orange','#ed733c');
     }
     lines.forEach(m=>m.material=lineMat);
     const paint1=BBL.MeshBuilder.CreateGround('left-paint',{width:19,height:16},s);paint1.position.set(4.75,.005,25);paint1.material=blueMat;
