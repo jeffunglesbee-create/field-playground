@@ -29,7 +29,7 @@ function eventPosition(index) {
 function frameAt(index) {
   const a=game.actions[index],pos=eventPosition(index);
   const offense=a.teamTricode===game.game.homeCode?'home':a.teamTricode===game.game.awayCode?'away':'away';
-  const shot=isShot(a)&&pos.provenance==='measured';
+  const shot=isShot(a)&&pos.provenance!=='unavailable';
   return {
     ball:{x:pos.x,z:pos.z,height:shot?1.15:1.05},
     possession:offense,
@@ -101,9 +101,9 @@ async function load() {
 }
 
 $('play').addEventListener('click',()=>playing?pause():play());
-$('back').addEventListener('click',()=>{pause();current=Math.max(0,current-1);renderCurrent();});
-$('next').addEventListener('click',()=>{pause();current=Math.min(game.actions.length-1,current+1);renderCurrent();});
-$('scrub').addEventListener('input',e=>{pause();current=Number(e.target.value);renderCurrent();});
+$('back').addEventListener('click',()=>{if(!game)return;pause();current=Math.max(0,current-1);renderCurrent();});
+$('next').addEventListener('click',()=>{if(!game)return;pause();current=Math.min(game.actions.length-1,current+1);renderCurrent();});
+$('scrub').addEventListener('input',e=>{if(!game)return;pause();current=Number(e.target.value);renderCurrent();});
 $('load').addEventListener('click',load);
 $('game-id').addEventListener('keydown',e=>{if(e.key==='Enter')load();});
 document.querySelectorAll('[data-camera]').forEach(b=>b.addEventListener('click',()=>renderer.setCamera(b.dataset.camera)));
