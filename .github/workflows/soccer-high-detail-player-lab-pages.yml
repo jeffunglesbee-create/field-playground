@@ -6,6 +6,7 @@ on:
       - soccer-high-detail-player-lab
     paths:
       - "prototypes/soccer_high_detail_player_lab.html"
+      - "prototypes/soccer_skillcorner_22_player_replay.html"
       - ".github/workflows/soccer-high-detail-player-lab-pages.yml"
   workflow_dispatch:
 
@@ -32,7 +33,8 @@ jobs:
       - name: Assemble preview
         run: |
           mkdir -p _site
-          cp prototypes/soccer_high_detail_player_lab.html _site/index.html
+          cp prototypes/soccer_skillcorner_22_player_replay.html _site/index.html
+          cp prototypes/soccer_high_detail_player_lab.html _site/player-lab.html
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
