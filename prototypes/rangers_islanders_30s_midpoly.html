@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FIELD Tonight — Rangers 3–4 (OT) Islanders (30s Mid-Poly Recap)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    canvas { touch-action: none; display: block; }
+    .mono-num { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-4">
+    <!-- Header -->
+    <div class="flex flex-wrap items-end justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-mono tracking-wider uppercase text-[var(--muted-foreground)]">NHL · UBS Arena · Dec 20, 2026 · 30s Mid-Poly Recap</span>
+          <span class="text-xs font-mono px-1.5 py-0.5 rounded border border-blue-500/40 text-blue-600 dark:text-blue-400">FINAL / OT · 3–4</span>
+          <span id="loop-badge" class="text-xs font-mono px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">IDLE</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-semibold tracking-tight mt-0.5">New York Rangers 3–4 (OT) New York Islanders</h1>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="flex items-center gap-1 p-1 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+          <button data-theme-btn="daylight" class="px-2 py-1 rounded font-medium transition">Daylight</button>
+          <button data-theme-btn="evening" class="px-2 py-1 rounded font-medium transition">Evening</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Split -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- 3D Mid-Poly Rink Stage -->
+      <div class="lg:col-span-8 rounded-xl border border-[var(--border)] overflow-hidden bg-[var(--card)]">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border)] text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="score-pill" class="font-mono font-semibold px-1.5 py-0.5 rounded border border-[var(--border)] shrink-0">NYR 0 – NYI 0</span>
+            <span id="clock-pill" class="font-mono text-[var(--muted-foreground)] shrink-0">P1 4:11</span>
+            <span id="strength-pill" class="font-mono px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)] shrink-0">5v5</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button data-cam="full" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">Full</button>
+            <button data-cam="left" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">← NYI Net</button>
+            <button data-cam="right" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">NYR Net →</button>
+            <button data-cam="top" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">Top</button>
+            <button id="details-btn" class="px-2 py-1 rounded border border-[var(--border)] font-mono transition ml-0.5">Details: On</button>
+          </div>
+        </div>
+
+        <div id="stage-frame" class="relative w-full transition-colors duration-200" style="aspect-ratio: 16 / 10; min-height: 350px;">
+          <canvas id="stage" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+          <div id="goal-banner" class="pointer-events-none absolute inset-x-0 top-6 flex justify-center opacity-0 transition-opacity duration-150">
+            <div id="goal-banner-text" class="px-4 py-1.5 rounded-md font-mono text-xs sm:text-sm font-bold tracking-wider border shadow-sm"></div>
+          </div>
+          <div id="stage-caption" class="pointer-events-none absolute left-3 bottom-2 text-xs font-mono opacity-80">Drag to orbit · Skaters match exact strength (5v5 / PP / SH / 3v3 OT)</div>
+          <div id="stage-note" class="pointer-events-none absolute right-3 bottom-2 text-xs font-mono opacity-80">Verified goals · Schematic rink XY</div>
+        </div>
+
+        <!-- 30-Second Exact Playback Strip -->
+        <div class="px-3.5 py-3 border-t border-[var(--border)] space-y-2.5 text-xs">
+          <div class="flex items-center gap-2.5">
+            <button id="play-btn" class="px-3 py-1.5 rounded border border-[var(--border)] font-mono font-semibold shrink-0 hover:opacity-90 transition min-w-[78px]">Play 30s</button>
+            <button id="loop-btn" class="px-2 py-1.5 rounded border border-[var(--border)] font-mono text-[11px] shrink-0 hover:opacity-90 transition">Loop: Off</button>
+            <div class="relative flex-1 min-w-0">
+              <input id="scrub" type="range" min="0" max="30" step="0.05" value="0" class="w-full accent-amber-500 cursor-pointer" />
+              <div class="flex justify-between text-[10px] font-mono text-[var(--muted-foreground)] mt-0.5">
+                <span>0s · P1</span><span>7s · P2</span><span>14s · P3</span><span>25s · OT</span><span>30s · Final</span>
+              </div>
+            </div>
+            <span id="time-readout" class="font-mono mono-num font-semibold w-14 text-right shrink-0">0.00s</span>
+          </div>
+          <div id="commentary" class="text-[var(--muted-foreground)] leading-relaxed min-h-[2rem]"></div>
+        </div>
+
+        <!-- Legend -->
+        <div id="legend-bar" class="px-3.5 py-1.5 border-t border-[var(--border)] flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-[var(--muted-foreground)]"></div>
+      </div>
+
+      <!-- Verified Boxscore & Scoring Ledger -->
+      <div class="lg:col-span-4 space-y-3">
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono uppercase tracking-wider text-[var(--muted-foreground)]">Game Context</span>
+            <span class="text-[11px] font-mono text-[var(--muted-foreground)]">ID 2026020582</span>
+          </div>
+          <div id="stats-grid" class="grid grid-cols-2 gap-2 text-xs"></div>
+        </div>
+
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+          <div class="px-3.5 py-2 border-b border-[var(--border)] flex items-center justify-between text-xs">
+            <span class="font-semibold">30s Recap Moments</span>
+            <span class="font-mono text-[var(--muted-foreground)]">8 scenes</span>
+          </div>
+          <div id="scene-list" class="divide-y divide-[var(--border)] max-h-[340px] overflow-y-auto"></div>
+        </div>
+
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 text-xs text-[var(--muted-foreground)] leading-relaxed">
+          <span class="font-medium text-[var(--foreground)]">Honest-absence:</span> Final score (`NYR 3–4 NYI OT`), all 7 goal scorers/times/assists, strength states (PP/SH/3v3), shots (`27–30`), hits (`20–14`), goalie switch (Sorokin → Varlamov), and standings come from Dec 20, 2026 reports (NHL.com, VAVEL, Hockey.com, TSN). Exact on-ice XY trajectories and passing sequences are schematic reconstructions.
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ── Themes grounded in src/Palette.fs + warm oak/walnut plinth ─────
+  const THEMES = {
+    daylight: {
+      bg: '#f5f1e9', bgInner: '#fcfaf5', ink: '#1f1e1b', muted: '#6b655a',
+      shadow: 'rgba(31, 30, 27, 0.15)', contactShadow: 'rgba(20, 28, 36, 0.20)',
+      must: '#b4821e', mustEdge: '#8b5d00',
+      teal: '#0e716a', caution: '#a54c08', quiet: '#7d776c',
+      woodTop: '#d7c2a3', woodSide: '#c2a985', bevel: '#ece7dc', bevelSide: '#d7d0c3',
+      ice: '#ebf3f7', iceSheen: '#dfeaf0', iceSide: '#c5d2da',
+      redLine: 'rgba(182, 54, 52, 0.80)', blueLine: 'rgba(32, 78, 152, 0.78)',
+      crease: 'rgba(72, 138, 198, 0.22)', board: 'rgba(255, 255, 255, 0.52)', boardEdge: '#b8b0a2',
+      goal: '#b63634', net: 'rgba(255,255,255,0.45)',
+      nyi: '#184f8e', nyiRim: '#d96b1f', nyiKeeper: '#2c3d4f',
+      nyr: '#f4f1ea', nyrRim: '#1d4ed8', nyrKeeper: '#394048',
+      edge: 'rgba(31, 30, 27, 0.14)', baseAtt: '#ebe6dc', baseDef: '#cfd1d4'
+    },
+    evening: {
+      bg: '#131210', bgInner: '#1b1916', ink: '#ece8df', muted: '#999285',
+      shadow: 'rgba(0, 0, 0, 0.50)', contactShadow: 'rgba(0, 0, 0, 0.45)',
+      must: '#d4b054', mustEdge: '#f3d98b',
+      teal: '#2dd4bf', caution: '#fbbf24', quiet: '#857f73',
+      woodTop: '#3e3326', woodSide: '#2c241b', bevel: '#26231e', bevelSide: '#1c1915',
+      ice: '#22313d', iceSheen: '#1c2933', iceSide: '#152028',
+      redLine: 'rgba(218, 86, 82, 0.74)', blueLine: 'rgba(84, 148, 224, 0.72)',
+      crease: 'rgba(96, 165, 250, 0.24)', board: 'rgba(236, 232, 223, 0.18)', boardEdge: '#544e44',
+      goal: '#d45a56', net: 'rgba(220,226,232,0.22)',
+      nyi: '#3579d6', nyiRim: '#f08c32', nyiKeeper: '#4c5f72',
+      nyr: '#e6e1d7', nyrRim: '#60a5fa', nyrKeeper: '#646a70',
+      edge: 'rgba(236, 232, 223, 0.13)', baseAtt: '#36322b', baseDef: '#26292c'
+    }
+  };
+
+  // Official NHL 200x85 ft rink scaled to X: [-50, 50], Z: [-21.25, 21.25]
+  //   NYI (Home) defends LEFT (-X, goal at x=-44.5), attacks RIGHT (+X, NYR net at x=+44.5)
+  //   NYR (Away) defends RIGHT (+X, goal at x=+44.5), attacks LEFT (-X, NYI net at x=-44.5)
+  const STATS = [
+    ['Venue', 'UBS Arena (Elmont, NY)'],
+    ['Final', 'NYR 3 – 4 NYI (OT)'],
+    ['Shots on Goal', 'NYR 27 · NYI 30'],
+    ['Hits / PP', '20–14 · 1/3 vs 0/3'],
+    ['NYR Goalie', 'Garand (26/30 saves)'],
+    ['NYI Goalies', 'Sorokin 20/22 · Varlamov 4/5'],
+    ['NYR Record', '18-16-3 (39 PTS)'],
+    ['NYI Record', '17-12-7 (41 PTS)']
+  ];
+
+  // Exact 30.0s timeline covering all 7 verified goals + Sorokin injury switch
+  const SCENES = [
+    {
+      id: 's1', t0: 0.0, t1: 3.5, clock: 'P1 4:11', scoreBefore: '0–0', scoreAfter: '1–0',
+      side: 'nyr', strength: '5v5', kind: 'goal',
+      title: 'Perreault opens scoring (1–0)',
+      banner: 'GOAL NYR · PERREAULT · 1–0',
+      note: 'P1 4:11 — Gabe Perreault opens the scoring for NYR (1–0), his 20th NHL goal in fewer than 80 games — beating Ilya Sorokin in the left zone.',
+      from: [-31, 6], to: [-44.5, -1.8], h: 1.8, chain: [[-10, 12], [-22, 8], [-31, 6]],
+      actor: 'Perreault', goalie: 'Sorokin', nyrSkaters: 5, nyiSkaters: 5
+    },
+    {
+      id: 's2', t0: 3.5, t1: 7.2, clock: 'P2 3:53', scoreBefore: '1–0', scoreAfter: '2–0',
+      side: 'nyr', strength: '5v4 PP', kind: 'goal',
+      title: 'Lafrenière PPG (2–0)',
+      banner: 'PP GOAL NYR · LAFRENIÈRE · 2–0',
+      note: 'P2 3:53 — POWER PLAY (NYR 2–0): Gabe Perreault sets up Alexis Lafrenière in the right circle to extend his point streak to 6 games.',
+      from: [-34, -8.5], to: [-44.5, 1.5], h: 1.6, chain: [[-26, 13], [-34, -8.5]],
+      actor: 'Lafrenière', partner: 'Perreault', goalie: 'Sorokin', nyrSkaters: 5, nyiSkaters: 4
+    },
+    {
+      id: 's3', t0: 7.2, t1: 10.8, clock: 'P2 6:06', scoreBefore: '2–0', scoreAfter: '2–1',
+      side: 'nyi', strength: '5v5', kind: 'goal',
+      title: 'Schaefer starts comeback (2–1)',
+      banner: 'GOAL NYI · SCHAEFER · 2–1',
+      note: 'P2 6:06 — Matthew Schaefer (assist Mathew Barzal) cuts the deficit in half (2–1), sparking the Islanders rally from two goals down.',
+      from: [26, -7.5], to: [44.5, -1.6], h: 2.1, chain: [[6, -12], [18, -14], [26, -7.5]],
+      actor: 'Schaefer', partner: 'Barzal', goalie: 'Garand', nyrSkaters: 5, nyiSkaters: 5
+    },
+    {
+      id: 's4', t0: 10.8, t1: 14.4, clock: 'P2 9:24', scoreBefore: '2–1', scoreAfter: '2–2',
+      side: 'nyi', strength: '5v5', kind: 'goal',
+      title: 'Finley ties it (2–2)',
+      banner: 'GOAL NYI · FINLEY · 2–2',
+      note: 'P2 9:24 — Quinn Finley (Barzal’s 2nd assist) beats Dylan Garand to pull the Islanders even at 2–2 before the second intermission.',
+      from: [35, 5.2], to: [44.5, 1.9], h: 1.4, chain: [[14, 14], [29, 11], [35, 5.2]],
+      actor: 'Finley', partner: 'Barzal', goalie: 'Garand', nyrSkaters: 5, nyiSkaters: 5
+    },
+    {
+      id: 's5', t0: 14.4, t1: 18.2, clock: 'P3 0:36', scoreBefore: '2–2', scoreAfter: '2–3',
+      side: 'nyi', strength: '4v5 SH', kind: 'goal',
+      title: 'Pageau shorthanded (3–2 NYI!)',
+      banner: 'SHG NYI · PAGEAU · 3–2!',
+      note: 'P3 0:36 — SHORTHANDED: 19 seconds after Victor Eklund’s tripping minor (0:17), Casey Cizikas springs Jean-Gabriel Pageau for a wrist-shot lead (NYI 3–2).',
+      from: [32, -5.8], to: [44.5, -1.4], h: 1.5, chain: [[-8, -11], [16, -9], [32, -5.8]],
+      actor: 'Pageau', partner: 'Cizikas', goalie: 'Garand', nyrSkaters: 5, nyiSkaters: 4
+    },
+    {
+      id: 's6', t0: 18.2, t1: 21.2, clock: 'P3 ~', scoreBefore: '2–3', scoreAfter: '2–3',
+      side: 'nyi', strength: '5v5', kind: 'note',
+      title: 'Sorokin exits → Varlamov in',
+      banner: 'GOALIE CHANGE · VARLAMOV IN',
+      note: 'P3 (with NYI leading 3–2) — Ilya Sorokin exits with an undisclosed injury (20/22 saves). Semyon Varlamov enters in relief for the Islanders.',
+      from: [-44.5, 0], to: [-44.5, 0], h: 0, chain: [],
+      actor: 'Varlamov', goalie: 'Varlamov', nyrSkaters: 5, nyiSkaters: 5
+    },
+    {
+      id: 's7', t0: 21.2, t1: 25.2, clock: 'P3 18:15', scoreBefore: '2–3', scoreAfter: '3–3',
+      side: 'nyr', strength: '5v5', kind: 'goal',
+      title: 'Lafrenière ties late (3–3!)',
+      banner: 'GOAL NYR · LAFRENIÈRE · 3–3',
+      note: 'P3 18:15 — After Varlamov turns aside Will Cuylle’s initial bid, Alexis Lafrenière snaps home a backhand (assists Cuylle, J.T. Miller) to force OT!',
+      from: [-39.5, 2.8], to: [-44.5, -1.2], h: 1.1, chain: [[-24, -10], [-36, -5], [-39.5, 2.8]],
+      actor: 'Lafrenière', partner: 'Cuylle', goalie: 'Varlamov', nyrSkaters: 5, nyiSkaters: 5
+    },
+    {
+      id: 's8', t0: 25.2, t1: 30.0, clock: 'OT 1:47', scoreBefore: '3–3', scoreAfter: '3–4',
+      side: 'nyi', strength: '3v3 OT', kind: 'ot',
+      title: 'Schaefer OT winner (4–3 NYI!)',
+      banner: 'OT WINNER · SCHAEFER · NYI 4–3!',
+      note: 'OT 1:47 — 3-on-3 OVERTIME: Simon Holmstrom sets up Matthew Schaefer, who beats Dylan Garand for his second goal of the night to win it at UBS Arena!',
+      from: [33.5, 6.4], to: [44.5, 2.0], h: 2.3, chain: [[-4, 14], [18, 13], [33.5, 6.4]],
+      actor: 'Schaefer', partner: 'Holmstrom', goalie: 'Garand', nyrSkaters: 3, nyiSkaters: 3
+    }
+  ];
+
+  let state = {
+    theme: 'evening',
+    time: 0.0,
+    playing: true,
+    loop: false,
+    showDetails: true,
+    cam: { yaw: -0.50, pitch: 0.62, zoom: 1.0, tx: 0 },
+    targetCam: null,
+    rafId: null,
+    timerId: null
+  };
+
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const stageFrame = document.getElementById('stage-frame');
+  const loopBadge = document.getElementById('loop-badge');
+  const scrub = document.getElementById('scrub');
+
+  // ── 3D Orthographic Helpers ────────────────────────────────────────
+  const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const dot = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+  const hexToRgb = hex => { const n = parseInt(hex.slice(1), 16); return [(n>>16)&255, (n>>8)&255, n&255]; };
+  const shadeHex = (hex, f) => {
+    const [r, g, b] = hexToRgb(hex);
+    const c = v => Math.max(0, Math.min(255, Math.round(v)));
+    return `rgb(${c(r*f)},${c(g*f)},${c(b*f)})`;
+  };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const easeIO = u => u < 0.5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2)/2;
+  const KEY_LIGHT = norm([-0.55, 0.85, -0.35]);
+  const lightFactor = n => 0.72 + 0.32 * Math.max(0, dot(norm(n), KEY_LIGHT));
+
+  function getCam(w, h) {
+    const { yaw, pitch, zoom, tx = 0 } = state.cam;
+    const dist = 225, target = [tx, 1.0, 0];
+    const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const eye = [target[0]+dist*cp*sy, target[1]+dist*sp, target[2]+dist*cp*cy];
+    const fwd = norm(sub(target, eye));
+    const right = norm(cross(fwd, [0, 1, 0]));
+    const up = cross(right, fwd);
+    const scale = Math.min(w / 132, h / 82) * zoom;
+    return {
+      eye, fwd, scale,
+      project(p) {
+        const d = sub(p, eye);
+        return { x: w/2 + dot(d, right)*scale, y: h/2 - dot(d, up)*scale, z: dot(d, fwd) };
+      }
+    };
+  }
+
+  function roundedRectRing(hx, hz, r, y = 0, seg = 7) {
+    const pts = [];
+    const corners = [
+      [hx - r, -hz + r, -Math.PI/2, 0],
+      [hx - r,  hz - r, 0, Math.PI/2],
+      [-hx + r, hz - r, Math.PI/2, Math.PI],
+      [-hx + r,-hz + r, Math.PI, Math.PI*1.5]
+    ];
+    for (const [cx, cz, a0, a1] of corners) {
+      for (let i = 0; i <= seg; i++) {
+        const a = a0 + (a1 - a0) * (i / seg);
+        pts.push([cx + Math.cos(a) * r, y, cz + Math.sin(a) * r]);
+      }
+    }
+    return pts;
+  }
+
+  function circlePts(cx, cz, r, y = 0, seg = 22, a0 = 0, a1 = Math.PI*2) {
+    const pts = [];
+    for (let i = 0; i <= seg; i++) {
+      const a = a0 + (a1 - a0) * (i / seg);
+      pts.push([cx + Math.cos(a)*r, y, cz + Math.sin(a)*r]);
+    }
+    return pts;
+  }
+
+  function poly(cam, pts, fill, stroke, lw = 1) {
+    const pr = pts.map(p => cam.project(p));
+    ctx.beginPath();
+    pr.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+  function line3D(cam, pts, stroke, lw = 1.2, dash = null) {
+    if (pts.length < 2) return;
+    ctx.save();
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    pts.forEach((p, i) => { const pr = cam.project(p); i ? ctx.lineTo(pr.x, pr.y) : ctx.moveTo(pr.x, pr.y); });
+    ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.restore();
+  }
+  function slab(cam, ring, yTop, yBot, topFill, sideHex, edge, shadowHex) {
+    if (shadowHex) poly(cam, ring.map(([x,,z]) => [x+1.5, yBot-0.6, z+2.0]), shadowHex, null);
+    const quads = [];
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], b = ring[(i+1)%ring.length];
+      const n = norm(cross(sub(b, a), [0,-1,0]));
+      const mid = [(a[0]+b[0])/2, (yTop+yBot)/2, (a[2]+b[2])/2];
+      if (dot(n, sub(cam.eye, mid)) > 0) {
+        quads.push({ pts: [[a[0],yTop,a[2]],[b[0],yTop,b[2]],[b[0],yBot,b[2]],[a[0],yBot,a[2]]], d: dot(sub(mid,cam.eye),cam.fwd), f: lightFactor(n) });
+      }
+    }
+    quads.sort((p, q) => q.d - p.d);
+    for (const q of quads) poly(cam, q.pts, shadeHex(sideHex, q.f*0.95), edge, 0.5);
+    poly(cam, ring.map(([x,,z]) => [x,yTop,z]), topFill, edge, 0.8);
+  }
+
+  function drawScaleFigure(cam, x, z, bodyHex, rimHex, baseHex, th, opts = {}) {
+    const h = opts.goalie ? 4.3 : 3.9;
+    const s = cam.scale;
+    const sh = cam.project([x + 0.30, 0.05, z + 0.40]);
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(sh.x, sh.y, 1.2 * s, 0.62 * s, 0, 0, Math.PI * 2);
+    ctx.fillStyle = th.contactShadow; ctx.fill();
+    ctx.restore();
+
+    if (opts.ring) {
+      line3D(cam, circlePts(x, z, 2.0, 0.12, 22), opts.ring, 2.0);
+      ctx.save(); ctx.globalAlpha = 0.18;
+      poly(cam, circlePts(x, z, 2.0, 0.11, 22), opts.ring, null);
+      ctx.restore();
+    }
+
+    const drawBand = (y0, y1, r0, r1, col, seg = 10) => {
+      const b = circlePts(x, z, r0, y0, seg);
+      const top = circlePts(x, z, r1, y1, seg);
+      const quads = [];
+      for (let i = 0; i < seg; i++) {
+        const q = [b[i], b[i+1], top[i+1], top[i]];
+        const n = norm(cross(sub(top[i], b[i]), sub(b[i+1], b[i])));
+        const mid = [(q[0][0]+q[2][0])/2, (y0+y1)/2, (q[0][2]+q[2][2])/2];
+        if (dot(n, sub(cam.eye, mid)) > 0) quads.push({ q, d: dot(sub(mid, cam.eye), cam.fwd), f: lightFactor(n) });
+      }
+      quads.sort((p, q) => q.d - p.d);
+      for (const item of quads) poly(cam, item.q, shadeHex(col, item.f), null);
+      poly(cam, top, shadeHex(col, lightFactor([0,1,0])), null);
+    };
+
+    drawBand(0.06, 0.34, 0.98, 0.90, baseHex, 10);
+    drawBand(0.34, 0.56, 0.86, 0.80, rimHex, 10);
+    drawBand(0.56, h * 0.62, 0.68, opts.goalie ? 0.98 : 0.84, bodyHex, 10);
+    drawBand(h * 0.62, h * 0.76, opts.goalie ? 0.98 : 0.84, 0.56, bodyHex, 10);
+
+    const hp = cam.project([x, h * 0.89, z]);
+    const hr = Math.max(2.3, 0.54 * s);
+    const grad = ctx.createRadialGradient(hp.x - hr*0.32, hp.y - hr*0.32, hr*0.1, hp.x, hp.y, hr);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.5, bodyHex);
+    grad.addColorStop(1, shadeHex(bodyHex, 0.70));
+    ctx.beginPath(); ctx.arc(hp.x, hp.y, hr, 0, Math.PI * 2); ctx.fillStyle = grad; ctx.fill();
+    ctx.strokeStyle = rimHex; ctx.lineWidth = 0.75; ctx.stroke();
+
+    if (opts.label) {
+      const lp = cam.project([x, h + 1.55, z]);
+      ctx.font = '600 9.5px ui-monospace, SFMono-Regular, monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const wTxt = ctx.measureText(opts.label).width + 8;
+      ctx.fillStyle = state.theme === 'daylight' ? 'rgba(255,253,248,0.92)' : 'rgba(20,19,17,0.88)';
+      ctx.fillRect(lp.x - wTxt/2, lp.y - 6.5, wTxt, 13);
+      ctx.strokeStyle = opts.ring || rimHex; ctx.lineWidth = 0.85;
+      ctx.strokeRect(lp.x - wTxt/2, lp.y - 6.5, wTxt, 13);
+      ctx.fillStyle = th.ink;
+      ctx.fillText(opts.label, lp.x, lp.y + 0.5);
+    }
+  }
+
+  function drawHockeyNet(cam, th, dir) {
+    const gx = dir * 44.5, back = dir * 46.8, h = 2.4, hw = 2.2;
+    poly(cam, [[back,0,-hw],[back,0,hw],[back,h,hw],[back,h,-hw]], th.net, null);
+    poly(cam, [[gx,h,-hw],[back,h,-hw],[back,h,hw],[gx,h,hw]], th.net, null);
+    line3D(cam, [[gx,0,-hw],[gx,h,-hw],[gx,h,hw],[gx,0,hw]], th.goal, 2.2);
+    line3D(cam, [[gx,h,-hw],[back,h,-hw],[back,0,-hw]], th.goal, 1.0);
+    line3D(cam, [[gx,h,hw],[back,h,hw],[back,0,hw]], th.goal, 1.0);
+    line3D(cam, [[back,h,-hw],[back,h,hw]], th.goal, 1.0);
+  }
+
+  function sampleQuad(p0, p2, h, prog, steps = 24) {
+    const p1 = [(p0[0]+p2[0])/2, Math.max(p0[1], p2[1]) + h, (p0[2]+p2[2])/2];
+    const maxI = Math.max(1, Math.floor(steps * prog));
+    const pts = [];
+    for (let i = 0; i <= maxI; i++) {
+      const u = i / steps, iu = 1 - u;
+      pts.push([
+        iu*iu*p0[0] + 2*iu*u*p1[0] + u*u*p2[0],
+        iu*iu*p0[1] + 2*iu*u*p1[1] + u*u*p2[1],
+        iu*iu*p0[2] + 2*iu*u*p1[2] + u*u*p2[2]
+      ]);
+    }
+    return pts;
+  }
+
+  function activeScene(t) {
+    return SCENES.find(s => t >= s.t0 && t < s.t1) || SCENES[SCENES.length - 1];
+  }
+
+  // Exact skater count per strength state (5v5, 5v4 PP, 4v5 SH, 3v3 OT) + 2 goalies
+  function deriveSkaters(sc, u, th) {
+    const ep = easeIO(clamp(u / 0.85, 0, 1));
+    const dir = sc.side === 'nyi' ? 1 : -1;
+    const out = [];
+
+    const add = (team, sx, sz, ex, ez, opts = {}) => {
+      const x = clamp(lerp(sx, ex, ep), -43.2, 43.2);
+      const z = clamp(lerp(sz, ez, ep), -19.8, 19.8);
+      const isNyi = team === 'nyi';
+      out.push({
+        x, z, sx, sz,
+        body: opts.goalie ? (isNyi ? th.nyiKeeper : th.nyrKeeper) : (isNyi ? th.nyi : th.nyr),
+        rim: isNyi ? th.nyiRim : th.nyrRim,
+        base: team === sc.side ? th.baseAtt : th.baseDef,
+        goalie: !!opts.goalie,
+        ring: opts.ring || null,
+        label: opts.label || '',
+        trail: state.showDetails && opts.trail && Math.hypot(ex - sx, ez - sz) > 2.5,
+        trailCol: team === sc.side ? th.teal : (isNyi ? th.nyi : th.nyrRim)
+      });
+    };
+
+    // Goalies
+    add('nyi', -42.5, 0, -42.5, sc.side === 'nyr' ? clamp(sc.from[1] * 0.25, -1.6, 1.6) : 0, {
+      goalie: true, label: sc.id === 's6' ? 'Varlamov (IN)' : (sc.side === 'nyr' ? sc.goalie : 'Sorokin'),
+      ring: sc.id === 's6' ? th.must : null
+    });
+    add('nyr', 42.5, 0, 42.5, sc.side === 'nyi' ? clamp(sc.from[1] * 0.25, -1.6, 1.6) : 0, {
+      goalie: true, label: sc.side === 'nyi' ? sc.goalie : 'Garand'
+    });
+
+    // Attacking zone center
+    const zoneX = sc.kind === 'note' ? 0 : sc.side === 'nyi' ? 22 : -22;
+
+    // NYI skaters
+    for (let i = 0; i < sc.nyiSkaters; i++) {
+      const isActor = sc.side === 'nyi' && i === 0 && sc.kind !== 'note';
+      const isPartner = sc.side === 'nyi' && sc.partner && i === 1;
+      const sx = isActor ? (sc.chain[0]?.[0] ?? zoneX - 10) : isPartner ? (sc.chain[1]?.[0] ?? zoneX - 14) : (sc.side === 'nyi' ? zoneX - 10 - (i % 2) * 14 : -34 + (i % 3) * 6);
+      const sz = isActor ? (sc.chain[0]?.[1] ?? 0) : isPartner ? (sc.chain[1]?.[1] ?? -8) : -14 + i * (28 / Math.max(1, sc.nyiSkaters - 1));
+      const ex = isActor ? sc.from[0] : isPartner ? sc.from[0] - 8 : sx + (sc.side === 'nyi' ? 12 : -4);
+      const ez = isActor ? sc.from[1] : isPartner ? sc.from[1] + 5 : sz * 0.88;
+      add('nyi', sx, sz, ex, ez, {
+        ring: isActor ? th.must : (isPartner ? th.teal : null),
+        label: isActor ? sc.actor : (isPartner ? sc.partner : ''),
+        trail: isActor || isPartner
+      });
+    }
+
+    // NYR skaters
+    for (let i = 0; i < sc.nyrSkaters; i++) {
+      const isActor = sc.side === 'nyr' && i === 0 && sc.kind !== 'note';
+      const isPartner = sc.side === 'nyr' && sc.partner && i === 1;
+      const sx = isActor ? (sc.chain[0]?.[0] ?? zoneX + 10) : isPartner ? (sc.chain[1]?.[0] ?? zoneX + 14) : (sc.side === 'nyr' ? zoneX + 10 + (i % 2) * 14 : 34 - (i % 3) * 6);
+      const sz = isActor ? (sc.chain[0]?.[1] ?? 0) : isPartner ? (sc.chain[1]?.[1] ?? 8) : -14 + i * (28 / Math.max(1, sc.nyrSkaters - 1));
+      const ex = isActor ? sc.from[0] : isPartner ? sc.from[0] + 8 : sx + (sc.side === 'nyr' ? -12 : 4);
+      const ez = isActor ? sc.from[1] : isPartner ? sc.from[1] - 5 : sz * 0.88;
+      add('nyr', sx, sz, ex, ez, {
+        ring: isActor ? th.must : (isPartner ? th.teal : null),
+        label: isActor ? sc.actor : (isPartner ? sc.partner : ''),
+        trail: isActor || isPartner
+      });
+    }
+
+    return out;
+  }
+
+  // ── Main Draw ──────────────────────────────────────────────────────
+  function draw() {
+    const rect = stageFrame.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(240, Math.round(rect.width)), h = Math.max(200, Math.round(rect.height));
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const th = THEMES[state.theme];
+    stageFrame.style.background = `radial-gradient(circle at 50% 42%, ${th.bgInner} 0%, ${th.bg} 100%)`;
+    document.getElementById('stage-caption').style.color = th.muted;
+    document.getElementById('stage-note').style.color = th.muted;
+    ctx.clearRect(0, 0, w, h);
+
+    const cam = getCam(w, h);
+    const sc = activeScene(state.time);
+    const u = clamp((state.time - sc.t0) / (sc.t1 - sc.t0), 0, 1);
+
+    // Bevelled oak/walnut plinth + rounded NHL ice sheet
+    slab(cam, roundedRectRing(56.5, 27.2, 11.5), -1.1, -4.4, th.woodTop, th.woodSide, th.edge, th.shadow);
+    slab(cam, roundedRectRing(53.0, 24.0, 9.5), -0.22, -1.1, th.bevel, th.bevelSide, th.edge, null);
+    const iceRing = roundedRectRing(50.0, 21.25, 8.0);
+    slab(cam, iceRing, 0, -0.22, th.ice, th.iceSide, th.edge, null);
+
+    // Subtle ice sheen stripe
+    poly(cam, [[-42, 0.02, -18], [42, 0.02, -18], [42, 0.02, 18], [-42, 0.02, 18]], th.iceSheen, null);
+
+    // Official NHL ice markings
+    line3D(cam, [[0, 0.05, -21.25], [0, 0.05, 21.25]], th.redLine, 2.0);
+    for (const bx of [-12.5, 12.5]) line3D(cam, [[bx, 0.05, -21.25], [bx, 0.05, 21.25]], th.blueLine, 1.9);
+    for (const gx of [-44.5, 44.5]) {
+      line3D(cam, [[gx, 0.05, -18.5], [gx, 0.05, 18.5]], th.redLine, 1.3);
+      // Blue goal crease
+      const dir = gx < 0 ? 1 : -1;
+      const a0 = dir === 1 ? -Math.PI/2 : Math.PI/2;
+      poly(cam, circlePts(gx, 0, 3.3, 0.06, 16, a0, a0 + Math.PI), th.crease, th.blueLine, 1.0);
+      // Trapezoid behind goal line
+      line3D(cam, [[gx, 0.05, -4.5], [gx - dir * 5.2, 0.05, -7.2]], th.redLine, 0.9);
+      line3D(cam, [[gx, 0.05, 4.5], [gx - dir * 5.2, 0.05, 7.2]], th.redLine, 0.9);
+    }
+    // Center faceoff circle & 4 end-zone circles
+    line3D(cam, circlePts(0, 0, 7.5, 0.05, 28), th.blueLine, 1.2);
+    poly(cam, circlePts(0, 0, 0.5, 0.06, 10), th.blueLine, null);
+    for (const [cx, cz] of [[-33.5,-11],[-33.5,11],[33.5,-11],[33.5,11]]) {
+      line3D(cam, circlePts(cx, cz, 6.8, 0.05, 22), th.redLine, 1.05);
+      poly(cam, circlePts(cx, cz, 0.45, 0.06, 8), th.redLine, null);
+    }
+
+    // Far-side team benches & penalty box block + translucent boards rim
+    if (state.showDetails) {
+      for (const [bx, col] of [[-18, th.nyi], [18, th.nyrRim]]) {
+        slab(cam, [[bx-8,0,-23.6],[bx+8,0,-23.6],[bx+8,0,-22.0],[bx-8,0,-22.0]], 1.4, 0, th.bevel, col, th.edge, null);
+      }
+      // Subtle end labels
+      for (const [lx, txt] of [[-39, '← NYI NET'], [39, 'NYR NET →']]) {
+        const lp = cam.project([lx, 0.2, 18.8]);
+        ctx.font = '700 9px ui-monospace, SFMono-Regular, monospace';
+        ctx.textAlign = 'center'; ctx.fillStyle = th.muted; ctx.fillText(txt, lp.x, lp.y);
+      }
+      // Low translucent glass boards perimeter
+      line3D(cam, roundedRectRing(50.0, 21.25, 8.0, 1.8), th.board, 2.2);
+    }
+
+    // Background faded previous scoring arcs
+    SCENES.forEach(s => {
+      if (s.id === sc.id || s.t0 >= state.time || s.kind === 'note') return;
+      ctx.save(); ctx.globalAlpha = 0.22;
+      const arc = sampleQuad([s.from[0], 0.4, s.from[1]], [s.to[0], 1.1, s.to[1]], s.h, 1, 18);
+      line3D(cam, arc, s.side === 'nyi' ? th.nyiRim : th.nyrRim, 1.6, [4, 4]);
+      ctx.restore();
+    });
+
+    // Active build-up chain (teal)
+    const buildShare = sc.chain.length >= 2 ? 0.52 : 0;
+    const shotProg = buildShare > 0 ? clamp((u - buildShare) / (1 - buildShare), 0, 1) : u;
+    if (sc.chain.length >= 2) {
+      const nSeg = sc.chain.length - 1, segSpan = buildShare / nSeg;
+      for (let i = 0; i < nSeg; i++) {
+        const sp = clamp((u - i * segSpan) / segSpan, 0, 1);
+        if (sp <= 0) continue;
+        line3D(cam, sampleQuad([sc.chain[i][0], 0.24, sc.chain[i][1]], [sc.chain[i+1][0], 0.24, sc.chain[i+1][1]], 0.25, sp, 14), th.teal, 2.4, i % 2 === 1 ? [4, 3] : null);
+      }
+    }
+
+    // Goals & depth-sorted skaters
+    const skaters = deriveSkaters(sc, u, th);
+    for (const p of skaters) {
+      if (p.trail && u > 0.05) {
+        ctx.save(); ctx.globalAlpha = 0.36;
+        line3D(cam, [[p.sx, 0.12, p.sz], [p.x, 0.12, p.z]], p.trailCol, 1.2, [2, 3]);
+        ctx.restore();
+      }
+    }
+    drawHockeyNet(cam, th, -1);
+    drawHockeyNet(cam, th, 1);
+    skaters.forEach(p => { p.d = dot(sub([p.x, 1.8, p.z], cam.eye), cam.fwd); });
+    skaters.sort((a, b) => b.d - a.d);
+    for (const p of skaters) drawScaleFigure(cam, p.x, p.z, p.body, p.rim, p.base, th, p);
+
+    // Active puck shot ribbon + OT burst
+    const isScored = sc.kind !== 'note' && shotProg >= 0.72;
+    if (sc.kind !== 'note' && shotProg > 0) {
+      const arc = sampleQuad([sc.from[0], 0.35, sc.from[1]], [sc.to[0], 1.15, sc.to[1]], sc.h, shotProg, 24);
+      line3D(cam, arc, th.mustEdge, 5.0);
+      line3D(cam, arc, th.must, 2.8);
+      const tip = cam.project(arc[arc.length - 1]);
+      ctx.beginPath(); ctx.arc(tip.x, tip.y, 4.0, 0, Math.PI * 2);
+      ctx.fillStyle = '#141414'; ctx.fill(); ctx.strokeStyle = th.must; ctx.lineWidth = 1.6; ctx.stroke();
+
+      if (isScored) {
+        const tgt = cam.project([sc.to[0], 1.2, sc.to[1]]);
+        const bp = clamp((shotProg - 0.72) / 0.28, 0, 1);
+        ctx.beginPath(); ctx.arc(tgt.x, tgt.y, 7 + bp * 32, 0, Math.PI * 2);
+        ctx.strokeStyle = sc.kind === 'ot' ? th.nyiRim : th.must; ctx.lineWidth = 2.4; ctx.stroke();
+      }
+    }
+
+    // Sync HUD
+    const score = isScored || sc.kind === 'note' ? sc.scoreAfter : sc.scoreBefore;
+    document.getElementById('score-pill').textContent = `NYR ${score.replace('–', ' – NYI ')}`;
+    document.getElementById('clock-pill').textContent = sc.clock;
+    document.getElementById('strength-pill').textContent = sc.strength;
+    document.getElementById('commentary').textContent = sc.note;
+    document.getElementById('time-readout').textContent = `${state.time.toFixed(2)}s`;
+    scrub.value = state.time.toFixed(2);
+    document.getElementById('play-btn').textContent = state.playing ? 'Pause' : (state.time >= 30 ? 'Replay' : 'Play 30s');
+
+    const banner = document.getElementById('goal-banner');
+    const bannerTxt = document.getElementById('goal-banner-text');
+    bannerTxt.textContent = sc.banner;
+    bannerTxt.style.background = sc.side === 'nyi' ? 'rgba(24,79,142,0.92)' : 'rgba(29,48,92,0.92)';
+    bannerTxt.style.color = '#f7f3ea';
+    bannerTxt.style.borderColor = sc.side === 'nyi' ? th.nyiRim : th.must;
+    banner.style.opacity = (isScored || (sc.kind === 'note' && u > 0.2 && u < 0.9)) ? '1' : '0';
+
+    document.querySelectorAll('.scene-btn').forEach((el, i) => {
+      const on = SCENES[i].id === sc.id;
+      el.style.background = on ? 'var(--accent)' : 'transparent';
+    });
+  }
+
+  // ── Resilient Animation Loop (frame-0 sync + 45ms backup timer) ────
+  function setLoopBadge(running) {
+    loopBadge.textContent = running ? 'PLAYING' : 'IDLE';
+    loopBadge.style.borderColor = running ? THEMES[state.theme].must : '';
+    loopBadge.style.color = running ? THEMES[state.theme].must : '';
+  }
+  function stopAnimation() {
+    if (state.rafId != null) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+    if (state.timerId != null) { clearTimeout(state.timerId); state.timerId = null; }
+    setLoopBadge(false);
+  }
+  function startLoop() {
+    draw();
+    if (!state.playing && !state.targetCam) { stopAnimation(); return; }
+    setLoopBadge(true);
+    if (state.rafId != null || state.timerId != null) return;
+    let last = Date.now(), pending = false;
+    const schedule = () => {
+      if (pending) return;
+      pending = true;
+      let fired = false;
+      const run = () => {
+        if (fired) return;
+        fired = true; pending = false;
+        if (state.rafId != null) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+        if (state.timerId != null) { clearTimeout(state.timerId); state.timerId = null; }
+        tick();
+      };
+      if (typeof requestAnimationFrame === 'function') state.rafId = requestAnimationFrame(run);
+      state.timerId = setTimeout(run, 45);
+    };
+    const tick = () => {
+      const now = Date.now();
+      const dt = clamp((now - last) / 1000, 0.016, 0.06);
+      last = now;
+      let busy = false;
+      if (state.playing) {
+        state.time += dt;
+        if (state.time >= 30.0) {
+          if (state.loop) state.time = 0.0;
+          else { state.time = 30.0; state.playing = false; }
+        }
+        if (state.playing) busy = true;
+      }
+      if (state.targetCam) {
+        const k = 1 - Math.pow(0.001, dt);
+        let moved = false;
+        for (const key of ['yaw', 'pitch', 'zoom', 'tx']) {
+          const d = state.targetCam[key] - state.cam[key];
+          if (Math.abs(d) > 0.002) { state.cam[key] += d * k; moved = true; }
+          else state.cam[key] = state.targetCam[key];
+        }
+        if (moved) busy = true; else state.targetCam = null;
+      }
+      try { draw(); } catch (e) { console.error(e); stopAnimation(); return; }
+      if (busy) schedule(); else stopAnimation();
+    };
+    schedule();
+  }
+
+  // ── UI Init ────────────────────────────────────────────────────────
+  function syncUI() {
+    const th = THEMES[state.theme];
+    document.querySelectorAll('[data-theme-btn]').forEach(b => {
+      const on = b.dataset.themeBtn === state.theme;
+      b.style.background = on ? 'var(--primary)' : 'transparent';
+      b.style.color = on ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+    });
+    document.getElementById('details-btn').textContent = state.showDetails ? 'Details: On' : 'Details: Off';
+    document.getElementById('loop-btn').textContent = state.loop ? 'Loop: On' : 'Loop: Off';
+    document.getElementById('legend-bar').innerHTML = `
+      <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${th.nyi}"></span>NYI (→)</span>
+      <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${th.nyr}"></span>NYR (←)</span>
+      <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${th.must}"></span>Shot / Goal</span>
+      <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${th.teal}"></span>Build-up pass</span>
+    `;
+  }
+
+  document.getElementById('stats-grid').innerHTML = STATS.map(([k, v]) => `
+    <div>
+      <div class="text-[var(--muted-foreground)]">${k}</div>
+      <div class="font-medium mt-0.5">${v}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('scene-list').innerHTML = SCENES.map((s, i) => `
+    <button data-sc="${i}" class="scene-btn w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2 transition hover:opacity-90">
+      <div class="min-w-0">
+        <div class="text-xs font-medium truncate">${s.title}</div>
+        <div class="text-xs font-mono text-[var(--muted-foreground)]">${s.clock} · ${s.scoreAfter} · ${s.strength}</div>
+      </div>
+      <span class="text-[11px] font-mono text-[var(--muted-foreground)] shrink-0">${s.t0.toFixed(1)}s</span>
+    </button>
+  `).join('');
+  document.querySelectorAll('.scene-btn').forEach(b => b.addEventListener('click', () => {
+    const sc = SCENES[Number(b.dataset.sc)];
+    state.time = sc.t0; state.playing = true; syncUI(); startLoop();
+  }));
+
+  document.getElementById('play-btn').addEventListener('click', () => {
+    if (state.playing) { state.playing = false; stopAnimation(); draw(); }
+    else { if (state.time >= 30) state.time = 0; state.playing = true; startLoop(); }
+  });
+  document.getElementById('loop-btn').addEventListener('click', () => { state.loop = !state.loop; syncUI(); });
+  scrub.addEventListener('input', () => { state.playing = false; state.time = Number(scrub.value); stopAnimation(); draw(); });
+  document.getElementById('details-btn').addEventListener('click', () => { state.showDetails = !state.showDetails; syncUI(); draw(); });
+  document.querySelectorAll('[data-theme-btn]').forEach(b => b.addEventListener('click', () => { state.theme = b.dataset.themeBtn; syncUI(); draw(); }));
+  document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', () => {
+    const m = b.dataset.cam;
+    if (m === 'full') state.targetCam = { yaw: -0.50, pitch: 0.62, zoom: 1.0, tx: 0 };
+    else if (m === 'left') state.targetCam = { yaw: -0.45, pitch: 0.56, zoom: 1.72, tx: -28 };
+    else if (m === 'right') state.targetCam = { yaw: -0.55, pitch: 0.56, zoom: 1.72, tx: 28 };
+    else if (m === 'top') state.targetCam = { yaw: 0, pitch: 1.48, zoom: 1.02, tx: 0 };
+    startLoop();
+  }));
+
+  let drag = false, lx = 0, ly = 0;
+  canvas.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; ly = e.clientY; state.targetCam = null; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    state.cam.yaw -= (e.clientX - lx) * 0.008;
+    state.cam.pitch = clamp(state.cam.pitch + (e.clientY - ly) * 0.007, 0.22, 1.5);
+    lx = e.clientX; ly = e.clientY; draw();
+  });
+  canvas.addEventListener('pointerup', () => drag = false);
+  canvas.addEventListener('pointercancel', () => drag = false);
+  window.addEventListener('resize', draw);
+
+  syncUI();
+  startLoop();
+})();
+</script>
+</body>
+</html>

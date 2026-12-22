@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FIELD Tonight — Commanders 96-Yard TD Drive (10s High-Poly Prototype)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    canvas { touch-action: none; display: block; }
+    .mono-num { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-4">
+    <!-- Header -->
+    <div class="flex flex-wrap items-end justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-mono tracking-wider uppercase text-[var(--muted-foreground)]">NFL Week 15 · 10s High-Poly Broadcast Prototype · 22 Articulated Players</span>
+          <span id="td-badge" class="text-xs font-mono px-1.5 py-0.5 rounded border border-amber-500/50 text-amber-600 dark:text-amber-400">0–0 → 0–7</span>
+          <span id="loop-badge" class="text-xs font-mono px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">IDLE</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-semibold tracking-tight mt-0.5">Washington Commanders — 11-Play, 96-Yard Touchdown Drive (Dec 20, 2026)</h1>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="flex items-center gap-1 p-1 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+          <button data-theme-btn="evening" class="px-2 py-1 rounded font-medium transition">Stadium Night</button>
+          <button data-theme-btn="daylight" class="px-2 py-1 rounded font-medium transition">Daylight</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Broadcast Stage -->
+    <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[var(--card)] shadow-sm">
+      <!-- Top HUD -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 border-b border-[var(--border)] text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="score-bug" class="font-mono font-semibold px-2 py-0.5 rounded border border-[var(--border)] shrink-0">ATL 0 – WAS 0</span>
+          <span id="beat-pill" class="font-mono text-[var(--muted-foreground)] shrink-0">Beat 1 / 4 · WAS 4</span>
+          <span id="hud-desc" class="font-medium truncate hidden sm:inline">96-yard drive starts inside own 5</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <button data-cam="broadcast" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">Broadcast</button>
+          <button data-cam="endzone" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">End Zone</button>
+          <button data-cam="all22" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">All-22 Sky</button>
+          <button data-cam="sideline" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">Sideline</button>
+        </div>
+      </div>
+
+      <!-- Canvas -->
+      <div id="stage-frame" class="relative w-full overflow-hidden" style="aspect-ratio: 16 / 9; min-height: 360px;">
+        <canvas id="stage" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+        <!-- Subtle Broadcast Lower-Third Overlay -->
+        <div id="broadcast-bug" class="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-md px-2.5 py-1 text-[11px] font-mono backdrop-blur-sm border">
+          <span class="inline-block w-2 h-2 rounded-full bg-red-500"></span>
+          <span id="bug-text">Q2 · 11 PLAYS · 96 YDS · 6:44</span>
+        </div>
+        <div id="td-banner" class="pointer-events-none absolute inset-x-0 top-1/4 flex justify-center opacity-0 transition-opacity duration-200">
+          <div class="px-5 py-2 rounded-lg font-mono text-sm sm:text-base font-bold tracking-widest border shadow-lg" style="background:rgba(122,38,50,0.92); color:#f3d98b; border-color:#d4b054;">
+            TOUCHDOWN COMMANDERS · 0–7
+          </div>
+        </div>
+        <div id="stage-caption" class="pointer-events-none absolute left-3 bottom-2 text-[11px] font-mono opacity-80">Drag to orbit · Scroll or preset to switch angle</div>
+        <div id="stage-note" class="pointer-events-none absolute right-3 bottom-2 text-[11px] font-mono opacity-80">Verified TD drive · Schematic XY & poses</div>
+      </div>
+
+      <!-- 10-Second Exact Playback Strip -->
+      <div class="px-4 py-3 border-t border-[var(--border)] space-y-2.5 text-xs">
+        <div class="flex items-center gap-3">
+          <button id="play-btn" class="px-3 py-1.5 rounded-md border border-[var(--border)] font-mono font-semibold shrink-0 hover:opacity-90 transition min-w-[78px]">Play 10s</button>
+          <button id="loop-btn" class="px-2 py-1.5 rounded-md border border-[var(--border)] font-mono text-[11px] shrink-0 hover:opacity-90 transition">Loop: Off</button>
+          <div class="flex-1 min-w-0 space-y-1">
+            <input id="scrub" type="range" min="0" max="10" step="0.02" value="0" class="w-full accent-amber-500 cursor-pointer" />
+            <div class="flex justify-between text-[10px] sm:text-[11px] font-mono text-[var(--muted-foreground)]">
+              <span>0.0s · WAS 4</span>
+              <span>2.3s · Diggs 2 yd</span>
+              <span>4.8s · ATL 38</span>
+              <span>7.4s · ATL 13</span>
+              <span>10.0s · TD Burks!</span>
+            </div>
+          </div>
+          <span id="time-readout" class="font-mono mono-num font-semibold w-14 text-right shrink-0">0.00s</span>
+        </div>
+        <div id="beat-commentary" class="text-[var(--muted-foreground)] leading-relaxed min-h-[1.5rem]"></div>
+      </div>
+    </div>
+
+    <!-- Compact Beat Cards + Honest Absence -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs" id="beat-cards"></div>
+
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 text-xs text-[var(--muted-foreground)] leading-relaxed">
+      <span class="font-medium text-[var(--foreground)]">Honest-absence & tech note:</span>
+      Verified Dec 20, 2026 facts: <strong>11-play, 96-yard drive in 6:44</strong> starting from <strong>WAS 4</strong>, including <strong>J. Croskey-Merritt 2-yd rush</strong>, <strong>J. Daniels → S. Diggs 2-yd pass</strong>, and the <strong>13-yard TD pass from J. Daniels to T. Burks</strong> (D. Stevens XP good, ATL 0–7 WAS; Q2 5:15 Covers/FanDuel, 5:07 Guardian). Intermediate yardline transitions, lateral hash coordinates, off-ball routes, and articulated poses are schematic broadcast reconstructions. Rendered with a zero-dependency high-detail perspective Canvas2D engine (no external WebGL/CDN required).
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ── Themes (broadcast Stadium Night default + Daylight) ────────────
+  const THEMES = {
+    evening: {
+      skyTop: '#070b12', skyBot: '#18202c',
+      bowlOuter: '#141922', bowlMid: '#1f2633', bowlInner: '#2a3342',
+      crowdA: '#3b4252', crowdB: '#7a2632', crowdC: '#b4821e',
+      ribbon: '#7a2632', ribbonText: '#f3d98b',
+      turfA: '#1d4d2c', turfB: '#184225', turfWear: 'rgba(130,115,85,0.14)',
+      ezWas: '#5c1d28', ezAtl: '#1d1b1e', ezBorder: '#d4b054',
+      line: 'rgba(245,244,238,0.82)', los: '#60a5fa', fd: '#f5c542',
+      upright: '#f2c94c', uprightEdge: '#9e7a14',
+      floodGlow: 'rgba(255,248,220,0.10)',
+      wasBody: '#9e2a3b', wasPants: '#e5e0d4', wasHelmet: '#7a1f2c', wasTrim: '#e3b94f',
+      atlBody: '#f2efe9', atlPants: '#232325', atlHelmet: '#18181b', atlTrim: '#c83e3b',
+      ink: '#f3efe6', muted: '#a6a095', bugBg: 'rgba(12,16,23,0.78)', bugBorder: 'rgba(212,176,84,0.38)',
+      shadow: 'rgba(0,0,0,0.48)', gold: '#f3d98b', goldEdge: '#b4821e', teal: '#2dd4bf'
+    },
+    daylight: {
+      skyTop: '#c9dce8', skyBot: '#eef2f5',
+      bowlOuter: '#d8d2c6', bowlMid: '#cbc4b6', bowlInner: '#b9b0a0',
+      crowdA: '#8b8378', crowdB: '#8e3240', crowdC: '#b4821e',
+      ribbon: '#7a2632', ribbonText: '#fcf8ea',
+      turfA: '#3f7d44', turfB: '#38713d', turfWear: 'rgba(165,140,95,0.15)',
+      ezWas: '#6b222e', ezAtl: '#2e2b2b', ezBorder: '#b4821e',
+      line: 'rgba(255,255,250,0.92)', los: '#1d4ed8', fd: '#d99b00',
+      upright: '#d9a520', uprightEdge: '#805e0a',
+      floodGlow: 'rgba(255,255,245,0.06)',
+      wasBody: '#7a2632', wasPants: '#f4f1ea', wasHelmet: '#661c27', wasTrim: '#d4a329',
+      atlBody: '#faf8f4', atlPants: '#242426', atlHelmet: '#1a1a1d', atlTrim: '#c0392b',
+      ink: '#1c1b18', muted: '#5e584d', bugBg: 'rgba(252,250,245,0.88)', bugBorder: 'rgba(139,93,0,0.35)',
+      shadow: 'rgba(15,22,16,0.28)', gold: '#d4a329', goldEdge: '#7a5200', teal: '#0e716a'
+    }
+  };
+
+  // Field coordinates:
+  //   X: -60..-50 = ATL End Zone (target for WAS offense, attacking LEFT -X)
+  //      -50..+50 = 100 yds (x = 50 - wasYd; so WAS 4 = +46, ATL 13 = -37, End Zone = -53.5)
+  //      +50..+60 = WAS End Zone
+  //   Z: -26.67..+26.67 (53.33 yds width)
+  const BEATS = [
+    {
+      idx: 0, t0: 0.0, t1: 2.3, short: 'Beat 1 · WAS 4 → 28',
+      title: 'Out of the Shadow',
+      note: '0.0–2.3s — Drive starts at WAS 4 (11 plays, 96 yds, 6:44). J. Croskey-Merritt bangs ahead (verified 2-yd rush) as WAS climbs out of its own end zone toward WAS 28.',
+      losStart: 46, losEnd: 22, fd: 36,
+      ballMode: 'rush', actor: 'Croskey-Merritt', qb: 'Daniels', defName: 'J. Hill',
+      from: [46, 0], to: [22, -4.5], arcH: 0.7, camX: 33
+    },
+    {
+      idx: 1, t0: 2.3, t1: 4.8, short: 'Beat 2 · Diggs & Midfield',
+      title: 'Rhythm Throw to Diggs',
+      note: '2.3–4.8s — Jayden Daniels hits Stefon Diggs in stride (verified 2-yd completion on the drive) and WAS pushes past midfield to the ATL 38.',
+      losStart: 22, losEnd: -12, fd: 12,
+      ballMode: 'pass', actor: 'S. Diggs', qb: 'Daniels', defName: 'C. Henderson',
+      from: [26.5, 0], to: [-12, -13.5], arcH: 3.4, camX: 8
+    },
+    {
+      idx: 2, t0: 4.8, t1: 7.4, short: 'Beat 3 · Red Zone Entry',
+      title: 'March to the ATL 13',
+      note: '4.8–7.4s — Schematic drive bridge into the red zone: Daniels steps up, moves the chains down the right hash, and sets up shop at the ATL 13-yard line.',
+      losStart: -12, losEnd: -37, fd: -22,
+      ballMode: 'pass', actor: 'A. Williams', qb: 'Daniels', defName: 'D. Hellams',
+      from: [-7.5, 0], to: [-37, 10.5], arcH: 2.8, camX: -24
+    },
+    {
+      idx: 3, t0: 7.4, t1: 10.0, short: 'Beat 4 · TD Burks (0–7)',
+      title: '13-Yd TD: Daniels → Burks',
+      note: '7.4–10.0s — TOUCHDOWN (ATL 0–7 WAS): From ATL 13, Jayden Daniels drops back, lofts a spiral past A. Terrell, and Treylon Burks hauls it in inside the end zone! (XP good, D. Stevens).',
+      losStart: -37, losEnd: -37, fd: -50,
+      ballMode: 'td', actor: 'T. Burks', qb: 'Daniels', defName: 'A. Terrell',
+      from: [-32.5, 0], to: [-54.0, 9.2], arcH: 5.2, camX: -43
+    }
+  ];
+
+  // Roster labels for the 22 players
+  const WAS_OFF = ['LT','LG','C','RG','RT','Daniels','Croskey-Merritt','Okonkwo','S. Diggs','A. Williams','T. Burks'];
+  const ATL_DEF = ['Z. Smith','B. Dorlus','DT','DL','J. Hill','M. Smith','LB','A. Terrell','C. Henderson','D. Hellams','N. Muse'];
+
+  // ── State ──────────────────────────────────────────────────────────
+  let state = {
+    theme: 'evening',
+    time: 0.0,          // 0.00 .. 10.00 seconds
+    playing: true,
+    loop: false,
+    camPreset: 'broadcast',
+    orbitYaw: 0.0,      // user drag offset
+    orbitPitch: 0.0,
+    rafId: null,
+    timerId: null
+  };
+
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const stageFrame = document.getElementById('stage-frame');
+  const loopBadge = document.getElementById('loop-badge');
+  const scrub = document.getElementById('scrub');
+
+  // ── 3D Perspective Camera Math ─────────────────────────────────────
+  const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const dot = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const easeIO = u => u < 0.5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2)/2;
+
+  function activeBeat(t) {
+    return BEATS.find(b => t >= b.t0 && t < b.t1) || BEATS[BEATS.length - 1];
+  }
+
+  function getCam(w, h, focusX, t) {
+    const isTd = t >= 7.4;
+    const tdZoom = isTd ? easeIO(clamp((t - 7.4) / 2.4, 0, 1)) : 0;
+
+    let yaw, pitch, dist, tx = focusX, ty = 1.6, tz = 0;
+    if (state.camPreset === 'broadcast') {
+      yaw = -0.34 - tdZoom * 0.24 + state.orbitYaw;
+      pitch = clamp(0.42 - tdZoom * 0.08 + state.orbitPitch, 0.16, 1.38);
+      dist = lerp(74, 54, tdZoom);
+      tx = lerp(focusX, -45, tdZoom);
+    } else if (state.camPreset === 'endzone') {
+      yaw = -1.48 + state.orbitYaw;
+      pitch = clamp(0.32 + state.orbitPitch, 0.15, 1.25);
+      dist = lerp(52, 42, tdZoom);
+      tx = lerp(focusX - 8, -48, tdZoom);
+    } else if (state.camPreset === 'all22') {
+      yaw = 0.0 + state.orbitYaw;
+      pitch = clamp(1.24 + state.orbitPitch, 0.35, 1.48);
+      dist = 96;
+      tx = focusX * 0.7;
+    } else { // sideline
+      yaw = 0.0 + state.orbitYaw;
+      pitch = clamp(0.24 + state.orbitPitch, 0.12, 1.0);
+      dist = lerp(56, 44, tdZoom);
+      tx = focusX;
+    }
+
+    const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const eye = [tx + dist * cp * sy, ty + dist * sp, tz + dist * cp * cy];
+    const target = [tx, ty, tz];
+    const fwd = norm(sub(target, eye));
+    const right = norm(cross(fwd, [0, 1, 0]));
+    const up = cross(right, fwd);
+    const focal = Math.min(w, h) * 1.18;
+
+    return {
+      eye, fwd, right, up, focal,
+      project(p) {
+        const d = sub(p, eye);
+        const z = dot(d, fwd);
+        if (z <= 1.2) return null;
+        const s = focal / z;
+        return { x: w/2 + dot(d, right) * s, y: h/2 - dot(d, up) * s, z, s };
+      }
+    };
+  }
+
+  function poly3D(cam, pts, fill, stroke, lw = 1) {
+    const pr = [];
+    for (const p of pts) {
+      const q = cam.project(p);
+      if (!q) return;
+      pr.push(q);
+    }
+    ctx.beginPath();
+    pr.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+
+  function line3D(cam, pts, stroke, lw = 1.4, dash = null) {
+    if (pts.length < 2) return;
+    ctx.save();
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    let started = false;
+    for (const p of pts) {
+      const q = cam.project(p);
+      if (!q) { started = false; continue; }
+      if (!started) { ctx.moveTo(q.x, q.y); started = true; }
+      else ctx.lineTo(q.x, q.y);
+    }
+    ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // ── Stadium Bowl, Floodlights & Uprights ───────────────────────────
+  function drawStadium(cam, w, h, th) {
+    // Sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.55);
+    sky.addColorStop(0, th.skyTop);
+    sky.addColorStop(1, th.skyBot);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    // Lower deck perimeter walls & LED ribbon boards (far side -Z & ends)
+    const hw = 26.67, deckW = 34.5;
+    const drawTier = (z0, z1, y0, y1, col) => {
+      poly3D(cam, [[-70, y0, z0], [70, y0, z0], [70, y1, z1], [-70, y1, z1]], col, null);
+    };
+    drawTier(-deckW, -deckW - 10, 0, 7.5, th.bowlInner);
+    drawTier(-deckW - 10, -deckW - 22, 7.5, 16.5, th.bowlMid);
+    drawTier(-deckW - 22, -deckW - 34, 16.5, 26.0, th.bowlOuter);
+    // End zone walls
+    poly3D(cam, [[-68, 0, -34], [-68, 0, 34], [-78, 12, 38], [-78, 12, -38]], th.bowlInner, null);
+    poly3D(cam, [[68, 0, -34], [68, 0, 34], [78, 12, 38], [78, 12, -38]], th.bowlInner, null);
+
+    // Glowing burgundy LED ribbon boards
+    poly3D(cam, [[-68, 6.2, -deckW - 9], [68, 6.2, -deckW - 9], [68, 7.9, -deckW - 10.5], [-68, 7.9, -deckW - 10.5]], th.ribbon, th.ezBorder, 0.7);
+    poly3D(cam, [[-69, 4.2, -32], [-69, 4.2, 32], [-70.5, 5.8, 32], [-70.5, 5.8, -32]], th.ribbon, th.ezBorder, 0.7);
+
+    // Stylized crowd texture dots along upper/mid tiers
+    for (let i = 0; i < 64; i++) {
+      const cx = -64 + i * 2.02;
+      const col = i % 5 === 0 ? th.crowdB : (i % 7 === 0 ? th.crowdC : th.crowdA);
+      const q1 = cam.project([cx, 3.8 + (i % 3) * 1.1, -deckW - 4.5 - (i % 2) * 2.2]);
+      if (q1) { ctx.fillStyle = col; ctx.fillRect(q1.x - 1.5, q1.y - 1.5, 3, 3); }
+      const q2 = cam.project([cx, 11.2 + (i % 3) * 1.5, -deckW - 15 - (i % 2) * 3.0]);
+      if (q2) { ctx.fillStyle = col; ctx.fillRect(q2.x - 1.8, q2.y - 1.5, 3.6, 2.8); }
+    }
+
+    // Subtle stadium floodlight cones from top corners
+    if (state.theme === 'evening') {
+      for (const lx of [-58, 0, 58]) {
+        const lightTop = cam.project([lx, 36, -42]);
+        const targetPt = cam.project([lx * 0.7, 0, 0]);
+        if (!lightTop || !targetPt) continue;
+        const g = ctx.createRadialGradient(lightTop.x, lightTop.y, 2, lightTop.x, lightTop.y, h * 0.45);
+        g.addColorStop(0, 'rgba(255,248,224,0.42)');
+        g.addColorStop(0.18, th.floodGlow);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      }
+    }
+  }
+
+  function drawField(cam, th, losX, fdX, t) {
+    const hw = 26.67;
+    // Outer apron / turf border
+    poly3D(cam, [[-68, -0.04, -34.5], [68, -0.04, -34.5], [68, -0.04, 34.5], [-68, -0.04, 34.5]], th.bowlMid, null);
+
+    // 20 alternating 5-yard mowed turf stripes
+    for (let i = 0; i < 20; i++) {
+      const x0 = -50 + i * 5;
+      poly3D(cam, [[x0, 0, -hw], [x0+5, 0, -hw], [x0+5, 0, hw], [x0, 0, hw]], i % 2 === 0 ? th.turfA : th.turfB, null);
+    }
+    // Center field wear strip
+    poly3D(cam, [[-50, 0.01, -9], [50, 0.01, -9], [50, 0.01, 9], [-50, 0.01, 9]], th.turfWear, null);
+
+    // End zones
+    poly3D(cam, [[-60, 0.02, -hw], [-50, 0.02, -hw], [-50, 0.02, hw], [-60, 0.02, hw]], th.ezAtl, th.ezBorder, 1.0);
+    poly3D(cam, [[50, 0.02, -hw], [60, 0.02, -hw], [60, 0.02, hw], [50, 0.02, hw]], th.ezWas, th.ezBorder, 1.0);
+
+    // TD glow pulse inside ATL end zone after catch
+    if (t >= 8.75) {
+      const a = clamp((t - 8.75) / 0.6, 0, 1) * (0.28 + 0.10 * Math.sin(t * 10));
+      ctx.save(); ctx.globalAlpha = a;
+      poly3D(cam, [[-60, 0.04, -hw], [-50, 0.04, -hw], [-50, 0.04, hw], [-60, 0.04, hw]], th.gold, null);
+      ctx.restore();
+    }
+
+    // Crisp yard lines & numbers
+    line3D(cam, [[-60, 0.03, -hw], [60, 0.03, -hw], [60, 0.03, hw], [-60, 0.03, hw], [-60, 0.03, -hw]], th.line, 1.5);
+    for (let x = -50; x <= 50; x += 5) {
+      const is10 = x % 10 === 0;
+      const isGoal = x === -50 || x === 50;
+      line3D(cam, [[x, 0.03, -hw], [x, 0.03, hw]], th.line, isGoal ? 2.2 : (is10 ? 1.4 : 0.7));
+    }
+    // Hash marks every 1 yd
+    for (let x = -49; x <= 49; x++) {
+      if (x % 5 === 0) continue;
+      line3D(cam, [[x, 0.03, -3.5], [x, 0.03, -2.5]], th.line, 0.55);
+      line3D(cam, [[x, 0.03, 2.5], [x, 0.03, 3.5]], th.line, 0.55);
+    }
+    // Painted yard numbers
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let x = -40; x <= 40; x += 10) {
+      const yd = 50 - Math.abs(x);
+      for (const z of [-18.5, 18.5]) {
+        const q = cam.project([x, 0.05, z]);
+        if (!q) continue;
+        ctx.font = `700 ${clamp(q.s * 1.45, 7, 15)}px ui-monospace, SFMono-Regular, monospace`;
+        ctx.fillStyle = state.theme === 'evening' ? 'rgba(245,244,238,0.62)' : 'rgba(255,255,250,0.85)';
+        ctx.fillText(String(yd), q.x, q.y);
+      }
+    }
+    // End zone team text
+    for (const [x, txt, col] of [[-55, 'FALCONS', 'rgba(245,241,233,0.72)'], [55, 'COMMANDERS', 'rgba(243,217,139,0.78)']]) {
+      const q = cam.project([x, 0.06, 0]);
+      if (!q) continue;
+      ctx.font = `800 ${clamp(q.s * 1.4, 8, 16)}px ui-monospace, SFMono-Regular, monospace`;
+      ctx.fillStyle = col;
+      ctx.fillText(txt, q.x, q.y);
+    }
+
+    // Active broadcast Line of Scrimmage (blue) & First Down (yellow)
+    line3D(cam, [[losX, 0.05, -hw], [losX, 0.05, hw]], th.los, 2.4);
+    line3D(cam, [[fdX, 0.05, -hw], [fdX, 0.05, hw]], th.fd, 2.5);
+  }
+
+  function drawUprights(cam, th, dir) {
+    const gx = dir * 60, back = dir * 62.6, crossY = 3.5, topY = 12.2, hw = 3.8;
+    // Ground shadow
+    line3D(cam, [[gx, 0.04, -hw], [gx + 2.5, 0.04, hw + 2]], th.shadow, 3.0);
+    // Gooseneck post
+    line3D(cam, [[back, 0, 0], [back, crossY, 0], [gx, crossY, 0]], th.uprightEdge, 4.4);
+    line3D(cam, [[back, 0, 0], [back, crossY, 0], [gx, crossY, 0]], th.upright, 2.8);
+    // Crossbar
+    line3D(cam, [[gx, crossY, -hw], [gx, crossY, hw]], th.uprightEdge, 4.2);
+    line3D(cam, [[gx, crossY, -hw], [gx, crossY, hw]], th.upright, 2.6);
+    // Vertical uprights + wind flags
+    for (const z of [-hw, hw]) {
+      line3D(cam, [[gx, crossY, z], [gx, topY, z]], th.uprightEdge, 3.8);
+      line3D(cam, [[gx, crossY, z], [gx, topY, z]], th.upright, 2.3);
+      poly3D(cam, [[gx, topY, z], [gx - dir * 1.1, topY - 0.5, z], [gx, topY - 1.1, z]], '#d14b47', null);
+    }
+  }
+
+  // ── High-Poly Articulated Football Player ──────────────────────────
+  function drawArticulatedPlayer(cam, p, th, t) {
+    const base = cam.project([p.x, 0, p.z]);
+    if (!base) return;
+    const s = base.s;
+    const phase = p.phase + t * (p.speed || 7.5);
+    const stride = p.moving ? Math.sin(phase) : 0;
+    const armSwing = p.moving ? -Math.sin(phase) * 0.55 : 0;
+    const dir = p.facing || -1; // -1 = facing left (-X, toward ATL end zone)
+
+    // Soft elliptical ground contact shadow
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(base.x + 0.35 * s, base.y + 0.1 * s, 0.95 * s, 0.42 * s, 0, 0, Math.PI * 2);
+    ctx.fillStyle = th.shadow;
+    ctx.fill();
+    ctx.restore();
+
+    // Active highlight halo ring on ground
+    if (p.ring) {
+      const rPts = [];
+      for (let i = 0; i <= 18; i++) {
+        const a = (i / 18) * Math.PI * 2;
+        rPts.push([p.x + Math.cos(a) * 1.65, 0.08, p.z + Math.sin(a) * 1.65]);
+      }
+      line3D(cam, rPts, p.ring, 2.0);
+    }
+
+    const bodyCol = p.team === 'was' ? th.wasBody : th.atlBody;
+    const pantCol = p.team === 'was' ? th.wasPants : th.atlPants;
+    const helmCol = p.team === 'was' ? th.wasHelmet : th.atlHelmet;
+    const trimCol = p.team === 'was' ? th.wasTrim : th.atlTrim;
+
+    // 1. Articulated legs with stride cycle (left & right hip -> knee -> cleat)
+    const drawLimb = (a, b, col, lw) => {
+      const pa = cam.project(a), pb = cam.project(b);
+      if (!pa || !pb) return;
+      ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y);
+      ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.4, lw * s); ctx.lineCap = 'round'; ctx.stroke();
+    };
+    const hipY = 1.48, leanX = p.moving ? dir * 0.25 : 0;
+    const lFootX = p.x + stride * 0.55 * dir, rFootX = p.x - stride * 0.55 * dir;
+    drawLimb([p.x, hipY, p.z - 0.26], [lFootX, 0.14, p.z - 0.28], pantCol, 0.34);
+    drawLimb([p.x, hipY, p.z + 0.26], [rFootX, 0.14, p.z + 0.28], pantCol, 0.34);
+    // Cleats
+    for (const [fx, fz] of [[lFootX, p.z - 0.28], [rFootX, p.z + 0.28]]) {
+      const cp = cam.project([fx, 0.12, fz]);
+      if (cp) { ctx.beginPath(); ctx.arc(cp.x, cp.y, Math.max(1.1, 0.2 * s), 0, Math.PI * 2); ctx.fillStyle = '#18181b'; ctx.fill(); }
+    }
+
+    // 2. Broad shoulder-padded torso (rounded polygon silhouette)
+    const shY = 2.68, waY = 1.52;
+    const torso = [
+      [p.x + leanX - 0.18, shY, p.z - 0.62],
+      [p.x + leanX + 0.18, shY, p.z + 0.62],
+      [p.x + 0.10, waY, p.z + 0.38],
+      [p.x - 0.10, waY, p.z - 0.38]
+    ];
+    poly3D(cam, torso, bodyCol, trimCol, Math.max(0.7, 0.12 * s));
+
+    // Jersey number stripe highlight
+    const chest = cam.project([p.x + leanX * 0.7, 2.22, p.z]);
+    if (chest && s > 4.2) {
+      ctx.font = `700 ${clamp(s * 0.62, 5.5, 11)}px ui-monospace, SFMono-Regular, monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = trimCol;
+      ctx.fillText(p.num || '', chest.x, chest.y);
+    }
+
+    // 3. Swinging arms (QB throwing arm raised on pass/TD!)
+    const lHand = p.throwing
+      ? [p.x + dir * 0.55, 3.25, p.z - 0.55]
+      : [p.x + armSwing * 0.45 * dir, 1.85, p.z - 0.62];
+    const rHand = p.catching
+      ? [p.x + dir * 0.42, 3.35, p.z + 0.45]
+      : [p.x - armSwing * 0.45 * dir, 1.85, p.z + 0.62];
+    drawLimb([p.x + leanX, 2.58, p.z - 0.58], lHand, bodyCol, 0.24);
+    drawLimb([p.x + leanX, 2.58, p.z + 0.58], rHand, bodyCol, 0.24);
+
+    // 4. Glossy Helmet Sphere + Facemask + Specular Highlight
+    const hp = cam.project([p.x + leanX * 1.15, 3.22, p.z]);
+    if (hp) {
+      const hr = Math.max(2.3, 0.50 * s);
+      const grad = ctx.createRadialGradient(hp.x - hr * 0.35, hp.y - hr * 0.38, hr * 0.1, hp.x, hp.y, hr);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.28, helmCol);
+      grad.addColorStop(1, '#09090b');
+      ctx.beginPath(); ctx.arc(hp.x, hp.y, hr, 0, Math.PI * 2);
+      ctx.fillStyle = grad; ctx.fill();
+      ctx.strokeStyle = trimCol; ctx.lineWidth = Math.max(0.7, 0.12 * s); ctx.stroke();
+
+      // Facemask bar facing direction of play
+      ctx.beginPath();
+      ctx.moveTo(hp.x + dir * hr * 0.35, hp.y + hr * 0.18);
+      ctx.lineTo(hp.x + dir * hr * 0.92, hp.y + hr * 0.22);
+      ctx.strokeStyle = trimCol; ctx.lineWidth = Math.max(0.9, 0.16 * s); ctx.stroke();
+    }
+
+    // 5. Crisp broadcast name tag on featured actors
+    if (p.label) {
+      const lp = cam.project([p.x + leanX, 4.35, p.z]);
+      if (lp) {
+        ctx.font = '700 10px ui-monospace, SFMono-Regular, monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const wTxt = ctx.measureText(p.label).width + 10;
+        ctx.fillStyle = state.theme === 'evening' ? 'rgba(10,14,20,0.88)' : 'rgba(255,253,248,0.92)';
+        ctx.fillRect(lp.x - wTxt/2, lp.y - 7.5, wTxt, 15);
+        ctx.strokeStyle = p.ring || trimCol; ctx.lineWidth = 1.0;
+        ctx.strokeRect(lp.x - wTxt/2, lp.y - 7.5, wTxt, 15);
+        ctx.fillStyle = th.ink;
+        ctx.fillText(p.label, lp.x, lp.y + 0.5);
+      }
+    }
+  }
+
+  function sampleQuad(p0, p2, h, prog, steps = 28) {
+    const p1 = [(p0[0]+p2[0])/2, Math.max(p0[1], p2[1]) + h, (p0[2]+p2[2])/2];
+    const maxI = Math.max(1, Math.floor(steps * prog));
+    const pts = [];
+    for (let i = 0; i <= maxI; i++) {
+      const u = i / steps, iu = 1 - u;
+      pts.push([
+        iu*iu*p0[0] + 2*iu*u*p1[0] + u*u*p2[0],
+        iu*iu*p0[1] + 2*iu*u*p1[1] + u*u*p2[1],
+        iu*iu*p0[2] + 2*iu*u*p1[2] + u*u*p2[2]
+      ]);
+    }
+    return pts;
+  }
+
+  // ── Derive All 22 Articulated Players for Current Drive Beat ───────
+  function buildSceneState(t, th) {
+    const b = activeBeat(t);
+    const u = clamp((t - b.t0) / (b.t1 - b.t0), 0, 1);
+    const ep = easeIO(u);
+    const losX = lerp(b.losStart, b.losEnd, b.idx === 3 ? 0 : ep * 0.25);
+    const camFocusX = lerp(b.losStart, b.to[0], ep * 0.65);
+
+    const players = [];
+    const add = (team, x, z, opts = {}) => {
+      players.push({
+        team, x: clamp(x, -57.5, 57.5), z: clamp(z, -24.8, 24.8),
+        facing: team === 'was' ? -1 : 1,
+        moving: opts.moving !== false,
+        phase: opts.phase || 0,
+        speed: opts.speed || 7.2,
+        ring: opts.ring || null,
+        label: opts.label || '',
+        num: opts.num || '',
+        throwing: !!opts.throwing,
+        catching: !!opts.catching
+      });
+    };
+
+    // 5 Offensive Linemen (WAS) holding the pocket
+    [-5.0, -2.5, 0, 2.5, 5.0].forEach((z, i) => {
+      add('was', losX + 0.7 + ep * 1.4, z * 1.03, { phase: i * 0.9, speed: 4.5, num: String(70 + i) });
+    });
+    // Jayden Daniels (QB)
+    const qbDrop = b.idx === 3 ? 4.5 + Math.sin(clamp(u * 2, 0, 1) * Math.PI * 0.5) * 2.2 : 4.5;
+    const isThrowing = (b.ballMode === 'pass' || b.ballMode === 'td') && u > 0.22 && u < 0.68;
+    add('was', losX + qbDrop, 0, {
+      phase: 0.4, speed: 6.0, num: '5', label: 'Daniels',
+      ring: b.idx === 3 ? th.gold : th.teal, throwing: isThrowing
+    });
+
+    // RB Croskey-Merritt
+    const isRbRun = b.ballMode === 'rush';
+    const rbX = isRbRun ? lerp(losX + 4.2, b.to[0], ep) : losX + 4.2 - ep * 6.5;
+    const rbZ = isRbRun ? lerp(-2.5, b.to[1], ep) : -3.8 - ep * 3.0;
+    add('was', rbX, rbZ, {
+      phase: 1.2, speed: isRbRun ? 10.5 : 7.5, num: '22',
+      label: isRbRun ? 'Croskey-Merritt' : '', ring: isRbRun ? th.gold : null
+    });
+
+    // TE + 3 WRs
+    const skills = [
+      { name: 'Okonkwo', num: '85', sz: -7.5, ex: losX - 11, ez: -10.5 },
+      { name: 'S. Diggs', num: '1', sz: -18.5, ex: losX - 16, ez: -14.5 },
+      { name: 'A. Williams', num: '13', sz: 11.5, ex: losX - 14, ez: 12.0 },
+      { name: 'T. Burks', num: '16', sz: 17.5, ex: losX - 16.5, ez: 11.0 }
+    ];
+    skills.forEach((s, i) => {
+      const isActor = s.name === b.actor;
+      const x = isActor ? lerp(losX + 0.8, b.to[0], ep) : lerp(losX + 0.8, s.ex, ep);
+      const z = isActor ? lerp(s.sz * 0.65, b.to[1], ep) : lerp(s.sz, s.ez, ep);
+      add('was', x, z, {
+        phase: i * 1.4, speed: isActor ? 11.0 : 8.5, num: s.num,
+        label: isActor ? s.name : '',
+        ring: isActor ? (b.kind === 'td' || b.idx === 3 ? th.gold : th.teal) : null,
+        catching: isActor && b.idx === 3 && u > 0.62
+      });
+    });
+
+    // Defense: 4 DL, 3 LB, 4 DB (ATL)
+    [-6.2, -2.0, 2.0, 6.2].forEach((z, i) => {
+      add('atl', losX - 1.2 + ep * 3.8, z * 0.85, { phase: i * 1.1, speed: 5.5, num: String(90 + i) });
+    });
+    [
+      { name: 'J. Hill', num: '44', sz: -7.5 },
+      { name: 'M. Smith', num: '55', sz: 0 },
+      { name: 'LB', num: '52', sz: 7.5 }
+    ].forEach((s, i) => {
+      const isDef = s.name === b.defName;
+      add('atl', isDef ? lerp(losX - 5.0, b.to[0] - 1.2, ep) : losX - 4.8 - ep * 3.5,
+        isDef ? lerp(s.sz, b.to[1] - 1.3, ep) : s.sz, {
+          phase: i * 0.8, speed: 8.2, num: s.num, label: isDef ? s.name : ''
+        });
+    });
+    [
+      { name: 'A. Terrell', num: '24', sz: 16.5, sx: losX - 6.0 },
+      { name: 'C. Henderson', num: '23', sz: -16.5, sx: losX - 6.0 },
+      { name: 'D. Hellams', num: '29', sz: 7.5, sx: losX - 12.5 },
+      { name: 'N. Muse', num: '37', sz: -7.5, sx: losX - 12.5 }
+    ].forEach((s, i) => {
+      const isDef = s.name === b.defName;
+      add('atl', isDef ? lerp(s.sx, b.to[0] + 1.5, ep) : s.sx - ep * 5.0,
+        isDef ? lerp(s.sz * 0.65, b.to[1] - 1.8, ep) : s.sz, {
+          phase: i * 1.6, speed: isDef ? 10.6 : 8.0, num: s.num, label: isDef ? s.name : ''
+        });
+    });
+
+    // Ball trajectory
+    let ballPts = [];
+    let ballProg = 0;
+    if (b.ballMode === 'pass' || b.ballMode === 'td') {
+      ballProg = clamp((u - 0.28) / 0.56, 0, 1);
+      if (ballProg > 0) {
+        ballPts = sampleQuad([b.from[0], 3.1, b.from[1]], [b.to[0], b.idx === 3 ? 3.2 : 2.1, b.to[1]], b.arcH, ballProg, 28);
+      }
+    } else {
+      ballPts = sampleQuad([b.from[0], 2.0, b.from[1]], [b.to[0], 2.0, b.to[1]], 0.35, ep, 16);
+    }
+
+    return { beat: b, u, ep, losX, fdX: b.fd, camFocusX, players, ballPts, ballProg };
+  }
+
+  // ── Main Render ────────────────────────────────────────────────────
+  function draw() {
+    const rect = stageFrame.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(240, Math.round(rect.width)), h = Math.max(200, Math.round(rect.height));
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const th = THEMES[state.theme];
+    const scene = buildSceneState(state.time, th);
+    const cam = getCam(w, h, scene.camFocusX, state.time);
+
+    drawStadium(cam, w, h, th);
+    drawField(cam, th, scene.losX, scene.fdX, state.time);
+
+    // Drive trail ribbon connecting all completed beats behind the ball
+    const trailPts = [];
+    BEATS.forEach(b => {
+      if (state.time >= b.t0) {
+        const uu = clamp((state.time - b.t0) / (b.t1 - b.t0), 0, 1);
+        const p = [lerp(b.from[0], b.to[0], uu), 0.14, lerp(b.from[1], b.to[1], uu)];
+        trailPts.push([b.from[0], 0.14, b.from[1]], p);
+      }
+    });
+    if (trailPts.length >= 2) {
+      ctx.save(); ctx.globalAlpha = 0.52;
+      line3D(cam, trailPts, th.gold, 2.2, [5, 4]);
+      ctx.restore();
+    }
+
+    // Uprights
+    drawUprights(cam, th, -1);
+    drawUprights(cam, th, 1);
+
+    // Depth-sorted 22 articulated players
+    scene.players.forEach(p => { p.d = dot(sub([p.x, 1.8, p.z], cam.eye), cam.fwd); });
+    scene.players.sort((a, b) => b.d - a.d);
+    for (const p of scene.players) drawArticulatedPlayer(cam, p, th, state.time);
+
+    // Active spiral ball arc & golden TD ribbon
+    if (scene.ballPts.length >= 2) {
+      const isTd = scene.beat.idx === 3;
+      line3D(cam, scene.ballPts, isTd ? th.goldEdge : th.teal, isTd ? 5.2 : 3.2);
+      line3D(cam, scene.ballPts, isTd ? th.gold : '#e8fffb', isTd ? 2.8 : 1.7);
+      const tip = cam.project(scene.ballPts[scene.ballPts.length - 1]);
+      if (tip) {
+        ctx.beginPath(); ctx.ellipse(tip.x, tip.y, isTd ? 6.2 : 4.8, isTd ? 3.6 : 2.9, -0.3, 0, Math.PI * 2);
+        ctx.fillStyle = '#8b522c'; ctx.fill();
+        ctx.strokeStyle = isTd ? th.gold : '#ffffff'; ctx.lineWidth = 1.4; ctx.stroke();
+      }
+    }
+
+    // TD burst ring at catch spot (9.0s..10.0s)
+    if (state.time >= 8.85) {
+      const pt = cam.project([scene.beat.to[0], 2.8, scene.beat.to[1]]);
+      if (pt) {
+        const bp = clamp((state.time - 8.85) / 1.0, 0, 1);
+        ctx.save(); ctx.globalAlpha = 1 - bp * 0.65;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 12 + bp * 54, 0, Math.PI * 2);
+        ctx.strokeStyle = th.gold; ctx.lineWidth = 3.0; ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // HUD & UI sync
+    const isScored = state.time >= 9.0;
+    document.getElementById('score-bug').textContent = isScored ? 'ATL 0 – WAS 7' : 'ATL 0 – WAS 0';
+    document.getElementById('beat-pill').textContent = `Beat ${scene.beat.idx + 1} / 4 · ${scene.beat.short}`;
+    document.getElementById('hud-desc').textContent = scene.beat.title;
+    document.getElementById('beat-commentary').textContent = scene.beat.note;
+    document.getElementById('time-readout').textContent = `${state.time.toFixed(2)}s`;
+    scrub.value = state.time.toFixed(2);
+    document.getElementById('play-btn').textContent = state.playing ? 'Pause' : (state.time >= 10 ? 'Replay' : 'Play 10s');
+    document.getElementById('td-banner').style.opacity = isScored ? '1' : '0';
+    const bug = document.getElementById('broadcast-bug');
+    bug.style.background = th.bugBg; bug.style.borderColor = th.bugBorder; bug.style.color = th.ink;
+    document.getElementById('stage-caption').style.color = th.muted;
+    document.getElementById('stage-note').style.color = th.muted;
+
+    document.querySelectorAll('.beat-card').forEach((el, i) => {
+      const on = i === scene.beat.idx;
+      el.style.borderColor = on ? th.gold : 'var(--border)';
+      el.style.background = on ? 'var(--accent)' : 'var(--card)';
+    });
+  }
+
+  // ── Resilient Animation Loop (frame-0 sync + 45ms backup timer) ────
+  function setLoopBadge(running) {
+    loopBadge.textContent = running ? 'PLAYING' : 'IDLE';
+    loopBadge.style.borderColor = running ? THEMES[state.theme].gold : '';
+    loopBadge.style.color = running ? THEMES[state.theme].gold : '';
+  }
+  function stopAnimation() {
+    if (state.rafId != null) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+    if (state.timerId != null) { clearTimeout(state.timerId); state.timerId = null; }
+    setLoopBadge(false);
+  }
+  function startLoop() {
+    draw();
+    if (!state.playing) { stopAnimation(); return; }
+    setLoopBadge(true);
+    if (state.rafId != null || state.timerId != null) return;
+    let last = Date.now(), pending = false;
+    const schedule = () => {
+      if (pending) return;
+      pending = true;
+      let fired = false;
+      const run = () => {
+        if (fired) return;
+        fired = true; pending = false;
+        if (state.rafId != null) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+        if (state.timerId != null) { clearTimeout(state.timerId); state.timerId = null; }
+        tick();
+      };
+      if (typeof requestAnimationFrame === 'function') state.rafId = requestAnimationFrame(run);
+      state.timerId = setTimeout(run, 45);
+    };
+    const tick = () => {
+      const now = Date.now();
+      const dt = clamp((now - last) / 1000, 0.016, 0.06);
+      last = now;
+      if (state.playing) {
+        state.time += dt;
+        if (state.time >= 10.0) {
+          if (state.loop) state.time = 0.0;
+          else { state.time = 10.0; state.playing = false; }
+        }
+      }
+      try { draw(); } catch (e) { console.error(e); stopAnimation(); return; }
+      if (state.playing) schedule(); else stopAnimation();
+    };
+    schedule();
+  }
+
+  // ── UI Init & Event Wiring ─────────────────────────────────────────
+  function syncButtons() {
+    document.querySelectorAll('[data-theme-btn]').forEach(b => {
+      const on = b.dataset.themeBtn === state.theme;
+      b.style.background = on ? 'var(--primary)' : 'transparent';
+      b.style.color = on ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+    });
+    document.querySelectorAll('.cam-btn').forEach(b => {
+      const on = b.dataset.cam === state.camPreset;
+      b.style.background = on ? 'var(--primary)' : 'transparent';
+      b.style.color = on ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+    });
+    document.getElementById('loop-btn').textContent = state.loop ? 'Loop: On' : 'Loop: Off';
+  }
+
+  document.getElementById('beat-cards').innerHTML = BEATS.map((b, i) => `
+    <button data-beat="${i}" class="beat-card text-left rounded-lg border p-2.5 transition hover:opacity-95">
+      <div class="font-mono text-[11px] text-[var(--muted-foreground)]">${b.t0.toFixed(1)}–${b.t1.toFixed(1)}s</div>
+      <div class="font-semibold mt-0.5">${b.title}</div>
+      <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5 truncate">${b.short}</div>
+    </button>
+  `).join('');
+  document.querySelectorAll('.beat-card').forEach(btn => btn.addEventListener('click', () => {
+    const b = BEATS[Number(btn.dataset.beat)];
+    state.time = b.t0; state.playing = true; syncButtons(); startLoop();
+  }));
+
+  document.getElementById('play-btn').addEventListener('click', () => {
+    if (state.playing) { state.playing = false; stopAnimation(); draw(); }
+    else { if (state.time >= 10) state.time = 0; state.playing = true; startLoop(); }
+  });
+  document.getElementById('loop-btn').addEventListener('click', () => {
+    state.loop = !state.loop; syncButtons();
+  });
+  scrub.addEventListener('input', () => {
+    state.playing = false; state.time = Number(scrub.value); stopAnimation(); draw();
+  });
+  document.querySelectorAll('[data-theme-btn]').forEach(b => b.addEventListener('click', () => {
+    state.theme = b.dataset.themeBtn; syncButtons(); draw();
+  }));
+  document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', () => {
+    state.camPreset = b.dataset.cam; state.orbitYaw = 0; state.orbitPitch = 0; syncButtons(); draw();
+  }));
+
+  let drag = false, lx = 0, ly = 0;
+  canvas.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    state.orbitYaw -= (e.clientX - lx) * 0.008;
+    state.orbitPitch = clamp(state.orbitPitch + (e.clientY - ly) * 0.006, -0.45, 0.85);
+    lx = e.clientX; ly = e.clientY; draw();
+  });
+  canvas.addEventListener('pointerup', () => drag = false);
+  canvas.addEventListener('pointercancel', () => drag = false);
+  window.addEventListener('resize', draw);
+
+  syncButtons();
+  startLoop();
+})();
+</script>
+</body>
+</html>

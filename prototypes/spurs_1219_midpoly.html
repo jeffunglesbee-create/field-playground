@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tottenham 55' Goal — 19 Dec 2026 (Mid-Poly Maquette)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    canvas { touch-action: none; display: block; }
+    .mono-num { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-4">
+    <!-- Header -->
+    <div class="flex flex-wrap items-end justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-mono tracking-wider uppercase text-[var(--muted-foreground)]">Premier League · 19 Dec 2026 · Anfield</span>
+          <span id="loop-badge" class="text-xs font-mono px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">IDLE</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-semibold tracking-tight mt-0.5">Liverpool 2–1 Tottenham — Maddison’s 55' Equaliser Chain</h1>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs">
+        <div class="flex items-center gap-1 p-1 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+          <button data-theme-btn="daylight" class="px-2.5 py-1 rounded font-medium transition">Daylight</button>
+          <button data-theme-btn="evening" class="px-2.5 py-1 rounded font-medium transition">Evening</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Split -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- 3D Mid-Poly Stage -->
+      <div class="lg:col-span-8 rounded-xl border border-[var(--border)] overflow-hidden bg-[var(--card)]">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border)] text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="font-mono font-semibold px-1.5 py-0.5 rounded border border-[var(--border)] shrink-0">55' · 1–1</span>
+            <span class="font-medium truncate">Midfield regain (gap) → Kudus 1-2 → Jacquet → Dink over Alisson</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button data-cam="maquette" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">Full</button>
+            <button data-cam="box" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">Box</button>
+            <button data-cam="end" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">End</button>
+            <button data-cam="top" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">Top</button>
+            <button id="details-btn" class="px-2 py-1 rounded border border-[var(--border)] font-mono transition ml-1">Details: On</button>
+          </div>
+        </div>
+
+        <div id="stage-frame" class="relative w-full transition-colors duration-200" style="aspect-ratio: 16 / 10; min-height: 330px;">
+          <canvas id="stage" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+          <div id="stage-caption" class="pointer-events-none absolute left-3 bottom-2.5 text-xs font-mono opacity-80">Drag to orbit</div>
+          <div id="stage-note" class="pointer-events-none absolute right-3 bottom-2.5 text-xs font-mono opacity-80">Schematic XY · Unreported turnover marked “?”</div>
+        </div>
+
+        <!-- Compact Visual Legend -->
+        <div class="px-3.5 py-1.5 border-t border-[var(--border)] flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-[var(--muted-foreground)]">
+          <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:#0e716a"></span>Reported chain</span>
+          <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:#b4821e"></span>Dink finish / shot cone</span>
+          <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:#a54c08"></span>Unreported regain (?)</span>
+          <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:#9e3a38"></span>Defensive line</span>
+        </div>
+
+        <!-- Scrubber & Phase Commentary -->
+        <div class="px-3.5 py-2.5 border-t border-[var(--border)] space-y-2 text-xs">
+          <div class="flex items-center gap-2.5">
+            <button id="play-pause-btn" class="px-2.5 py-1 rounded border border-[var(--border)] font-mono font-medium shrink-0 hover:opacity-90 transition">Replay</button>
+            <input id="timeline-scrubber" type="range" min="0" max="1000" value="0" class="flex-1 accent-[var(--primary)] min-w-0" />
+            <span id="scrub-clock" class="font-mono mono-num text-[var(--muted-foreground)] shrink-0">0.0s</span>
+          </div>
+          <div id="phase-commentary" class="text-[var(--muted-foreground)] leading-relaxed min-h-[1.25rem]"></div>
+        </div>
+      </div>
+
+      <!-- Context / Chain Inspector -->
+      <div class="lg:col-span-4 space-y-3">
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 space-y-3">
+          <div>
+            <div class="text-xs font-mono uppercase tracking-wider text-[var(--muted-foreground)]">Possession &amp; Finish Chain</div>
+            <div id="step-list" class="mt-2 space-y-1.5 text-xs"></div>
+          </div>
+
+          <div class="pt-2.5 border-t border-[var(--border)] space-y-1.5">
+            <div class="text-xs font-mono uppercase tracking-wider text-[var(--muted-foreground)]">Match Facts</div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <div class="text-[var(--muted-foreground)]">Scorer</div>
+                <div class="font-medium mt-0.5">James Maddison</div>
+              </div>
+              <div>
+                <div class="text-[var(--muted-foreground)]">Official Assist</div>
+                <div class="font-medium mt-0.5">Mohammed Kudus</div>
+              </div>
+              <div>
+                <div class="text-[var(--muted-foreground)]">Beaten Defender</div>
+                <div class="font-medium mt-0.5">Jérémy Jacquet</div>
+              </div>
+              <div>
+                <div class="text-[var(--muted-foreground)]">Goalkeeper</div>
+                <div class="font-medium mt-0.5">Alisson Becker</div>
+              </div>
+              <div>
+                <div class="text-[var(--muted-foreground)]">Finish</div>
+                <div class="font-medium mt-0.5">Dink / chip (6-yd edge)</div>
+              </div>
+              <div>
+                <div class="text-[var(--muted-foreground)]">VAR Check</div>
+                <div class="font-medium mt-0.5">Confirmed 56'</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2.5 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)] leading-relaxed space-y-1.5">
+            <p><span class="font-medium text-[var(--foreground)]">Possession gap:</span> Text reports state Liverpool cleared a 54' corner and then “Maddison starts a move in the middle of the park,” without naming the exact interception/tackle that regained possession.</p>
+            <p><span class="font-medium text-[var(--foreground)]">Source discrepancy:</span> Premier League, Sports Mole, and Footi credit the one-two/assist to <strong>Kudus</strong>; The Guardian’s live blog noted exchanging passes with <strong>Tel</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ── Themes grounded in src/Palette.fs + warm oak/walnut plinth ─────
+  const THEMES = {
+    daylight: {
+      bg: '#f5f1e9', bgInner: '#fcfaf5', ink: '#1f1e1b', muted: '#6b655a',
+      shadow: 'rgba(31, 30, 27, 0.14)', contactShadow: 'rgba(20, 24, 20, 0.22)',
+      must: '#b4821e', mustEdge: '#8b5d00',
+      spurs: '#f4f1ea', spursRim: '#1e3a5f',     // Lilywhite porcelain w/ navy rim
+      liverpool: '#9e3a38', livRim: '#6d2322',   // Muted editorial crimson defenders
+      keeper: '#363b38', keeperAccent: '#a54c08',
+      teal: '#0e716a', caution: '#a54c08',
+      woodTop: '#d7c2a3', woodSide: '#c2a985', bevel: '#ece7dc', bevelSide: '#d7d0c3',
+      turfA: '#6c9166', turfB: '#658a5f', turfSide: '#557050',
+      line: 'rgba(252, 250, 245, 0.86)', goal: '#f7f5f0', net: 'rgba(252, 250, 245, 0.36)',
+      edge: 'rgba(31, 30, 27, 0.14)', baseAtt: '#ebe6dc', baseDef: '#dfd0cf'
+    },
+    evening: {
+      bg: '#131210', bgInner: '#1b1916', ink: '#ece8df', muted: '#999285',
+      shadow: 'rgba(0, 0, 0, 0.48)', contactShadow: 'rgba(0, 0, 0, 0.45)',
+      must: '#d4b054', mustEdge: '#f3d98b',
+      spurs: '#e6e1d7', spursRim: '#60a5fa',
+      liverpool: '#7f3332', livRim: '#c95c5a',
+      keeper: '#706a5f', keeperAccent: '#fbbf24',
+      teal: '#2dd4bf', caution: '#fbbf24',
+      woodTop: '#3e3326', woodSide: '#2c241b', bevel: '#26231e', bevelSide: '#1c1915',
+      turfA: '#283d2c', turfB: '#233627', turfSide: '#19261b',
+      line: 'rgba(236, 232, 223, 0.50)', goal: '#ded9ce', net: 'rgba(220, 215, 204, 0.22)',
+      edge: 'rgba(236, 232, 223, 0.13)', baseAtt: '#36322b', baseDef: '#2f2222'
+    }
+  };
+
+  // ── Verified Sequence: Liverpool 1–1 Tottenham (Maddison 55') ──────
+  // Full attacking half + middle circle shown (X: -8 .. 50, Z: -30 .. 30)
+  const STEPS = [
+    {
+      id: 'corner', label: "54' Corner & VdV header", kind: 'corner',
+      x: 49.0, z: -32.0, tx: 42.0, tz: -2.0, h: 4.8, who: 'Corner',
+      note: "54' — Following Tel's 53' shot forced wide by Alisson, Spurs swing in the corner and Micky van de Ven wins a header without full conviction."
+    },
+    {
+      id: 'clear', label: "54' Liverpool clear lines", kind: 'clear',
+      x: 42.0, z: -2.0, tx: 2.0, tz: 3.0, h: 5.5, who: 'Liverpool',
+      note: "54' — Liverpool take a moment inside the box, then clear their lines upfield toward the middle third."
+    },
+    {
+      id: 'regain', label: "54'–55' Unreported regain (?)", kind: 'gap',
+      x: 2.0, z: 3.0, tx: 6.5, tz: 5.5, h: 0.2, who: '?',
+      note: "54'–55' — Exact turnover not named in text reports. After Liverpool cleared Van de Ven's header, Maddison takes possession in the middle of the park."
+    },
+    {
+      id: 'drive', label: "55' Maddison drives inside-right", kind: 'carry',
+      x: 6.5, z: 5.5, tx: 28.0, tz: 11.5, h: 0, who: 'Maddison',
+      note: "55' — Maddison carries forward from the middle of the park down the inside-right channel toward Liverpool's box."
+    },
+    {
+      id: 'give', label: "55' Pass to Kudus (right of box)", kind: 'pass',
+      x: 28.0, z: 11.5, tx: 39.5, tz: 15.5, h: 0.6, who: 'Maddison',
+      note: "55' — Maddison plays the ball wide into Mohammed Kudus on the right of the box (official assist; Guardian MBM noted Tel)."
+    },
+    {
+      id: 'return', label: "55' Kudus reverse pass (1-2)", kind: 'pass',
+      x: 39.5, z: 15.5, tx: 40.5, tz: 8.0, h: 0.4, who: 'Kudus',
+      note: "55' — Kudus picks out Maddison's continuation run toward the six-yard box with a reverse pass."
+    },
+    {
+      id: 'beat', label: "55' Double touch past Jacquet", kind: 'carry',
+      x: 40.5, z: 8.0, tx: 44.8, tz: 6.4, h: 0, who: 'Maddison',
+      note: "55' — Maddison's quick double touch rides weak challenges and takes Jérémy Jacquet out of the play at the right edge of the six-yard box."
+    },
+    {
+      id: 'finish', label: "55' Dink over Alisson (1–1)", kind: 'shot',
+      x: 44.8, z: 6.4, y0: 0.45, tx: 50.0, tz: -1.4, ty: 1.5, h: 2.35, who: 'Maddison',
+      note: "55' — From a tight angle, Maddison dinks a deft finish over the onrushing Alisson Becker to level it 1–1 (VAR confirmed 56')."
+    }
+  ];
+
+  // Supporting figures with smooth start -> end tactical movement (illustrative)
+  const KUDUS_PATH = { x0: 32.0, z0: 21.0, x1: 39.8, z1: 16.0, x2: 43.2, z2: 12.2 };
+
+  const LIV_DEFS = [
+    { id: 'alisson', x: 47.6, z: 0.4, tx: 46.2, tz: 3.4, keeper: true, label: 'Alisson' },
+    { id: 'jacquet', x: 38.6, z: 8.6, tx: 43.2, tz: 7.4, label: 'Jacquet', chase: true, trail: true },
+    { id: 'araujo',  x: 37.5, z: -2.0, tx: 41.6, tz: -1.8, label: 'Araújo' },
+    { id: 'kerkez',  x: 34.5, z: -15.5, tx: 39.2, tz: -11.5, label: 'Kerkez' },
+    { id: 'szobo',   x: 31.0, z: 18.5, tx: 36.4, tz: 16.8, label: '' },  // Szoboszlai
+    { id: 'nyoni',   x: 13.5, z: 2.5, tx: 29.0, tz: 5.5, label: 'Nyoni', trail: true },
+    { id: 'mac',     x: 9.0, z: -7.0, tx: 22.5, tz: -4.0, label: '' },   // Mac Allister
+    { id: 'wirtz',   x: 4.5, z: -12.0, tx: 14.0, tz: -9.5, label: '' },  // Wirtz
+    { id: 'gakpo',   x: -1.5, z: -19.0, tx: 7.5, tz: -16.5, label: '' }, // Gakpo
+    { id: 'barcola', x: -2.5, z: 15.5, tx: 7.0, tz: 14.0, label: '' },   // Barcola
+    { id: 'isak',    x: -14.0, z: -2.0, tx: -5.5, tz: -1.0, label: '' }  // Isak
+  ];
+
+  const SPURS_EXTRA = [
+    { id: 'solanke', x: 33.5, z: -3.5, tx: 42.2, tz: -0.6, label: 'Solanke', trail: true },
+    { id: 'tel',     x: 20.0, z: -12.5, tx: 31.5, tz: -7.5, label: 'Tel', trail: true },
+    { id: 'fern',    x: -1.0, z: -4.0, tx: 11.5, tz: -1.5, label: '' },   // Fernandes
+    { id: 'tonali',  x: -15.5, z: 1.5, tx: -4.5, tz: 3.0, label: '' },    // Tonali
+    { id: 'robbo',   x: -22.5, z: -16.0, tx: -11.5, tz: -13.0, label: '' }, // Robertson
+    { id: 'porro',   x: -26.5, z: 17.0, tx: -16.0, tz: 15.5, label: '' },  // Porro
+    { id: 'vdv',     x: -31.5, z: -5.0, tx: -23.0, tz: -3.5, label: '' },   // van de Ven
+    { id: 'vh',      x: -32.0, z: 6.5, tx: -24.0, tz: 7.0, label: '' },     // van Hecke
+    { id: 'kinsky',  x: -47.0, z: 0.0, tx: -45.2, tz: 0.0, keeper: true, label: 'Kinský' }
+  ];
+
+  // ── State ──────────────────────────────────────────────────────────
+  let state = {
+    theme: 'daylight',
+    showDetails: true,
+    cam: { yaw: -0.60, pitch: 0.62, zoom: 0.98, tx: 0 },
+    targetCam: null,
+    animT: 0,
+    paused: false,
+    rafId: null,
+    timerId: null
+  };
+
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const stageFrame = document.getElementById('stage-frame');
+  const loopBadge = document.getElementById('loop-badge');
+
+  // ── 3D Helpers (Orthographic Isometric) ────────────────────────────
+  const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const dot = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+  const hexToRgb = hex => { const n = parseInt(hex.slice(1), 16); return [(n>>16)&255, (n>>8)&255, n&255]; };
+  const shadeHex = (hex, f) => {
+    const [r, g, b] = hexToRgb(hex);
+    const c = v => Math.max(0, Math.min(255, Math.round(v)));
+    return `rgb(${c(r*f)},${c(g*f)},${c(b*f)})`;
+  };
+  const KEY_LIGHT = norm([-0.55, 0.85, -0.35]);
+  const lightFactor = n => 0.72 + 0.32 * Math.max(0, dot(norm(n), KEY_LIGHT));
+
+  function getCam(w, h) {
+    const { yaw, pitch, zoom, tx = 0 } = state.cam;
+    const dist = 230, target = [tx, 1.0, 0];
+    const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const eye = [target[0]+dist*cp*sy, target[1]+dist*sp, target[2]+dist*cp*cy];
+    const fwd = norm(sub(target, eye));
+    const right = norm(cross(fwd, [0, 1, 0]));
+    const up = cross(right, fwd);
+    const scale = Math.min(w / 138, h / 96) * zoom;
+    return {
+      eye, fwd, scale,
+      project(p) {
+        const d = sub(p, eye);
+        return { x: w/2 + dot(d, right)*scale, y: h/2 - dot(d, up)*scale, z: dot(d, fwd) };
+      }
+    };
+  }
+
+  function poly(cam, pts, fill, stroke, lw = 1) {
+    const pr = pts.map(p => cam.project(p));
+    ctx.beginPath();
+    pr.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+  function line3D(cam, pts, stroke, lw = 1.2, dash = null) {
+    if (pts.length < 2) return;
+    ctx.save();
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    pts.forEach((p, i) => { const pr = cam.project(p); i ? ctx.lineTo(pr.x, pr.y) : ctx.moveTo(pr.x, pr.y); });
+    ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.restore();
+  }
+  function circlePts(cx, cz, r, y = 0, seg = 24, a0 = 0, a1 = Math.PI*2) {
+    const pts = [];
+    for (let i = 0; i <= seg; i++) {
+      const a = a0 + (a1 - a0) * (i / seg);
+      pts.push([cx + Math.cos(a)*r, y, cz + Math.sin(a)*r]);
+    }
+    return pts;
+  }
+  function slab(cam, ring, yTop, yBot, topFill, sideHex, edge, shadowHex) {
+    if (shadowHex) poly(cam, ring.map(([x,,z]) => [x+1.5, yBot-0.6, z+2.0]), shadowHex, null);
+    const quads = [];
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], b = ring[(i+1)%ring.length];
+      const n = norm(cross(sub(b, a), [0,-1,0]));
+      const mid = [(a[0]+b[0])/2, (yTop+yBot)/2, (a[2]+b[2])/2];
+      if (dot(n, sub(cam.eye, mid)) > 0) {
+        quads.push({ pts: [[a[0],yTop,a[2]],[b[0],yTop,b[2]],[b[0],yBot,b[2]],[a[0],yBot,a[2]]], d: dot(sub(mid,cam.eye),cam.fwd), f: lightFactor(n) });
+      }
+    }
+    quads.sort((p, q) => q.d - p.d);
+    for (const q of quads) poly(cam, q.pts, shadeHex(sideHex, q.f*0.95), edge, 0.6);
+    poly(cam, ring.map(([x,,z]) => [x,yTop,z]), topFill, edge, 0.8);
+  }
+
+  function drawScaleFigure(cam, x, z, bodyHex, rimHex, baseHex, t, opts = {}) {
+    const h = opts.keeper ? 4.4 : 4.1;
+    const s = cam.scale;
+    const sh = cam.project([x + 0.35, 0.05, z + 0.45]);
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(sh.x, sh.y, 1.32 * s, 0.7 * s, 0, 0, Math.PI * 2);
+    ctx.fillStyle = t.contactShadow;
+    ctx.fill();
+    ctx.restore();
+
+    if (opts.ring) {
+      line3D(cam, circlePts(x, z, 1.85, 0.12, 24), opts.ring, 2.0);
+      ctx.save(); ctx.globalAlpha = 0.18;
+      poly(cam, circlePts(x, z, 1.85, 0.11, 24), opts.ring, null);
+      ctx.restore();
+    }
+
+    const drawBand = (y0, y1, r0, r1, col, seg = 12) => {
+      const b = circlePts(x, z, r0, y0, seg);
+      const top = circlePts(x, z, r1, y1, seg);
+      const quads = [];
+      for (let i = 0; i < seg; i++) {
+        const q = [b[i], b[i+1], top[i+1], top[i]];
+        const n = norm(cross(sub(top[i], b[i]), sub(b[i+1], b[i])));
+        const mid = [(q[0][0]+q[2][0])/2, (y0+y1)/2, (q[0][2]+q[2][2])/2];
+        if (dot(n, sub(cam.eye, mid)) > 0) quads.push({ q, d: dot(sub(mid, cam.eye), cam.fwd), f: lightFactor(n) });
+      }
+      quads.sort((p, q) => q.d - p.d);
+      for (const item of quads) poly(cam, item.q, shadeHex(col, item.f), null);
+      poly(cam, top, shadeHex(col, lightFactor([0,1,0])), null);
+    };
+
+    drawBand(0.06, 0.36, 1.05, 0.96, baseHex, 12);
+    drawBand(0.36, 0.56, 0.90, 0.84, rimHex, 12);
+    drawBand(0.56, h * 0.62, 0.72, 0.88, bodyHex, 12);
+    drawBand(h * 0.62, h * 0.76, 0.88, 0.58, bodyHex, 12);
+
+    const hp = cam.project([x, h * 0.89, z]);
+    const hr = Math.max(2.6, 0.56 * s);
+    const grad = ctx.createRadialGradient(hp.x - hr*0.32, hp.y - hr*0.32, hr*0.1, hp.x, hp.y, hr);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.5, bodyHex);
+    grad.addColorStop(1, shadeHex(bodyHex, 0.70));
+    ctx.beginPath(); ctx.arc(hp.x, hp.y, hr, 0, Math.PI * 2); ctx.fillStyle = grad; ctx.fill();
+    if (opts.keeper) {
+      ctx.beginPath(); ctx.arc(hp.x, hp.y - hr*0.12, hr*0.92, Math.PI*1.05, Math.PI*1.95);
+      ctx.strokeStyle = t.keeperAccent; ctx.lineWidth = Math.max(1.6, hr*0.36); ctx.stroke();
+    }
+
+    if (opts.label) {
+      const lp = cam.project([x, h + 1.55, z]);
+      ctx.font = '600 10px ui-monospace, SFMono-Regular, monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const wTxt = ctx.measureText(opts.label).width + 8;
+      ctx.fillStyle = state.theme === 'daylight' ? 'rgba(255,253,248,0.9)' : 'rgba(20,19,17,0.88)';
+      ctx.fillRect(lp.x - wTxt/2, lp.y - 7, wTxt, 14);
+      ctx.strokeStyle = opts.ring || rimHex; ctx.lineWidth = 0.8;
+      ctx.strokeRect(lp.x - wTxt/2, lp.y - 7, wTxt, 14);
+      ctx.fillStyle = t.ink;
+      ctx.fillText(opts.label, lp.x, lp.y + 0.5);
+    }
+  }
+
+  function drawGoalNet(cam, t, dir = 1) {
+    const gx = dir * 50, back = dir * 52.8, h = 3.2, hw = 4.2;
+    poly(cam, [[back,0,-hw],[back,0,hw],[back,h,hw],[back,h,-hw]], t.net, null);
+    poly(cam, [[gx,h,-hw],[back,h,-hw],[back,h,hw],[gx,h,hw]], t.net, null);
+    const gridCol = state.theme === 'daylight' ? 'rgba(255,255,255,0.45)' : 'rgba(220,215,204,0.28)';
+    for (let z = -hw; z <= hw + 0.01; z += 0.7) {
+      line3D(cam, [[back,0,z],[back,h,z]], gridCol, 0.55);
+      line3D(cam, [[gx,h,z],[back,h,z]], gridCol, 0.55);
+    }
+    for (let y = 0; y <= h + 0.01; y += 0.64) {
+      line3D(cam, [[back,y,-hw],[back,y,hw]], gridCol, 0.55);
+      line3D(cam, [[gx,y,-hw],[back,y,-hw]], gridCol, 0.55);
+      line3D(cam, [[gx,y,hw],[back,y,hw]], gridCol, 0.55);
+    }
+    line3D(cam, [[gx,0,-hw],[gx,h,-hw],[gx,h,hw],[gx,0,hw]], t.goal, 2.3);
+    line3D(cam, [[gx,h,-hw],[back,h,-hw],[back,0,-hw]], t.goal, 0.9);
+    line3D(cam, [[gx,h,hw],[back,h,hw],[back,0,hw]], t.goal, 0.9);
+    line3D(cam, [[back,h,-hw],[back,h,hw]], t.goal, 0.9);
+  }
+
+  function sampleQuad(p0, p2, h, prog, steps = 26) {
+    const p1 = [(p0[0]+p2[0])/2, Math.max(p0[1], p2[1]) + h, (p0[2]+p2[2])/2];
+    const maxI = Math.max(1, Math.floor(steps * prog));
+    const pts = [];
+    for (let i = 0; i <= maxI; i++) {
+      const u = i / steps, iu = 1 - u;
+      pts.push([
+        iu*iu*p0[0] + 2*iu*u*p1[0] + u*u*p2[0],
+        iu*iu*p0[1] + 2*iu*u*p1[1] + u*u*p2[1],
+        iu*iu*p0[2] + 2*iu*u*p1[2] + u*u*p2[2]
+      ]);
+    }
+    return pts;
+  }
+
+  function drawRibbonArc(cam, pts, fillCol, edgeCol, widthPx) {
+    if (pts.length < 2) return;
+    line3D(cam, pts, edgeCol, widthPx + 2.0);
+    line3D(cam, pts, fillCol, widthPx);
+    line3D(cam, pts.map(p => [p[0], p[1] + 0.14, p[2]]), 'rgba(255,255,255,0.42)', Math.max(0.8, widthPx * 0.25));
+  }
+
+  // ── Main Draw ──────────────────────────────────────────────────────
+  function draw() {
+    const rect = stageFrame.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(200, Math.round(rect.width)), h = Math.max(200, Math.round(rect.height));
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const t = THEMES[state.theme];
+    stageFrame.style.background = `radial-gradient(circle at 50% 42%, ${t.bgInner} 0%, ${t.bg} 100%)`;
+    document.getElementById('stage-caption').style.color = t.muted;
+    document.getElementById('stage-note').style.color = t.muted;
+    ctx.clearRect(0, 0, w, h);
+
+    const cam = getCam(w, h);
+
+    // Full 100x68 bevelled tabletop plinth
+    slab(cam, [[-57,0,-40],[57,0,-40],[57,0,40],[-57,0,40]], -1.2, -4.6, t.woodTop, t.woodSide, t.edge, t.shadow);
+    slab(cam, [[-54,0,-37],[54,0,-37],[54,0,37],[-54,0,37]], -0.25, -1.2, t.bevel, t.bevelSide, t.edge, null);
+    slab(cam, [[-50,0,-34],[50,0,-34],[50,0,34],[-50,0,34]], 0, -0.25, t.turfA, t.turfSide, t.edge, null);
+
+    // Mowed turf stripes (10 alternating 10-unit bands)
+    for (let i = 0; i < 10; i++) {
+      const x0 = -50 + i * 10;
+      poly(cam, [[x0,0.02,-34],[x0+10,0.02,-34],[x0+10,0.02,34],[x0,0.02,34]], i%2===0 ? t.turfA : t.turfB, null);
+    }
+
+    // Full pitch markings
+    line3D(cam, [[-50,0.05,-34],[50,0.05,-34],[50,0.05,34],[-50,0.05,34],[-50,0.05,-34]], t.line, 1.3);
+    line3D(cam, [[0,0.05,-34],[0,0.05,34]], t.line, 1.2);
+    line3D(cam, circlePts(0, 0, 9.15, 0.05, 36), t.line, 1.15);
+    poly(cam, circlePts(0, 0, 0.45, 0.06, 10), t.line, null);
+    for (const dir of [-1, 1]) {
+      const gx = dir * 50;
+      line3D(cam, [[gx,0.05,-20.16],[gx-dir*16.5,0.05,-20.16],[gx-dir*16.5,0.05,20.16],[gx,0.05,20.16]], t.line, 1.25);
+      line3D(cam, [[gx,0.05,-9.16],[gx-dir*5.5,0.05,-9.16],[gx-dir*5.5,0.05,9.16],[gx,0.05,9.16]], t.line, 1.1);
+      const a0 = dir === 1 ? Math.PI - 0.65 : -0.65;
+      const a1 = dir === 1 ? Math.PI + 0.65 : 0.65;
+      line3D(cam, circlePts(gx - dir*11, 0, 9.15, 0.05, 18, a0, a1), t.line, 1.05);
+      poly(cam, circlePts(gx - dir*11, 0, 0.42, 0.06, 10), t.line, null);
+    }
+
+    // Architectural & tactical pitch details (toggled by Details: On/Off)
+    if (state.showDetails) {
+      // Subtle pitch-third lines
+      ctx.save(); ctx.globalAlpha = 0.25;
+      line3D(cam, [[-16.7,0.04,-34],[-16.7,0.04,34]], t.line, 0.9, [4, 6]);
+      line3D(cam, [[16.7,0.04,-34],[16.7,0.04,34]], t.line, 0.9, [4, 6]);
+      ctx.restore();
+
+      // Attacking 18-yard box tint
+      ctx.save(); ctx.globalAlpha = state.theme === 'daylight' ? 0.07 : 0.09;
+      poly(cam, [[50,0.04,-20.16],[33.5,0.04,-20.16],[33.5,0.04,20.16],[50,0.04,20.16]], t.must, null);
+      ctx.restore();
+
+      // Corner arcs & 4 delicate corner flags
+      const corners = [
+        [-50, -34, 0, Math.PI/2], [50, -34, Math.PI/2, Math.PI],
+        [50, 34, Math.PI, Math.PI*1.5], [-50, 34, Math.PI*1.5, Math.PI*2]
+      ];
+      for (const [cx, cz, a0, a1] of corners) {
+        line3D(cam, circlePts(cx, cz, 2.0, 0.05, 10, a0, a1), t.line, 1.0);
+        line3D(cam, [[cx,0,cz],[cx,2.6,cz]], t.goal, 1.2);
+        poly(cam, [[cx,2.6,cz],[cx + (cx>0?-1.5:1.5),2.2,cz],[cx,1.8,cz]], t.caution, null);
+      }
+
+      // Technical areas & low-poly dugouts along far touchline (Anfield Main Stand side)
+      for (const [bx, col] of [[-18, t.spursRim], [18, t.livRim]]) {
+        line3D(cam, [[bx-6,0.05,-34.4],[bx-6,0.05,-36.2],[bx+6,0.05,-36.2],[bx+6,0.05,-34.4]], t.line, 0.9, [2, 2]);
+        slab(cam, [[bx-5.2,0,-36.5],[bx+5.2,0,-36.5],[bx+5.2,0,-35.1],[bx-5.2,0,-35.1]], 1.4, 0, t.bevel, col, t.edge, null);
+      }
+
+      // Verified Kop-end direction label (Guardian MBM: "kicking towards the Kop now")
+      const kopPt = cam.project([53.5, 0.2, 25]);
+      ctx.save();
+      ctx.font = '700 9.5px ui-monospace, SFMono-Regular, monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = t.muted;
+      ctx.fillText('→ THE KOP', kopPt.x, kopPt.y);
+      ctx.restore();
+    }
+
+    const prog = state.animT;
+    const weights = [0.11, 0.13, 0.08, 0.18, 0.12, 0.11, 0.11, 0.16];
+    const starts = [0];
+    for (let i = 0; i < weights.length - 1; i++) starts.push(starts[i] + weights[i]);
+
+    // Step 0..7 local progress helper
+    const lp = i => Math.max(0, Math.min(1, (prog - starts[i]) / weights[i]));
+    let activeIdx = 0;
+    for (let i = 0; i < weights.length; i++) if (prog >= starts[i]) activeIdx = i;
+
+    // Unreported regain marker ("?") in middle third (Step 2)
+    const gapPr = cam.project([STEPS[2].x, 0.25, STEPS[2].z]);
+    line3D(cam, circlePts(STEPS[2].x, STEPS[2].z, 2.3, 0.1, 20), t.caution, 1.6, [3, 3]);
+    ctx.save();
+    ctx.font = '700 12px ui-monospace, SFMono-Regular, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = t.caution;
+    ctx.fillText('?', gapPr.x, gapPr.y - 1);
+    ctx.restore();
+
+    // Draw chain paths (0..6)
+    for (let i = 0; i < 7; i++) {
+      const s = STEPS[i];
+      const sp = lp(i);
+      if (sp <= 0) continue;
+      const pts = sampleQuad([s.x, 0.24, s.z], [s.tx, 0.24, s.tz], s.h || 0, sp, 22);
+      const col = s.kind === 'gap' ? t.caution
+        : s.kind === 'clear' ? t.liverpool
+        : s.kind === 'corner' ? t.muted
+        : t.teal;
+      const dash = s.kind === 'carry' ? null
+        : s.kind === 'gap' ? [2, 4]
+        : s.kind === 'corner' || s.kind === 'clear' ? [3, 4]
+        : [5, 4];
+      const dim = (s.kind === 'corner' || s.kind === 'clear') && activeIdx >= 3;
+      ctx.save();
+      if (dim) ctx.globalAlpha = 0.42;
+      line3D(cam, pts, col, s.kind === 'carry' ? 2.8 : 2.1, dash);
+      if (sp < 1) {
+        const tip = cam.project(pts[pts.length - 1]);
+        ctx.beginPath(); ctx.arc(tip.x, tip.y, 4.1, 0, Math.PI*2); ctx.fillStyle = col; ctx.fill();
+        ctx.lineWidth = 1.4; ctx.strokeStyle = t.bgInner; ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Dynamic Maddison position across the chain (holds near midfield during 54' clearance)
+    let madX = STEPS[3].x, madZ = STEPS[3].z;
+    if (prog < starts[3]) {
+      madX = STEPS[3].x; madZ = STEPS[3].z;
+    } else if (prog < starts[4]) {
+      const p3 = lp(3);
+      madX = STEPS[3].x + (STEPS[3].tx - STEPS[3].x) * p3;
+      madZ = STEPS[3].z + (STEPS[3].tz - STEPS[3].z) * p3;
+    } else if (prog < starts[6]) {
+      const pRun = Math.max(0, Math.min(1, (prog - starts[4]) / (weights[4] + weights[5])));
+      madX = STEPS[3].tx + (STEPS[5].tx - STEPS[3].tx) * pRun;
+      madZ = STEPS[3].tz + (STEPS[5].tz - STEPS[3].tz) * pRun;
+    } else {
+      const p6 = lp(6);
+      madX = STEPS[6].x + (STEPS[6].tx - STEPS[6].x) * p6;
+      madZ = STEPS[6].z + (STEPS[6].tz - STEPS[6].z) * p6;
+    }
+
+    const easeIO = u => u < 0.5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2)/2;
+    const moveP = easeIO(Math.max(0, Math.min(1, (prog - starts[2]) / (0.86 - starts[2]))));
+    const finP = lp(7);
+
+    const figures = [];
+    // Maddison
+    figures.push({
+      x: madX, z: madZ, body: t.spurs, rim: activeIdx >= 6 ? t.mustEdge : t.spursRim, base: t.baseAtt,
+      ring: activeIdx >= 6 ? t.must : (activeIdx >= 2 ? t.teal : null), label: 'Maddison'
+    });
+
+    // Kudus (darts to right side of box to receive pass, then tucks in after 1-2 return)
+    let kudX = KUDUS_PATH.x0, kudZ = KUDUS_PATH.z0;
+    if (prog < starts[5]) {
+      const pk = easeIO(Math.max(0, Math.min(1, (prog - starts[2]) / (starts[5] - starts[2]))));
+      kudX = KUDUS_PATH.x0 + (KUDUS_PATH.x1 - KUDUS_PATH.x0) * pk;
+      kudZ = KUDUS_PATH.z0 + (KUDUS_PATH.z1 - KUDUS_PATH.z0) * pk;
+    } else {
+      const pt = easeIO(Math.max(0, Math.min(1, (prog - starts[5]) / (1 - starts[5]))));
+      kudX = KUDUS_PATH.x1 + (KUDUS_PATH.x2 - KUDUS_PATH.x1) * pt;
+      kudZ = KUDUS_PATH.z1 + (KUDUS_PATH.z2 - KUDUS_PATH.z1) * pt;
+    }
+    if (state.showDetails && prog > starts[2] + 0.03) {
+      ctx.save(); ctx.globalAlpha = 0.36;
+      line3D(cam, [[KUDUS_PATH.x0, 0.11, KUDUS_PATH.z0], [kudX, 0.11, kudZ]], t.teal, 1.15, [2, 3]);
+      ctx.restore();
+    }
+    figures.push({
+      x: kudX, z: kudZ, body: t.spurs, rim: t.spursRim, base: t.baseAtt,
+      ring: activeIdx === 4 || activeIdx === 5 ? t.teal : null, label: 'Kudus'
+    });
+
+    // Extra Spurs players (off-ball runners + advancing midfield/back line + GK Kinský)
+    for (const p of SPURS_EXTRA) {
+      const px = p.x + (p.tx - p.x) * moveP;
+      const pz = p.z + (p.tz - p.z) * moveP;
+      if (state.showDetails && p.trail && prog > 0.04) {
+        ctx.save(); ctx.globalAlpha = 0.32;
+        line3D(cam, [[p.x, 0.11, p.z], [px, 0.11, pz]], t.spursRim, 1.1, [2, 3]);
+        ctx.restore();
+      }
+      figures.push({
+        x: px, z: pz,
+        body: p.keeper ? t.keeper : t.spurs,
+        rim: p.keeper ? t.keeperAccent : t.spursRim,
+        base: t.baseAtt,
+        keeper: !!p.keeper,
+        label: p.label
+      });
+    }
+
+    // Liverpool defenders + midfielders + forwards (synchronized retreat + Jacquet beaten)
+    const backLinePts = {};
+    for (const d of LIV_DEFS) {
+      let dx = d.x + (d.tx - d.x) * moveP;
+      let dz = d.z + (d.tz - d.z) * moveP;
+      if (d.keeper) {
+        // Alisson holds near line, then rushes out on the finish
+        const rush = easeIO(finP);
+        dx = d.x + (d.tx - d.x) * rush;
+        dz = d.z + (d.tz - d.z) * rush;
+      } else if (d.chase) {
+        // Jacquet lunges past slightly as Maddison's double touch beats him
+        const beat = lp(6);
+        dx -= beat * 1.1;
+        dz += beat * 0.9;
+      }
+      if (d.id === 'szobo' || d.id === 'jacquet' || d.id === 'araujo' || d.id === 'kerkez') {
+        backLinePts[d.id] = [dx, 0.12, dz];
+      }
+      if (state.showDetails && d.trail && prog > 0.04) {
+        ctx.save(); ctx.globalAlpha = 0.34;
+        line3D(cam, [[d.x, 0.11, d.z], [dx, 0.11, dz]], t.liverpool, 1.1, [2, 3]);
+        ctx.restore();
+      }
+      figures.push({
+        x: dx, z: dz,
+        body: d.keeper ? t.keeper : t.liverpool,
+        rim: d.keeper ? t.keeperAccent : t.livRim,
+        base: t.baseDef, keeper: !!d.keeper, label: d.label
+      });
+    }
+
+    // Live moving defensive back-line connector
+    if (state.showDetails && backLinePts.szobo && backLinePts.jacquet && backLinePts.araujo && backLinePts.kerkez) {
+      ctx.save(); ctx.globalAlpha = 0.48;
+      line3D(cam, [backLinePts.szobo, backLinePts.jacquet, backLinePts.araujo, backLinePts.kerkez], t.liverpool, 1.5, [4, 4]);
+      ctx.restore();
+    }
+
+    drawGoalNet(cam, t, -1);
+    drawGoalNet(cam, t, 1);
+    figures.forEach(f => { f.d = dot(sub([f.x, 1.8, f.z], cam.eye), cam.fwd); });
+    figures.sort((a, b) => b.d - a.d);
+    for (const f of figures) drawScaleFigure(cam, f.x, f.z, f.body, f.rim, f.base, t, f);
+
+    // Dinked finish ribbon (Step 7)
+    if (finP > 0) {
+      const sh = STEPS[7];
+      if (state.showDetails) {
+        ctx.save(); ctx.globalAlpha = 0.16;
+        poly(cam, [[sh.x,0.09,sh.z],[50,0.09,-4.2],[50,0.09,4.2]], t.must, null);
+        ctx.restore();
+        line3D(cam, [[sh.x,0.11,sh.z],[sh.tx,0.11,sh.tz]], 'rgba(0,0,0,0.28)', 1.0, [3, 4]);
+      }
+      const arc = sampleQuad([sh.x, sh.y0, sh.z], [sh.tx, sh.ty, sh.tz], sh.h, finP, 28);
+      drawRibbonArc(cam, arc, t.must, t.mustEdge, 3.6);
+      const tip = cam.project(arc[arc.length - 1]);
+      ctx.beginPath(); ctx.arc(tip.x, tip.y, 4.6, 0, Math.PI * 2);
+      ctx.fillStyle = '#fffdf8'; ctx.fill();
+      ctx.lineWidth = 1.6; ctx.strokeStyle = t.mustEdge; ctx.stroke();
+      if (finP > 0.85) {
+        const tgt = cam.project([sh.tx, sh.ty, sh.tz]);
+        ctx.beginPath(); ctx.arc(tgt.x, tgt.y, 7 + (1 - finP) * 26, 0, Math.PI * 2);
+        ctx.strokeStyle = t.must; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+    }
+
+    // Scrubber & step commentary
+    document.getElementById('timeline-scrubber').value = String(Math.round(prog * 1000));
+    document.getElementById('scrub-clock').textContent = `${(prog * 16.0).toFixed(1)}s / 16.0s`;
+    document.getElementById('play-pause-btn').textContent = prog >= 1 ? 'Replay' : (state.paused ? 'Play' : 'Pause');
+    document.getElementById('phase-commentary').textContent = STEPS[activeIdx].note;
+
+    document.querySelectorAll('[data-step-idx]').forEach(el => {
+      const i = Number(el.dataset.stepIdx);
+      const on = i === activeIdx;
+      el.style.borderColor = on ? (STEPS[i].kind === 'gap' ? t.caution : t.must) : 'var(--border)';
+      el.style.background = on ? 'var(--accent)' : 'transparent';
+    });
+  }
+
+  // ── Resilient Animation Loop (frame-0 sync + 45ms rAF backup) ──────
+  function setLoopBadge(running) {
+    loopBadge.textContent = running ? 'ANIMATING' : 'IDLE';
+    loopBadge.style.borderColor = running ? THEMES[state.theme].must : '';
+    loopBadge.style.color = running ? THEMES[state.theme].must : '';
+  }
+  function stopAnimation() {
+    if (state.rafId != null) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+    if (state.timerId != null) { clearTimeout(state.timerId); state.timerId = null; }
+    setLoopBadge(false);
+  }
+  function startAnimation(reset = false) {
+    if (reset) { state.animT = 0; state.paused = false; }
+    draw();
+    if (!((!state.paused && state.animT < 1) || state.targetCam)) { stopAnimation(); return; }
+    setLoopBadge(true);
+    if (state.rafId != null || state.timerId != null) return;
+    let last = Date.now(), pending = false;
+    const schedule = () => {
+      if (pending) return;
+      pending = true;
+      let fired = false;
+      const run = () => {
+        if (fired) return;
+        fired = true; pending = false;
+        if (state.rafId != null) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+        if (state.timerId != null) { clearTimeout(state.timerId); state.timerId = null; }
+        tick();
+      };
+      if (typeof requestAnimationFrame === 'function') state.rafId = requestAnimationFrame(run);
+      state.timerId = setTimeout(run, 45);
+    };
+    const tick = () => {
+      const now = Date.now();
+      const dt = Math.max(0.016, Math.min(0.06, (now - last) / 1000));
+      last = now;
+      let busy = false;
+      if (!state.paused && state.animT < 1) {
+        state.animT = Math.min(1, state.animT + dt / 6.4);
+        if (state.animT < 1) busy = true;
+      }
+      if (state.targetCam) {
+        const k = 1 - Math.pow(0.001, dt);
+        let moved = false;
+        for (const key of ['yaw', 'pitch', 'zoom', 'tx']) {
+          const d = state.targetCam[key] - state.cam[key];
+          if (Math.abs(d) > 0.002) { state.cam[key] += d * k; moved = true; }
+          else state.cam[key] = state.targetCam[key];
+        }
+        if (moved) busy = true; else state.targetCam = null;
+      }
+      try { draw(); } catch (e) { console.error(e); stopAnimation(); return; }
+      if (busy) schedule(); else stopAnimation();
+    };
+    schedule();
+  }
+
+  function syncUI() {
+    document.querySelectorAll('[data-theme-btn]').forEach(b => {
+      const on = b.dataset.themeBtn === state.theme;
+      b.style.background = on ? 'var(--primary)' : 'transparent';
+      b.style.color = on ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+    });
+    const db = document.getElementById('details-btn');
+    if (db) db.textContent = state.showDetails ? 'Details: On' : 'Details: Off';
+    document.getElementById('step-list').innerHTML = STEPS.map((s, i) =>
+      `<div data-step-idx="${i}" class="px-2 py-1.5 rounded border border-[var(--border)] font-mono transition">${i+1}. ${s.label}</div>`
+    ).join('');
+  }
+
+  // ── Events ─────────────────────────────────────────────────────────
+  document.querySelectorAll('[data-theme-btn]').forEach(b => b.addEventListener('click', () => {
+    state.theme = b.dataset.themeBtn; syncUI(); draw();
+  }));
+  document.getElementById('details-btn').addEventListener('click', () => {
+    state.showDetails = !state.showDetails; syncUI(); draw();
+  });
+  document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', () => {
+    const mode = b.dataset.cam;
+    if (mode === 'maquette') state.targetCam = { yaw: -0.60, pitch: 0.62, zoom: 0.98, tx: 0 };
+    else if (mode === 'box') state.targetCam = { yaw: -0.56, pitch: 0.54, zoom: 1.92, tx: 30 };
+    else if (mode === 'top') state.targetCam = { yaw: 0, pitch: 1.48, zoom: 1.02, tx: 0 };
+    else if (mode === 'end') state.targetCam = { yaw: -Math.PI/2 + 0.16, pitch: 0.36, zoom: 1.65, tx: 28 };
+    startAnimation(false);
+  }));
+  document.getElementById('play-pause-btn').addEventListener('click', () => {
+    if (state.animT >= 1) startAnimation(true);
+    else { state.paused = !state.paused; if (!state.paused) startAnimation(false); else draw(); }
+  });
+  document.getElementById('timeline-scrubber').addEventListener('input', e => {
+    state.paused = true; state.animT = Number(e.target.value) / 1000; stopAnimation(); draw();
+  });
+
+  let drag = false, lx = 0, ly = 0;
+  canvas.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; ly = e.clientY; state.targetCam = null; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    state.cam.yaw -= (e.clientX - lx) * 0.008;
+    state.cam.pitch = Math.max(0.2, Math.min(1.5, state.cam.pitch + (e.clientY - ly) * 0.007));
+    lx = e.clientX; ly = e.clientY; draw();
+  });
+  canvas.addEventListener('pointerup', () => drag = false);
+  canvas.addEventListener('pointercancel', () => drag = false);
+  window.addEventListener('resize', draw);
+
+  if (document.documentElement.classList.contains('dark')) state.theme = 'evening';
+  syncUI();
+  startAnimation(true);
+})();
+</script>
+</body>
+</html>
