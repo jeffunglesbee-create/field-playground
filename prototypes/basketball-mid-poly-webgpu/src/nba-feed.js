@@ -1,3 +1,5 @@
+import { resolveGameIdentity, getGameIdentity } from './game-identity.js';
+
 const NBA_CDN = 'https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_';
 const RELAY = 'https://field-relay-nba.jeffunglesbee.workers.dev/nba/liveData/playbyplay/playbyplay_';
 
@@ -87,7 +89,9 @@ export function normalizeNbaPlayByPlay(payload, gameId) {
 }
 
 export async function loadNbaGame(gameId) {
-  const id = String(gameId ?? '').trim();
+  const input = String(gameId ?? '').trim();
+  const identity = getGameIdentity(input) ?? resolveGameIdentity('nba', input);
+  const id = identity?.providerIds?.nba?.gameId ?? input;
   if (!/^\d{10}$/.test(id)) throw new Error('Enter a 10-digit NBA game ID (for example 0022600355).');
   const attempts = [];
   const sources = [
@@ -104,6 +108,7 @@ export async function loadNbaGame(gameId) {
       normalized.sourceStatus = { selected: source.id, attempts: [...attempts, { source: source.id, ok: true }] };
       normalized.source = source.id;
       normalized.sourceLabel = source.id === 'field-static-pbp' ? 'FIELD published / last-known-good NBA payload' : source.id === 'nba-cdn-direct' ? 'NBA CDN direct' : 'FIELD NBA relay';
+      normalized.identity = identity ? { canonicalId: identity.canonicalId, providerIds: structuredClone(identity.providerIds), identityEvidence: structuredClone(identity.identityEvidence) } : { canonicalId: null, providerIds: { nba: { gameId: id } }, identityEvidence: null };
       return normalized;
     } catch (error) {
       attempts.push({ source: source.id, ok: false, error: error.message });
