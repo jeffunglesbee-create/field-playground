@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FIELD · NBA High-Detail Player Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#080d16;--panel:#101a29;--line:#27364a;--muted:#93a4ba;--gold:#d9b46b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eef3f9;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);background:#0b1320}
+h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.02em}.eyebrow{font:10px ui-monospace,monospace;letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
+main{max-width:1280px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px}
+.viewer{min-height:620px;position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#1d2c40,#0a111c 70%)}
+#renderCanvas{width:100%;height:100%;min-height:620px;display:block;touch-action:none;outline:none}
+.hud{position:absolute;left:14px;top:14px;pointer-events:none}.hud strong{display:block;font-size:13px}.hud span{color:var(--muted);font:10px ui-monospace,monospace}
+.side{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:15px;align-self:start}
+.side h2{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);margin:0 0 14px}
+.control{padding:12px 0;border-top:1px solid var(--line)}label{display:flex;justify-content:space-between;color:#d8e1ed;font-size:12px;margin-bottom:8px}output{font:11px ui-monospace,monospace;color:var(--gold)}input[type=range]{width:100%;accent-color:var(--gold)}
+button{background:#1b2b40;color:#eef3f9;border:1px solid #40536c;border-radius:7px;padding:8px 10px;font:12px system-ui;cursor:pointer}button.active{border-color:var(--gold);color:var(--gold)}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.note{font-size:11px;color:var(--muted);line-height:1.55;margin-top:14px}
+.status{position:absolute;right:14px;bottom:13px;font:10px ui-monospace,monospace;color:#a8b8ca;background:#08111dcc;padding:6px 8px;border:1px solid #31435a;border-radius:6px}
+@media(max-width:800px){main{grid-template-columns:1fr;padding:9px}.viewer,#renderCanvas{min-height:55vh}.side{order:2}header{padding:12px}}
+</style>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+</head>
+<body>
+<header><div><div class="eyebrow">FIELD · Rendering R&amp;D</div><h1>NBA High-Detail Player Lab</h1></div><div class="eyebrow">Procedural mesh study · v0.1</div></header>
+<main>
+<section class="viewer"><canvas id="renderCanvas"></canvas><div class="hud"><strong>Player 23 · Cleveland</strong><span>ANATOMY / CLOTH / MATERIAL / LIGHT STUDY</span></div><div class="status" id="status">INITIALIZING WEBGL…</div></section>
+<aside class="side">
+<h2>Player configuration</h2>
+<div class="actions"><button id="home" class="active">Home kit</button><button id="away">Away kit</button><button id="wire">Wireframe</button></div>
+<div class="control"><label for="pose">Pose blend <output id="poseOut">0.35</output></label><input id="pose" type="range" min="0" max="1" step=".01" value=".35"></div>
+<div class="control"><label for="lean">Forward lean <output id="leanOut">8°</output></label><input id="lean" type="range" min="-15" max="30" value="8"></div>
+<div class="control"><label for="arm">Right arm raise <output id="armOut">42°</output></label><input id="arm" type="range" min="-35" max="160" value="42"></div>
+<div class="control"><label for="light">Key light <output id="lightOut">1.4</output></label><input id="light" type="range" min=".3" max="3" step=".1" value="1.4"></div>
+<div class="control"><div class="actions"><button id="turn">Turntable: On</button><button id="reset">Reset view</button></div></div>
+<p class="note">This is an isolated geometry and shading study, not a finished photoreal player asset. It replaces the basketball prototype’s lathed torso / low-segment limb primitives with denser anatomical forms, layered jersey construction, facial features, articulated hands and PBR-style lighting. Player likeness, authentic fabric scans, rigged motion capture and production GLB assets remain separate work.</p>
+</aside>
+</main>
+<script>
+(() => {
+const canvas=document.getElementById('renderCanvas'),status=document.getElementById('status');
+const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true,antialias:true});
+const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.025,.04,.065,1);
+const camera=new BABYLON.ArcRotateCamera('camera',-Math.PI/2.25,Math.PI/2.12,7.8,new BABYLON.Vector3(0,2.05,0),scene);
+camera.attachControl(canvas,true);camera.lowerRadiusLimit=4.5;camera.upperRadiusLimit=12;camera.wheelPrecision=45;
+const hemi=new BABYLON.HemisphericLight('fill',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.62;
+const key=new BABYLON.DirectionalLight('key',new BABYLON.Vector3(-.55,-1,.65),scene);key.position=new BABYLON.Vector3(4,8,-5);key.intensity=1.4;
+const rim=new BABYLON.PointLight('rim',new BABYLON.Vector3(-3,4,2),scene);rim.diffuse=new BABYLON.Color3(.35,.55,1);rim.intensity=65;rim.range=12;
+const mat=(name,color,rough=.65,metal=0)=>{const m=new BABYLON.PBRMaterial(name,scene);m.albedoColor=BABYLON.Color3.FromHexString(color);m.roughness=rough;m.metallic=metal;return m};
+const skin=mat('skin','#986443',.72),skinLight=mat('skin highlights','#b77c56',.68),shadowSkin=mat('skin shadow','#573522',.82);
+const jersey=mat('wine performance knit','#7f1535',.82),shorts=mat('shorts satin','#62112a',.78),gold=mat('Cleveland gold trim','#d9ad55',.34,.55);
+const shoe=mat('shoe upper','#e8e9e6',.42),sole=mat('rubber sole','#171d28',.88),hair=mat('hair','#171411',.9),white=mat('eye white','#eee8dc',.32),black=mat('pupil','#17191d',.28);
+const groundMat=mat('floor','#111c2a',.38,.15);
+const ground=BABYLON.MeshBuilder.CreateCylinder('stage',{diameter:5.4,height:.12,tessellation:96},scene);ground.position.y=-.08;ground.material=groundMat;
+const ring=BABYLON.MeshBuilder.CreateTorus('stage ring',{diameter:5.2,thickness:.018,tessellation:128},scene);ring.position.y=0;ring.material=gold;
+const root=new BABYLON.TransformNode('player root',scene);
+const body=new BABYLON.TransformNode('body articulation',scene);body.parent=root;
+function ell(name,parent,pos,scale,material,segments=32){const m=BABYLON.MeshBuilder.CreateSphere(name,{diameter:1,segments},scene);m.parent=parent;m.position.set(...pos);m.scaling.set(...scale);m.material=material;return m}
+function lathe(name,parent,profile,material,tess=48){const m=BABYLON.MeshBuilder.CreateLathe(name,{shape:profile.map(p=>new BABYLON.Vector3(p[0],p[1],0)),tessellation:tess,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene);m.parent=parent;m.material=material;return m}
+function limb(name,parent,a,b,r1,r2,material,tess=32){const va=new BABYLON.Vector3(...a),vb=new BABYLON.Vector3(...b),d=vb.subtract(va);const m=BABYLON.MeshBuilder.CreateCylinder(name,{height:d.length(),diameterTop:r2*2,diameterBottom:r1*2,tessellation:tess},scene);m.position=va.add(vb).scale(.5);m.rotationQuaternion=BABYLON.Quaternion.FromUnitVectorsToRef?BABYLON.Quaternion.FromUnitVectorsToRef(new BABYLON.Vector3(0,1,0),d.normalize(),new BABYLON.Quaternion()):BABYLON.Quaternion.FromLookDirectionLH(d.normalize(),BABYLON.Axis.Z);m.parent=parent;m.material=material;return m}
+const pelvis=new BABYLON.TransformNode('pelvis',scene);pelvis.parent=body;pelvis.position.y=1.05;
+lathe('shorts silhouette',pelvis,[[.35,0],[.43,.08],[.48,.22],[.45,.48],[.4,.58],[.34,.6]],shorts,48);
+const torso=new BABYLON.TransformNode('torso',scene);torso.parent=pelvis;torso.position.y=.48;
+lathe('anatomical torso',torso,[[.27,0],[.34,.12],[.39,.34],[.44,.62],[.52,.91],[.57,1.08],[.51,1.2],[.31,1.24],[.25,1.18]],skin,64);
+ell('left pectoral',torso,[-.22,.88,.23],[.29,.22,.18],skinLight,40);ell('right pectoral',torso,[.22,.88,.23],[.29,.22,.18],skinLight,40);
+ell('left deltoid',torso,[-.52,1.03,0],[.22,.27,.24],skin,40);ell('right deltoid',torso,[.52,1.03,0],[.22,.27,.24],skin,40);
+ell('abdomen',torso,[0,.43,.23],[.25,.37,.13],skin,40);
+const shirt=new BABYLON.TransformNode('jersey shell',scene);shirt.parent=torso;
+lathe('sleeveless jersey body',shirt,[[.34,0],[.4,.2],[.46,.57],[.53,.9],[.56,1.12],[.49,1.2],[.31,1.22]],jersey,64);
+const trimL= BABYLON.MeshBuilder.CreateTorus('neck gold piping',{diameter:.43,thickness:.035,tessellation:48},scene);trimL.parent=shirt;trimL.position.y=1.17;trimL.scaling.z=.78;trimL.material=gold;
+for(const x of [-.49,.49]){const t=BABYLON.MeshBuilder.CreateTorus('armhole piping',{diameter:.43,thickness:.035,tessellation:48},scene);t.parent=shirt;t.position.set(x,.99,0);t.rotation.z=Math.PI/2;t.scaling.z=.78;t.material=gold}
+const numberMat=new BABYLON.StandardMaterial('number ink',scene);numberMat.diffuseColor=new BABYLON.Color3(.98,.92,.78);numberMat.emissiveColor=new BABYLON.Color3(.15,.12,.07);
+const number=BABYLON.MeshBuilder.CreatePlane('front number',{width:.42,height:.55},scene);number.parent=shirt;number.position.set(0,.72,.47);number.material=numberMat;
+const numberTex=new BABYLON.DynamicTexture('23 texture',{width:256,height:256},scene,true);const ng=numberTex.getContext();ng.clearRect(0,0,256,256);ng.fillStyle='#f5e8c8';ng.font='900 180px Arial';ng.textAlign='center';ng.textBaseline='middle';ng.fillText('23',128,132);numberTex.hasAlpha=true;numberTex.update();numberMat.diffuseTexture=numberTex;numberMat.useAlphaFromDiffuseTexture=true;
+const neck=ell('neck',torso,[0,1.31,0],[.19,.3,.19],skin,40);
+const head=new BABYLON.TransformNode('head pivot',scene);head.parent=torso;head.position.set(0,1.55,0);
+ell('skull',head,[0,0,0],[.34,.43,.31],skinLight,48);
+ell('jaw',head,[0,-.2,.035],[.27,.2,.27],skin,40);
+ell('hair cap',head,[0,.17,-.015],[.35,.25,.32],hair,48);
+for(const x of [-1,1]){
+ ell('ear',head,[x*.34,-.02,0],[.09,.13,.08],skin,24);
+ ell('eye socket',head,[x*.135,.035,.267],[.095,.055,.035],shadowSkin,24);
+ ell('eye',head,[x*.135,.035,.29],[.066,.032,.022],white,24);
+ ell('pupil',head,[x*.135,.035,.31],[.022,.025,.012],black,20);
+ ell('brow',head,[x*.135,.105,.28],[.1,.025,.035],hair,24);
+}
+ell('nose bridge',head,[0,-.015,.31],[.055,.13,.07],skin,24);ell('nose tip',head,[0,-.105,.34],[.075,.045,.055],skinLight,24);
+ell('mouth',head,[0,-.17,.29],[.09,.018,.02],shadowSkin,24);
+function makeArm(side){const s=side,shoulder=new BABYLON.TransformNode(s+' shoulder',scene);shoulder.parent=torso;shoulder.position.set(s==='L'?.53:-.53,1.02,0);
+limb(s+' upper arm',shoulder,[0,0,0],[s==='L'?.0:0,-.53,0],.145,.115,skin,40);
+ell(s+' bicep',shoulder,[0,-.29,.035],[.15,.27,.14],skinLight,40);
+const elbow=new BABYLON.TransformNode(s+' elbow',scene);elbow.parent=shoulder;elbow.position.y=-.54;
+limb(s+' forearm',elbow,[0,0,0],[0,-.52,.03],.115,.075,skin,40);ell(s+' forearm muscle',elbow,[0,-.25,.015],[.12,.29,.105],skinLight,40);
+const hand=new BABYLON.TransformNode(s+' hand',scene);hand.parent=elbow;hand.position.set(0,-.54,.04);ell(s+' palm',hand,[0,0,0],[.12,.16,.065],skin,32);
+for(let i=0;i<4;i++){const x=(i-1.5)*.055;limb(s+' finger '+i,hand,[x,-.07,.005],[x*1.12,-.19-(i===1||i===2?.02:0),.012],.027,.018,skin,20)}
+limb(s+' thumb',hand,[s==='L'?.1:-.1,-.015,.02],[s==='L'?.19:-.19,-.1,.04],.04,.025,skin,20);
+return {shoulder,elbow,hand}}
+const armL=makeArm('L'),armR=makeArm('R');
+function makeLeg(side){const x=side==='L'?.24:-.24,hip=new BABYLON.TransformNode(side+' hip',scene);hip.parent=pelvis;hip.position.set(x,-.05,0);
+limb(side+' thigh',hip,[0,0,0],[0,-.58,0],.19,.14,skin,40);ell(side+' quad',hip,[0,-.28,.04],[.19,.35,.17],skinLight,40);
+const knee=new BABYLON.TransformNode(side+' knee',scene);knee.parent=hip;knee.position.y=-.59;ell(side+' knee cap',knee,[0,0,.1],[.14,.15,.08],skin,32);
+limb(side+' calf',knee,[0,0,0],[0,-.52,-.02],.135,.085,skin,40);ell(side+' calf muscle',knee,[0,-.24,-.04],[.14,.28,.12],skinLight,36);
+const ankle=new BABYLON.TransformNode(side+' ankle',scene);ankle.parent=knee;ankle.position.y=-.53;
+const shoeMesh=ell(side+' sneaker',ankle,[0,-.04,.11],[.17,.12,.31],shoe,40);ell(side+' outsole',ankle,[0,-.12,.11],[.18,.045,.32],sole,40);
+return {hip,knee,ankle}}
+const legL=makeLeg('L'),legR=makeLeg('R');
+const kitHome={jersey:'#7f1535',shorts:'#62112a',trim:'#d9ad55',number:'#f5e8c8'},kitAway={jersey:'#f1eee8',shorts:'#171d2a',trim:'#8a1740',number:'#7f1535'};
+let away=false,wire=false,turn=true,elapsed=0;
+function setKit(k){jersey.albedoColor=BABYLON.Color3.FromHexString(k.jersey);shorts.albedoColor=BABYLON.Color3.FromHexString(k.shorts);gold.albedoColor=BABYLON.Color3.FromHexString(k.trim);numberTex.getContext().clearRect(0,0,256,256);const g=numberTex.getContext();g.fillStyle=k.number;g.font='900 180px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('23',128,132);numberTex.update()}
+function val(id){return Number(document.getElementById(id).value)}
+function update(){const lean=val('lean')*Math.PI/180,raise=val('arm')*Math.PI/180,pose=val('pose');torso.rotation.z=lean;armR.shoulder.rotation.z=-raise;armL.shoulder.rotation.z=.15+pose*.2;armR.elbow.rotation.z=-.25-pose*.35;armL.elbow.rotation.z=-.3;head.rotation.z=-lean*.22;root.position.y=Math.sin(elapsed*2)*.025;
+document.getElementById('poseOut').textContent=pose.toFixed(2);document.getElementById('leanOut').textContent=val('lean')+'°';document.getElementById('armOut').textContent=val('arm')+'°';document.getElementById('lightOut').textContent=val('light').toFixed(1);key.intensity=val('light')}
+['pose','lean','arm','light'].forEach(id=>document.getElementById(id).addEventListener('input',update));
+document.getElementById('home').onclick=()=>{away=false;setKit(kitHome);document.getElementById('home').classList.add('active');document.getElementById('away').classList.remove('active')};
+document.getElementById('away').onclick=()=>{away=true;setKit(kitAway);document.getElementById('away').classList.add('active');document.getElementById('home').classList.remove('active')};
+document.getElementById('wire').onclick=e=>{wire=!wire;scene.meshes.forEach(m=>{if(m.material&&m!==ground&&m!==ring)m.material.wireframe=wire});e.target.classList.toggle('active',wire)};
+document.getElementById('turn').onclick=e=>{turn=!turn;e.target.textContent='Turntable: '+(turn?'On':'Off');e.target.classList.toggle('active',turn)};
+document.getElementById('reset').onclick=()=>{camera.alpha=-Math.PI/2.25;camera.beta=Math.PI/2.12;camera.radius=7.8;camera.target.set(0,2.05,0)};
+engine.runRenderLoop(()=>{const dt=engine.getDeltaTime()/1000;elapsed+=dt;if(turn)root.rotation.y+=dt*.24;update();scene.render()});
+window.addEventListener('resize',()=>engine.resize());
+scene.executeWhenReady(()=>status.textContent='WEBGL READY · '+scene.meshes.length+' MESHES');
+})();
+</script>
+</body>
+</html>
