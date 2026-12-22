@@ -16,26 +16,35 @@ const fixture = {
   }
 };
 
-test('normalizer preserves game identity, action order, teams and measured coordinate count', () => {
+test('normalizer emits source-neutral event fields and preserves NBA source payload', () => {
   const game = normalizeNbaPlayByPlay(fixture, '0022600355');
+  assert.equal(game.source, 'nba-cdn-pbp');
   assert.equal(game.game.homeCode, 'BOS');
   assert.equal(game.game.awayCode, 'WAS');
   assert.equal(game.actions.length, 3);
   assert.equal(game.measuredCount, 1);
   assert.equal(game.roster.length, 2);
-  assert.equal(game.actions[1].measuredXY, true);
-  assert.equal(game.actions[0].measuredXY, false);
-  assert.equal(game.actions[2].measuredXY, false);
-  assert.equal(game.actions[0].scoreHome, null);
-  assert.equal(game.actions[0].scoreAway, null);
+  const shot = game.actions[1];
+  assert.equal(shot.sourceEventId, '2');
+  assert.equal(shot.eventType, '2pt');
+  assert.equal(shot.eventSubtype, 'Jump Shot');
+  assert.equal(shot.actor.name, 'Player A');
+  assert.equal(shot.team.code, 'BOS');
+  assert.equal(shot.clockSecondsRemaining, 702);
+  assert.deepEqual(shot.score, { home: 2, away: 0 });
+  assert.equal(shot.coordinates.provenance, 'measured');
+  assert.equal(shot.raw.actionNumber, 2);
+  assert.equal(game.actions[0].score.home, null);
+  assert.equal(game.actions[0].score.away, null);
 });
 
-test('court transform preserves a real x/y anchor and bounds it to the display court', () => {
+test('court transform reads only measured normalized coordinates and bounds display court', () => {
   const game = normalizeNbaPlayByPlay(fixture, '0022600355');
   const p = courtPoint(game.actions[1]);
   assert.equal(p.provenance, 'measured');
   assert.ok(Math.abs(p.x - 80.9716) < 0.01);
   assert.ok(Math.abs(p.z - 49.74) < 0.01);
+  assert.equal(courtPoint(game.actions[0]), null);
 });
 
 test('clock parser handles NBA ISO and MM:SS clocks', () => {
