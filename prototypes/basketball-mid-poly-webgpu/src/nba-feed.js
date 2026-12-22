@@ -72,20 +72,12 @@ export function normalizeNbaPlayByPlay(payload, gameId) {
 
 export async function loadNbaGame(gameId) {
   const id = String(gameId ?? '').trim();
-  if (!/^\d{10}$/.test(id)) throw new Error('Enter a 10-digit NBA game ID (for example 0022600355).');
+  if (!/^\\d{10}$/.test(id)) throw new Error('Enter a 10-digit NBA game ID (for example 0022600355).');
   const url = NBA_CDN + encodeURIComponent(id) + '.json';
   try {
     return normalizeNbaPlayByPlay(await readJson(url), id);
-  } catch (directError) {
-    // The relay's NBA CDN passthrough is intentionally not treated as a guaranteed fallback:
-    // FIELD measured intermittent 403s on this path and retired the production client reader.
-    // Try once so the page can distinguish browser CORS/upstream failure from a missing game.
-    try {
-      const relayUrl = `${RELAY}/nba/liveData/playbyplay/playbyplay_${encodeURIComponent(id)}.json`;
-      return normalizeNbaPlayByPlay(await readJson(relayUrl), id);
-    } catch (relayError) {
-      throw new Error(`NBA PBP unavailable. Direct: ${directError.message}. Relay: ${relayError.message}. No synthetic game data was substituted.`);
-    }
+  } catch (error) {
+    throw new Error(`NBA PBP unavailable from the experimental NBA CDN path: ${error.message}. FIELD's production NBA contract does not currently guarantee this CDN feed; no synthetic game data was substituted.`);
   }
 }
 
