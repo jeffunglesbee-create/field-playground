@@ -49,3 +49,8 @@ No build step or credentials are required. Babylon.js is loaded from its public 
 The GitHub Pages workflow treats live NBA CDN access as optional. It tries the NBA CDN and FIELD relay, validates that a response contains a non-empty `game.actions` array, and caches the last verified real payload with GitHub Actions cache. If both live sources fail, the workflow reuses that cached payload when available. If no cached payload exists yet, it still publishes the renderer and a small availability status file rather than failing the deployment.
 
 The browser loader prefers the same-origin published payload, then tries the NBA CDN and FIELD relay. It never fabricates play-by-play events. A cached replay is labelled as a published/last-known-good payload, and source failures remain visible in the UI.
+
+
+### Alternate replay endpoint probe
+
+The Pages workflow now runs diagnostic-only checks against ESPN's CDN play-by-play and site summary endpoints, NBA Stats `playbyplayv3`, and the NBA CDN box score endpoint before attempting the normal replay acquisition. These probes report HTTP status and response shape; they do not silently substitute a different feed or change replay provenance. ESPN event mapping and payload normalization must be verified before that source can be promoted to a renderer adapter.
