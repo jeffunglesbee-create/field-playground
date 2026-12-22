@@ -96,14 +96,14 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .pbp-cache
-          key: nba-pbp-0022600355-${{ github.run_id }}
+          key: nba-pbp-0022600411-${{ github.run_id }}
           restore-keys: |
-            nba-pbp-0022600355-
+            nba-pbp-0022600411-
 
       - name: Assemble preview and acquire NBA play-by-play (degraded mode supported)
         id: acquire
         env:
-          GAME_ID: "0022600355"
+          GAME_ID: "0022600411"
         run: |
           set -euo pipefail
           mkdir -p _site/data .pbp-cache
@@ -160,7 +160,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .pbp-cache
-          key: nba-pbp-0022600355-${{ github.run_id }}
+          key: nba-pbp-0022600411-${{ github.run_id }}
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
