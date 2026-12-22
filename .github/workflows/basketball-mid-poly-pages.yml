@@ -96,6 +96,8 @@ jobs:
           probe "ESPN CDN play-by-play" "https://cdn.espn.com/core/nba/playbyplay?xhr=1&gameId=$ESPN_EVENT_ID"
           probe "ESPN site summary" "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=$ESPN_EVENT_ID"
           probe "NBA stats playbyplayv3" "https://stats.nba.com/stats/playbyplayv3?GameID=$NBA_GAME_ID&StartPeriod=0&EndPeriod=10"
+          probe "NBA CDN PBP known-200 control 0022600355" "https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_0022600355.json"
+          probe "NBA CDN PBP target 0022600411" "https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_$NBA_GAME_ID.json"
           probe "NBA CDN boxscore" "https://cdn.nba.com/static/json/liveData/boxscore/boxscore_$NBA_GAME_ID.json"
       - name: Restore last known good NBA play-by-play
         id: pbp-cache
