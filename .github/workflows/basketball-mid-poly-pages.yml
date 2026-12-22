@@ -35,8 +35,8 @@ jobs:
 
       - name: Probe alternate replay endpoints (diagnostic only)
         env:
-          NBA_GAME_ID: "0022600355"
-          ESPN_EVENT_ID: "401910104"
+          NBA_GAME_ID: "0022600411"
+          ESPN_EVENT_ID: "401910160"
         run: |
           set +e
           probe() {
