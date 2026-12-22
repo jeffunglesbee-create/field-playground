@@ -35,7 +35,7 @@ jobs:
 
       - name: Assemble preview site and acquire real NBA play-by-play
         env:
-          GAME_ID: "0022600411"
+          GAME_ID: "0022600355"
         run: |
           set -euo pipefail
           mkdir -p _site/data
