@@ -7,9 +7,9 @@ let game = null, current = 0, playing = false, lastTick = 0, raf = 0;
 const eventList = $('events');
 const secondsLabel = clock => clock || '—';
 const periodLabel = n => n <= 4 ? `Q${n}` : `${n-4}OT`;
-const isShot = a => /shot|layup|dunk|jumper|three|free throw/i.test(`${a.actionType} ${a.subType} ${a.description}`);
-const isMade = a => /made|good/i.test(`${a.shotResult} ${a.description}`);
-const scoreString = a => a.scoreHome != null && a.scoreAway != null ? `${game.game.homeCode} ${a.scoreHome} · ${game.game.awayCode} ${a.scoreAway}` : `${game.game.homeCode} ${game.game.homeScore} · ${game.game.awayCode} ${game.game.awayScore}`;
+const isShot = a => /shot|layup|dunk|jumper|three|free throw/i.test(`${a.eventType} ${a.eventSubtype} ${a.description}`);
+const isMade = a => /made|good/i.test(`${a.result} ${a.description}`);
+const scoreString = a => a.score.home != null && a.score.away != null ? `${game.game.homeCode} ${a.score.home} · ${game.game.awayCode} ${a.score.away}` : `${game.game.homeCode} ${game.game.homeScore} · ${game.game.awayCode} ${game.game.awayScore}`;
 
 function eventPosition(index) {
   const a=game.actions[index];
@@ -28,7 +28,7 @@ function eventPosition(index) {
 
 function frameAt(index) {
   const a=game.actions[index],pos=eventPosition(index);
-  const offense=a.teamTricode===game.game.homeCode?'home':a.teamTricode===game.game.awayCode?'away':'away';
+  const offense=a.team.code===game.game.homeCode?'home':a.team.code===game.game.awayCode?'away':'away';
   const shot=isShot(a)&&pos.provenance!=='unavailable';
   return {
     ball:{x:pos.x,z:pos.z,height:shot?1.15:1.05},
@@ -46,12 +46,12 @@ function renderCurrent() {
   renderer.renderFrame(frameAt(current));
   $('scrub').value=String(current);
   $('clock').textContent=`${periodLabel(a.period)} · ${secondsLabel(a.clock)} · ${current+1} / ${game.actions.length}`;
-  $('event-title').textContent=`${a.actionType.toUpperCase()} · ${a.subType || a.shotResult || 'PLAY'}`;
+  $('event-title').textContent=`${a.eventType.toUpperCase()} · ${a.eventSubtype || a.result || 'PLAY'}`;
   $('event-desc').textContent=a.description;
   $('coordinate-tag').textContent=pos.provenance==='measured'?'MEASURED X/Y':pos.provenance==='interpolated'?'INTERPOLATED BALL':'NO X/Y';
   $('score').textContent=scoreString(a);
-  const rawXY= a.measuredXY ? ' · raw x/y '+a.x.toFixed(2)+', '+a.y.toFixed(2)+' → court '+pos.x.toFixed(1)+', '+pos.z.toFixed(1)+' ft' : '';
-  $('event-detail').innerHTML=`<b>${escapeHtml(a.description)}</b><div class="meta">${escapeHtml(a.teamTricode||'TEAM UNKNOWN')} · ${periodLabel(a.period)} · ${escapeHtml(a.clock)}<br>Source action #${escapeHtml(a.id)} · ${pos.provenance.toUpperCase()} spatial state${escapeHtml(rawXY)}</div>`;
+  const rawXY= a.measuredXY ? ' · raw x/y '+a.coordinates.x.toFixed(2)+', '+a.coordinates.y.toFixed(2)+' → court '+pos.x.toFixed(1)+', '+pos.z.toFixed(1)+' ft' : '';
+  $('event-detail').innerHTML=`<b>${escapeHtml(a.description)}</b><div class="meta">${escapeHtml(a.team.code||'TEAM UNKNOWN')} · ${periodLabel(a.period)} · ${escapeHtml(a.clock)}<br>Source action #${escapeHtml(a.id)} · ${pos.provenance.toUpperCase()} spatial state${escapeHtml(rawXY)}</div>`;
   eventList.querySelectorAll('.event').forEach((el,i)=>el.classList.toggle('active',i===current));
 }
 
@@ -62,7 +62,7 @@ function buildEventList() {
   const frag=document.createDocumentFragment();
   game.actions.forEach((a,i)=>{
     const b=document.createElement('button');b.className='event';b.type='button';
-    b.innerHTML=`<span class="sub">${periodLabel(a.period)}<br>${escapeHtml(a.clock)}</span><span>${escapeHtml(a.actionType)}<small>${escapeHtml(a.description)}</small></span>`;
+    b.innerHTML=`<span class="sub">${periodLabel(a.period)}<br>${escapeHtml(a.clock)}</span><span>${escapeHtml(a.eventType)}<small>${escapeHtml(a.description)}</small></span>`;
     b.addEventListener('click',()=>{pause();current=i;renderCurrent();});
     frag.appendChild(b);
   });
