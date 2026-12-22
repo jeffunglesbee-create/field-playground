@@ -4,6 +4,6 @@
   "type": "module",
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "check": "node --check src/nba-feed.js && node --check src/basketball-renderer.js && node --check src/main.js"
+    "check": "node --check src/game-identity.js && node --check src/nba-feed.js && node --check src/basketball-renderer.js && node --check src/main.js"
   }
 }
