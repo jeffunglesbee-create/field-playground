@@ -17,9 +17,11 @@ No build step or credentials are required. Babylon.js is loaded from its public 
 
 - Default game: NBA CDN game ID `0022600355`, the real game used by FIELD's 2026-12-15 basketball source probe.
 - Feed: `https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_{gameId}.json`.
-- The probe observed 585 actions and 152 actions with x/y coordinates for that game. The NBA CDN can intermittently return HTTP 403 from cloud/relay egress. This prototype tries the browser-direct feed and reports failure rather than fabricating a fallback.
-- NBA CDN PBP action x/y are the only player/ball spatial anchors used here. They are event coordinates, not continuous optical tracking. The coordinate mapping is a renderer normalization to the regulation court; the page labels the mapping and the raw feed source.
-- Five player rigs per side are visual roster/formation placeholders. NBA PBP does not provide continuous x/y for all ten players, nor a verified live five-man on-court set in the current FIELD contract. Their locations, spacing, heading, body pose and movement between events are **inferred** from the event anchor and a stable formation. They are not presented as measured tracking.
+- The probe observed 585 actions and 152 actions with x/y coordinates for that game. The NBA CDN can intermittently return HTTP 403 from cloud/relay egress.
+- Source loading now records each attempted path (browser-direct NBA CDN, then FIELD NBA relay), the selected source, and per-source failure details. A replay is loaded only from a real PBP payload; if both paths fail, the UI reports both failures and does not fabricate a timeline. The relay attempt is diagnostic/failover plumbing, not a claim that the Worker currently succeeds.
+- NBA PBP action x/y are event-level spatial anchors, not continuous optical tracking. The coordinate mapping is a renderer normalization to the regulation court; it is not a calibration claim.
+- The normalized event contract is source-neutral: source and source event ID, period/clock, event type/subtype, actor, team, result, score, coordinates and provenance. The original NBA action remains attached as `raw` for auditability. An ESPN adapter is not yet implemented or claimed.
+- Five player rigs per side are visual roster/formation placeholders. NBA PBP does not provide continuous x/y for all ten players, nor a verified live five-man on-court set in the current FIELD contract. Their locations, spacing, heading, body pose and movement between events are **inferred**.
 - The ball is measured only at actions carrying source x/y. Between those anchors its position is interpolated/inferred. Shot flight arcs and ball height are inferred.
 - This is an exploratory FIELD sandbox. It does not change production relay/client contracts or imply commercial source clearance.
 
