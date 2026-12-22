@@ -88,7 +88,7 @@ export function normalizeNbaPlayByPlay(payload, gameId) {
 
 export async function loadNbaGame(gameId) {
   const id = String(gameId ?? '').trim();
-  if (!/^\\d{10}$/.test(id)) throw new Error('Enter a 10-digit NBA game ID (for example 0022600355).');
+  if (!/^\d{10}$/.test(id)) throw new Error('Enter a 10-digit NBA game ID (for example 0022600355).');
   const attempts = [];
   const sources = [
     { id: 'nba-cdn-direct', url: NBA_CDN + encodeURIComponent(id) + '.json' },
@@ -111,9 +111,9 @@ export async function loadNbaGame(gameId) {
 
 export function clockToSeconds(clock) {
   const s = String(clock ?? '');
-  const iso = s.match(/^PT(?:(\\d+)M)?(?:(\\d+(?:\\.\\d+)?)S)?$/i);
+  const iso = s.match(/^PT(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/i);
   if (iso) return Number(iso[1] ?? 0) * 60 + Number(iso[2] ?? 0);
-  const mmss = s.match(/^(\\d{1,2}):(\\d{2}(?:\\.\\d+)?)$/);
+  const mmss = s.match(/^(\d{1,2}):(\d{2}(?:\.\d+)?)$/);
   if (mmss) return Number(mmss[1]) * 60 + Number(mmss[2]);
   return null;
 }
