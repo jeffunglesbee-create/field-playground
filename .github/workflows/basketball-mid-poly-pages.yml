@@ -55,6 +55,34 @@ jobs:
                 const game=p?.game ?? p?.content?.game ?? p?.header;
                 const actions=p?.game?.actions ?? p?.plays ?? p?.content?.plays ?? p?.boxscore?.players;
                 console.log("shape:",JSON.stringify({game:!!game,actions:Array.isArray(actions)?actions.length:typeof actions}));
+                if (p?.header) {
+                  const h=p.header;
+                  const comp=h.competitions?.[0];
+                  console.log("ESPN identity:",JSON.stringify({
+                    eventId:h.id ?? p?.id ?? null,
+                    date:h.date ?? comp?.date ?? null,
+                    name:h.name ?? comp?.name ?? null,
+                    competitors:(comp?.competitors ?? []).map(c=>({
+                      team:c.team?.displayName ?? c.team?.name ?? null,
+                      abbreviation:c.team?.abbreviation ?? null,
+                      homeAway:c.homeAway ?? null,
+                      score:c.score ?? null
+                    }))
+                  }));
+                }
+                if (Array.isArray(p?.plays)) {
+                  const summarize=x=>x?({
+                    id:x.id ?? null,
+                    period:x.period?.number ?? x.period ?? null,
+                    clock:x.clock?.displayValue ?? x.clock ?? null,
+                    text:x.text ?? x.shortText ?? null
+                  }):null;
+                  console.log("ESPN plays:",JSON.stringify({
+                    count:p.plays.length,
+                    first:summarize(p.plays[0]),
+                    last:summarize(p.plays.at(-1))
+                  }));
+                }
               } catch(e) { console.log("Non-JSON or unrecognized body:",fs.readFileSync(process.argv[1],"utf8").slice(0,180).replace(/\\s+/g," ")); }
             ' "$body"
             rm -f "$body"
