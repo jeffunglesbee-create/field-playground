@@ -196,7 +196,7 @@ jobs:
           touch _site/.nojekyll
 
       - name: Save last known good NBA play-by-play
-        if: steps.acquire.outputs.fresh == 'true'
+        if: steps.acquire.outputs.fresh == 'true' || steps.acquire.outputs.espn_fresh == 'true'
         uses: actions/cache/save@v4
         with:
           path: .pbp-cache
