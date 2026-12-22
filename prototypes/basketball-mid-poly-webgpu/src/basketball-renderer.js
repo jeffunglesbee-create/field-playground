@@ -104,8 +104,8 @@ export class BasketballRenderer {
     const shortsMesh=BBL.MeshBuilder.CreateCylinder('shorts',{height:.48,diameterTop:.82,diameterBottom:.68,tessellation:7},s);shortsMesh.parent=root;shortsMesh.position.y=.55;shortsMesh.material=shorts;
     for(const side of [-1,1]){
       const arm=BBL.MeshBuilder.CreateCylinder('arm',{height:.92,diameterTop:.19,diameterBottom:.23,tessellation:6},s);arm.parent=root;arm.position.set(side*.48,1.35,0);arm.rotation.z=side*.23;arm.material=skin;
-      const leg=BBL.MeshBuilder.CreateCylinder('leg',{height:.78,diameterTop:.24,diameterBottom:.28,tessellation:6},s);leg.parent=root;leg.position.set(side*.22,.05,0);leg.material=skin;
-      const shoe=BBL.MeshBuilder.CreateBox('shoe',{width:.34,height:.18,depth:.48},s);shoe.parent=root;shoe.position.set(side*.22,-.39,.08);shoe.material=this.mat('shoe','#171b21');
+      const leg=BBL.MeshBuilder.CreateCylinder('leg',{height:.78,diameterTop:.24,diameterBottom:.28,tessellation:6},s);leg.parent=root;leg.position.set(side*.22,.4,0);leg.material=skin;
+      const shoe=BBL.MeshBuilder.CreateBox('shoe',{width:.34,height:.18,depth:.48},s);shoe.parent=root;shoe.position.set(side*.22,.07,.08);shoe.material=this.mat('shoe','#171b21');
     }
     const label=BBL.MeshBuilder.CreatePlane('player-label',{width:3.2,height:.55},s);label.parent=root;label.position.y=2.8;label.billboardMode=BBL.Mesh.BILLBOARDMODE_ALL;label.material=new BBL.StandardMaterial('label-material',s);label.material.emissiveColor=BBL.Color3.White();label.material.diffuseColor=BBL.Color3.White();label.material.alpha=.85;
     // Flat team-colored marker on the floor makes inferred formation easy to distinguish.
@@ -127,7 +127,7 @@ export class BasketballRenderer {
 
   setGame(game, roster = []) {
     this.home=game.homeCode;this.away=game.awayCode;
-    this.playerRigs.forEach(p=>p.root.dispose());this.playerRigs=[];
+    this.playerRigs.forEach(p=>p.root.dispose(false,true));this.playerRigs=[];
     const awayPlayers=roster.filter(p=>p.team===this.away);
     const homePlayers=roster.filter(p=>p.team===this.home);
     const labelPlayer=(rig, player, code, slot) => {
