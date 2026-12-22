@@ -48,11 +48,20 @@ jobs:
           probe() {
             local label="$1"
             local url="$2"
+            local profile="${3:-full}"
             local body
             body="$(mktemp)"
+            local -a header_args=()
+            case "$profile" in
+              bare) ;;
+              ua) header_args=(-H "User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36") ;;
+              browser) header_args=(-H "User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36" -H "Referer: https://www.nba.com/standings" -H "Origin: https://www.nba.com" -H "Accept: application/json, text/plain, */*") ;;
+              full) header_args=(-H "User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36" -H "Referer: https://www.nba.com/standings" -H "Origin: https://www.nba.com" -H "Accept: application/json, text/plain, */*" -H "Accept-Language: en-US,en;q=0.9" -H "Cache-Control: no-cache" -H "Pragma: no-cache") ;;
+              *) echo "Unknown header profile: $profile"; exit 2 ;;
+            esac
             local code
-            code="$(curl --silent --show-error --location --max-time 25 --connect-timeout 8 -H "Accept: application/json, text/plain, */*" -H "User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36" -H "Origin: https://www.nba.com" -H "Referer: https://www.nba.com/" -o "$body" -w '%{http_code}' "$url" 2>/dev/null)"
-            echo "PROBE $label HTTP=${code:-000} bytes=$(wc -c < "$body")"
+            code="$(curl --silent --show-error --location --max-time 25 --connect-timeout 8 "${header_args[@]}" -o "$body" -w '%{http_code}' "$url" 2>/dev/null)"
+            echo "PROBE $label profile=$profile HTTP=${code:-000} bytes=$(wc -c < "$body")"
             node --input-type=module -e '
               import fs from "node:fs";
               try {
@@ -60,7 +69,9 @@ jobs:
                 console.log("JSON keys:",Object.keys(p).slice(0,18).join(","));
                 const game=p?.game ?? p?.content?.game ?? p?.header;
                 const actions=p?.game?.actions ?? p?.plays ?? p?.content?.plays ?? p?.boxscore?.players;
-                console.log("shape:",JSON.stringify({game:!!game,actions:Array.isArray(actions)?actions.length:typeof actions}));
+                const xy=Array.isArray(actions)?actions.filter(x=>x?.x!=null&&x?.y!=null&&Number.isFinite(Number(x.x))&&Number.isFinite(Number(x.y))).length:null;
+                const shotResults=Array.isArray(actions)?actions.filter(x=>x?.shotResult!=null).length:null;
+                console.log("shape:",JSON.stringify({game:!!game,actions:Array.isArray(actions)?actions.length:typeof actions,xyActions:xy,shotResults}));
                 if (p?.header) {
                   const h=p.header;
                   const comp=h.competitions?.[0];
@@ -93,12 +104,18 @@ jobs:
             ' "$body"
             rm -f "$body"
           }
+          probe "NBA CDN PBP control 0022600355" "https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_0022600355.json" bare
+          probe "NBA CDN PBP control 0022600355" "https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_0022600355.json" ua
+          probe "NBA CDN PBP control 0022600355" "https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_0022600355.json" browser
+          probe "NBA CDN PBP control 0022600355" "https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_0022600355.json" full
+          probe "NBA CDN PBP target $NBA_GAME_ID" "https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_$NBA_GAME_ID.json" bare
+          probe "NBA CDN PBP target $NBA_GAME_ID" "https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_$NBA_GAME_ID.json" ua
+          probe "NBA CDN PBP target $NBA_GAME_ID" "https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_$NBA_GAME_ID.json" browser
+          probe "NBA CDN PBP target $NBA_GAME_ID" "https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_$NBA_GAME_ID.json" full
+          probe "NBA CDN boxscore target $NBA_GAME_ID" "https://cdn.nba.com/static/json/liveData/boxscore/boxscore_$NBA_GAME_ID.json" full
           probe "ESPN CDN play-by-play" "https://cdn.espn.com/core/nba/playbyplay?xhr=1&gameId=$ESPN_EVENT_ID"
           probe "ESPN site summary" "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=$ESPN_EVENT_ID"
           probe "NBA stats playbyplayv3" "https://stats.nba.com/stats/playbyplayv3?GameID=$NBA_GAME_ID&StartPeriod=0&EndPeriod=10"
-          probe "NBA CDN PBP known-200 control 0022600355" "https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_0022600355.json"
-          probe "NBA CDN PBP target 0022600411" "https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_$NBA_GAME_ID.json"
-          probe "NBA CDN boxscore" "https://cdn.nba.com/static/json/liveData/boxscore/boxscore_$NBA_GAME_ID.json"
       - name: Restore last known good NBA play-by-play
         id: pbp-cache
         uses: actions/cache/restore@v4
@@ -131,6 +148,8 @@ jobs:
               -H "Origin: https://www.nba.com" \
               -H "Accept: application/json, text/plain, */*" \
               -H "Accept-Language: en-US,en;q=0.9" \
+              -H "Cache-Control: no-cache" \
+              -H "Pragma: no-cache" \
               "$url" -o "$output"
             node --input-type=module -e '
               import fs from "node:fs";
