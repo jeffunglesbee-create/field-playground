@@ -50,7 +50,8 @@ function renderCurrent() {
   $('event-desc').textContent=a.description;
   $('coordinate-tag').textContent=pos.provenance==='measured'?'MEASURED X/Y':pos.provenance==='interpolated'?'INTERPOLATED BALL':'NO X/Y';
   $('score').textContent=scoreString(a);
-  $('event-detail').innerHTML=`<b>${escapeHtml(a.description)}</b><div class="meta">${escapeHtml(a.teamTricode||'TEAM UNKNOWN')} · ${periodLabel(a.period)} · ${escapeHtml(a.clock)}<br>Source action #${escapeHtml(a.id)} · ${pos.provenance.toUpperCase()} spatial state</div>`;
+  const rawXY= a.measuredXY ? ' · raw x/y '+a.x.toFixed(2)+', '+a.y.toFixed(2)+' → court '+pos.x.toFixed(1)+', '+pos.z.toFixed(1)+' ft' : '';
+  $('event-detail').innerHTML=`<b>${escapeHtml(a.description)}</b><div class="meta">${escapeHtml(a.teamTricode||'TEAM UNKNOWN')} · ${periodLabel(a.period)} · ${escapeHtml(a.clock)}<br>Source action #${escapeHtml(a.id)} · ${pos.provenance.toUpperCase()} spatial state${escapeHtml(rawXY)}</div>`;
   eventList.querySelectorAll('.event').forEach((el,i)=>el.classList.toggle('active',i===current));
 }
 
