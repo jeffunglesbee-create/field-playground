@@ -1,5 +1,6 @@
 import { loadNbaGame, clockToSeconds, courtPoint } from './nba-feed.js';
 import { BasketballRenderer } from './basketball-renderer.js';
+import { inferEventCourtPosition } from './spatial-inference.js';
 
 const $ = id => document.getElementById(id);
 const renderer = new BasketballRenderer();
@@ -19,11 +20,11 @@ function eventPosition(index) {
   for(let i=index+1;i<game.actions.length;i++)if(game.actions[i].measuredXY){after={...courtPoint(game.actions[i]),i};break;}
   if(before&&after){
     const t=(index-before.i)/(after.i-before.i);
-    return {x:before.x+(after.x-before.x)*t,z:before.z+(after.z-before.z)*t,provenance:'interpolated'};
+    return {x:before.x+(after.x-before.x)*t,z:before.z+(after.z-before.z)*t,provenance:'interpolated',inferenceReason:'interpolated between measured NBA event anchors'};
   }
-  if(before)return {x:before.x,z:before.z,provenance:'interpolated'};
-  if(after)return {x:after.x,z:after.z,provenance:'interpolated'};
-  return {x:47,z:25,provenance:'unavailable'};
+  if(before)return {x:before.x,z:before.z,provenance:'interpolated',inferenceReason:'carried forward from previous measured NBA event anchor'};
+  if(after)return {x:after.x,z:after.z,provenance:'interpolated',inferenceReason:'carried backward from next measured NBA event anchor'};
+  return inferEventCourtPosition(a,index,game.game) ?? {x:47,z:25,provenance:'unavailable',inferenceReason:'no measured coordinates or classifiable event context'};
 }
 
 function frameAt(index) {
@@ -48,9 +49,9 @@ function renderCurrent() {
   $('clock').textContent=`${periodLabel(a.period)} · ${secondsLabel(a.clock)} · ${current+1} / ${game.actions.length}`;
   $('event-title').textContent=`${a.eventType.toUpperCase()} · ${a.eventSubtype || a.result || 'PLAY'}`;
   $('event-desc').textContent=a.description;
-  $('coordinate-tag').textContent=pos.provenance==='measured'?'MEASURED X/Y':pos.provenance==='interpolated'?'INTERPOLATED BALL':'NO X/Y';
+  $('coordinate-tag').textContent=pos.provenance==='measured'?'MEASURED X/Y':pos.provenance==='interpolated'?'INTERPOLATED BALL':pos.provenance==='inferred'?'INFERRED ZONE':'NO X/Y';
   $('score').textContent=scoreString(a);
-  const rawXY= a.measuredXY ? ' · raw x/y '+a.coordinates.x.toFixed(2)+', '+a.coordinates.y.toFixed(2)+' → court '+pos.x.toFixed(1)+', '+pos.z.toFixed(1)+' ft' : '';
+  const rawXY= a.measuredXY ? ' · raw x/y '+a.coordinates.x.toFixed(2)+', '+a.coordinates.y.toFixed(2)+' → court '+pos.x.toFixed(1)+', '+pos.z.toFixed(1)+' ft' : pos.provenance==='inferred' ? ' · '+pos.inferenceReason+' · heuristic confidence '+Math.round(pos.confidence*100)+'%' : pos.inferenceReason ? ' · '+pos.inferenceReason : '';
   $('event-detail').innerHTML=`<b>${escapeHtml(a.description)}</b><div class="meta">${escapeHtml(a.team.code||'TEAM UNKNOWN')} · ${periodLabel(a.period)} · ${escapeHtml(a.clock)}<br>Source action #${escapeHtml(a.sourceEventId)} · ${pos.provenance.toUpperCase()} spatial state${escapeHtml(rawXY)}</div>`;
   eventList.querySelectorAll('.event').forEach((el,i)=>el.classList.toggle('active',i===current));
 }
