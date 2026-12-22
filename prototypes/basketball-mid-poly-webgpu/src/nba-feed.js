@@ -91,6 +91,9 @@ export async function loadNbaGame(gameId) {
   if (!/^\d{10}$/.test(id)) throw new Error('Enter a 10-digit NBA game ID (for example 0022600355).');
   const attempts = [];
   const sources = [
+    // Pages publishes a build-time, verified real-game payload. Same-origin
+    // static JSON avoids browser CORS and relay egress failures.
+    { id: 'field-static-pbp', url: './data/playbyplay_' + encodeURIComponent(id) + '.json' },
     { id: 'nba-cdn-direct', url: NBA_CDN + encodeURIComponent(id) + '.json' },
     { id: 'field-nba-relay', url: RELAY + encodeURIComponent(id) + '.json' },
   ];
