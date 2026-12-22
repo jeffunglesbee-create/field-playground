@@ -74,7 +74,7 @@ export function normalizeNbaPlayByPlay(payload, gameId) {
     sourceStatus: { selected: 'nba-cdn-pbp', attempts: [] },
     gameId,
     game: {
-      homeCode: identity.home.code, awayCode: identity.away.code,
+      homeCode, awayCode,
       homeName: [home.teamCity, home.teamName].filter(Boolean).join(' ') || homeCode,
       awayName: [away.teamCity, away.teamName].filter(Boolean).join(' ') || awayCode,
       homeScore: finiteNumber(home.score ?? game.homeTeamScore) ?? 0,
