@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FIELD · Basketball Mid-Poly Replay</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0f14;--panel:#111821;--line:#263342;--muted:#91a1b3;--text:#e7edf4;--accent:#e5a94d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,sans-serif}
+main{max-width:1440px;margin:auto;padding:18px;display:grid;gap:14px}
+header,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+header{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:18px;margin:0;font-weight:650;letter-spacing:-.02em}.eyebrow{color:var(--muted);font:11px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}
+#engine-state{font:11px ui-monospace,monospace;color:var(--accent);border:1px solid #72582f;padding:3px 7px;border-radius:5px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px;align-items:start}
+.viewer{overflow:hidden}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line)}
+.score{font:700 17px ui-monospace,monospace}.sub{color:var(--muted);font:12px ui-monospace,monospace}
+#stage{height:min(65vh,680px);min-height:340px;background:radial-gradient(ellipse at center,#18232d,#0b1017);position:relative}
+canvas{width:100%;height:100%;display:block;touch-action:none;outline:none}
+#hint{position:absolute;bottom:10px;left:12px;color:#b6c2cf;background:#0b111bcc;padding:4px 7px;border-radius:5px;font:10px ui-monospace,monospace;pointer-events:none}
+.controls{padding:12px;display:grid;gap:10px;border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.row.spread{justify-content:space-between}
+button,input,select{font:inherit}button,select,input[type=text]{background:#1a2632;color:var(--text);border:1px solid #354658;border-radius:7px;padding:7px 10px}
+button{cursor:pointer}button:hover{border-color:#9e7b45}button:disabled{opacity:.45;cursor:default}
+input[type=range]{width:100%;accent-color:var(--accent)}input[type=text]{width:180px}
+aside{display:grid;gap:12px}.panel{padding:13px}.panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:0 0 10px}
+#events{max-height:380px;overflow:auto;display:grid;gap:4px}
+.event{display:grid;grid-template-columns:42px 1fr;gap:8px;text-align:left;width:100%;padding:7px 8px;background:transparent;border-color:transparent}
+.event.active{background:#253342;border-color:#53677b}.event small{color:var(--muted);display:block}
+.legend{display:grid;gap:8px}.key{display:flex;align-items:center;gap:8px;color:#c7d1dc;font-size:12px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}.measured{background:#55d6a4}.inferred{background:#e7ad4f}.interpolated{background:#79a9ef}
+#status{color:var(--muted);font-size:12px;min-height:34px;white-space:pre-wrap}
+.meta{color:var(--muted);font-size:11px;line-height:1.5}.tag{font:10px ui-monospace,monospace;padding:3px 6px;border-radius:4px;border:1px solid var(--line);color:#c6d2de}
+#event-title{font-weight:650}#event-desc{color:var(--muted);font-size:12px;margin-top:4px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}aside{grid-template-columns:repeat(2,minmax(0,1fr))}aside .wide{grid-column:1/-1}}
+@media(max-width:560px){main{padding:9px}.layout{gap:9px}aside{grid-template-columns:1fr}#stage{height:48vh;min-height:290px}.toolbar{align-items:flex-start}.score{font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><div class="eyebrow">FIELD · Sandbox / Basketball Intelligence</div><h1>Basketball Mid-Poly Replay</h1></div>
+ <div class="row"><span id="engine-state">INITIALIZING</span><span class="tag">FULL GAME · NBA PBP</span></div>
+</header>
+<section class="layout">
+ <div class="panel viewer">
+  <div class="toolbar">
+   <div><div class="score" id="score">NBA · Loading game…</div><div class="sub" id="game-meta">Game 0022600355 · NBA CDN play-by-play</div></div>
+   <div class="row"><button data-camera="broadcast">Broadcast</button><button data-camera="overhead">Overhead</button><button data-camera="sideline">Sideline</button><button data-camera="follow">Follow ball</button></div>
+  </div>
+  <div id="stage"><canvas id="court" aria-label="Interactive three-dimensional basketball court"></canvas><div id="hint">Drag to orbit · Scroll to zoom · WebGPU first, WebGL2 fallback</div></div>
+  <div class="controls">
+   <div class="row spread"><div class="row"><button id="play">▶ Play</button><button id="back">− Event</button><button id="next">+ Event</button><select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></div><span class="sub" id="clock">Q1 · 12:00 · 0 / 0</span></div>
+   <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Full game timeline">
+   <div class="row spread"><span class="sub" id="event-title">Waiting for play-by-play</span><span class="tag" id="coordinate-tag">No spatial anchor</span></div>
+   <div id="event-desc"></div>
+  </div>
+ </div>
+ <aside>
+  <section class="panel"><h2>Source & provenance</h2><div class="row"><input id="game-id" type="text" value="0022600355" aria-label="NBA game ID"><button id="load">Load game</button></div><p id="status">Loading real NBA play-by-play…</p><div class="meta">Source: NBA CDN liveData playbyplay. This is an experimental source path; cloud/relay egress has returned intermittent 403 responses.</div></section>
+  <section class="panel"><h2>Movement legend</h2><div class="legend"><div class="key"><i class="dot measured"></i>Measured event / x-y coordinate</div><div class="key"><i class="dot interpolated"></i>Interpolated ball position</div><div class="key"><i class="dot inferred"></i>Inferred player positions & movement</div></div><p class="meta">No ten-player continuous tracking is claimed. Five low-poly rigs per team are reconstructed from event context and formation rules.</p></section>
+  <section class="panel wide"><h2>Current event</h2><div id="event-detail"><b>—</b><div class="meta">The event record and coordinate provenance appear here after the feed loads.</div></div></section>
+  <section class="panel wide"><h2>Game timeline</h2><div id="events"><div class="meta">Full-game events will appear here.</div></div></section>
+ </aside>
+</section>
+<footer class="meta">FIELD playground prototype · Not production · NBA source attribution: NBA.com · Spatial events are not optical player tracking.</footer>
+</main>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
