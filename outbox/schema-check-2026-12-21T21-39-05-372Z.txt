@@ -1,0 +1,38 @@
+mode: CHECK — re-measure live shape, diff against committed schema
+
+=== context-date-games ===
+  live records: 406  (schema built from 270)
+  new required field(s) in "mls": league  (schema is stale, not wrong)
+  VARIANT GONE: "mlb" existed in the schema and produced no records now
+  VARIANT GONE: "wnba" existed in the schema and produced no records now
+  VARIANT GONE: "pga tour" existed in the schema and produced no records now
+  new required field(s) in "efl cup": away_team_id, bsd_event_id, home_team_id, phase, streams  (schema is stale, not wrong)
+  new required field(s) in "golf": drama_arc, drama_peak, start_time  (schema is stale, not wrong)
+  NEW VARIANT: "nba" (n=82) — unknown to the schema
+  NEW VARIANT: "nfl" (n=30) — unknown to the schema
+  NEW VARIANT: "nhl" (n=88) — unknown to the schema
+  NEW VARIANT: "epl" (n=20) — unknown to the schema
+  NEW VARIANT: "la liga" (n=19) — unknown to the schema
+  NEW VARIANT: "cfb" (n=15) — unknown to the schema
+  NEW VARIANT: "serie a" (n=19) — unknown to the schema
+  NEW VARIANT: "bundesliga" (n=17) — unknown to the schema
+  NEW VARIANT: "efl league two" (n=25) — unknown to the schema
+  NEW VARIANT: "efl championship" (n=23) — unknown to the schema
+  NEW VARIANT: "efl league one" (n=26) — unknown to the schema
+  NEW VARIANT: "uefa europa conference league" (n=18) — unknown to the schema
+  NEW VARIANT: "ligue 1" (n=8) — unknown to the schema
+
+=== bsd-incidents ===
+  live records: 48  (schema built from 117)
+  DEGRADED SAMPLE: 41% of the records this schema was built from
+  Absence of a field in this run is NOT evidence of drift, and presence is NOT
+  evidence of health. Findings below are advisory for this target.
+  new required field(s) in "card": reason  (schema is stale, not wrong)
+
+=== VERDICT ===
+1 target(s) ran on a DEGRADED sample (fetch failures or a much smaller
+corpus than the schema was built from). Those targets are unchecked, whatever
+the per-target lines above say.
+3 drift(s) detected. A field the code treats as guaranteed has stopped being
+guaranteed, or changed type. This is the failure that costs days: it does not throw,
+it produces wrong values downstream. Fix the consumer or regenerate deliberately.

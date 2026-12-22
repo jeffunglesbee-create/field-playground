@@ -1,0 +1,74 @@
+probe_at: 2026-12-21T20:25:48.277Z
+purpose: measure the LIVE per-incident field shape of BSD /incidents/, because the
+preferred soccer fix rests on home_score/away_score being present -- and the same
+source doc's ESPN field list was already measured stale in the same session.
+
+=== DISCOVERY: real MLS event IDs ===
+  by-date 2026-12-19 -> event 657222  (returned date: ?)
+  by-date 2026-12-13 -> event 656671  (returned date: ?)
+  by-date 2026-12-12 -> event 656668  (returned date: ?)
+  event IDs to profile: 657222, 656671, 656668, 209914
+
+=== PER-EVENT: real /incidents/ responses ===
+  event 657222: top-level keys [event_id, incidents] -> 14 real incidents
+  event 656671: top-level keys [event_id, incidents] -> 17 real incidents
+  event 656668: top-level keys [event_id, incidents] -> 17 real incidents
+  event 209914: top-level keys [event_id, incidents] -> 0 real incidents
+
+=== REAL FIELD SHAPE across 48 real incidents ===
+  field                 present   non-null        sample values
+  type                     48      48 (100%)   period | substitution | injuryTime | card | goal
+  minute                   48      48 (100%)   90 | 88 | 78 | 71 | 70
+  is_home                  36      36 ( 75%)   false | true
+  added_time               36       4 (  8%)   3 | 5 | 1
+  player_in                23      23 ( 48%)   D. Fagúndez | J. Badwal | L. Langoni | C. T. Sabaly | D. Gaz
+  player_out               23      23 ( 48%)   W. Sands | B. White | A. Yusuf | B. Quiñonez | M. Fofana
+  player_in_id             23      23 ( 48%)   9437 | 9135 | 9533 | 2790 | 9219
+  player_out_id            23      23 ( 48%)   9526 | 9118 | 9525 | 21424 | 9517
+  player                   13      13 ( 27%)   B. Raines | M. Laborda | A. Cubas | C. Durkin | J. Sang-bin
+  player_id                13      13 ( 27%)   9489 | 9101 | 9106 | 9420 | 9425
+  away_score               11      11 ( 23%)   0
+  home_score               11      11 ( 23%)   1 | 0 | 2
+  reason                    8       8 ( 17%)   Foul | Violent conduct
+  card_type                 8       8 ( 17%)   yellow | red
+  text                      6       6 ( 13%)   FT | HT
+  is_live                   6       6 ( 13%)   false
+  length                    6       6 ( 13%)   6 | 4 | 1
+  sequence                  5       5 ( 10%)   
+  goal_type                 5       5 ( 10%)   regular
+  assist                    4       4 (  8%)   E. Sabbi | B. Quiñonez | J. Harrison
+
+=== DOC-VS-REALITY: the June 26 claimed field list ===
+  claimed AND present: type, minute, is_home, player_in, player_out, player_id, card_type, goal_type, assist, home_score, away_score
+  claimed but ABSENT:  (none)
+  present but UNDOCUMENTED: text, is_live, added_time, player_in_id, player_out_id, length, player, reason, sequence
+
+=== INCIDENT TYPES actually seen ===
+  substitution         x23
+  card                 x8
+  period               x6
+  injuryTime           x6
+  goal                 x5
+
+=== SCORE FIELDS BY INCIDENT TYPE (the denominator that actually matters) ===
+  type                 n     home_score     away_score
+  substitution         23     0/23  (  0%)     0/23  (  0%)
+  card                  8     0/8   (  0%)     0/8   (  0%)
+  period                6     6/6   (100%)     6/6   (100%)
+  injuryTime            6     0/6   (  0%)     0/6   (  0%)
+  goal                  5     5/5   (100%)     5/5   (100%)
+
+=== VERDICT ===
+  home_score: present, non-null on 11/48 incidents overall (23%)
+  away_score: present, non-null on 11/48 incidents overall (23%)
+  on GOAL incidents specifically: home_score 5/5 (100%), away_score 5/5 (100%)
+
+CONFIRMED. home_score/away_score are present on real goal incidents. The preferred fix
+(source soccer states from BSD incidents) is viable on measured data, not on a doc.
+The running score is given per incident, so no accumulation and no goal-type filter
+is needed -- which is what makes the dropped-goal bug class structurally impossible
+rather than merely fixed.
+
+This probe deliberately stops at measurement. It does not propose an implementation --
+designing against unverified fields is the mistake this repo's probe discipline exists
+to prevent, and it is the mistake that produced the stale doc being checked here.

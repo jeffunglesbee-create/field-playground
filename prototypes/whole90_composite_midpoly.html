@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FIELD Tonight — Whole-90 Composite (22-Player Mid-Poly)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    canvas { touch-action: none; display: block; }
+    .mono-num { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-4">
+    <!-- Header -->
+    <div class="flex flex-wrap items-end justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-mono tracking-wider uppercase text-[var(--muted-foreground)]">Premier League GW16 · Whole-90 · 22 Players</span>
+          <span id="loop-badge" class="text-xs font-mono px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">IDLE</span>
+        </div>
+        <h1 id="page-title" class="text-lg sm:text-xl font-semibold tracking-tight mt-0.5">Liverpool 2–1 Tottenham Hotspur (19 Dec 2026)</h1>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="flex items-center gap-1 p-1 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+          <button data-mode="composite" class="mode-btn px-2.5 py-1 rounded font-medium transition">Composite</button>
+          <button data-mode="timeline" class="mode-btn px-2.5 py-1 rounded font-medium transition">Timeline</button>
+        </div>
+        <div class="flex items-center gap-1 p-1 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+          <button data-theme-btn="daylight" class="px-2 py-1 rounded font-medium transition">Daylight</button>
+          <button data-theme-btn="evening" class="px-2 py-1 rounded font-medium transition">Evening</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Match Switcher -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <button data-match="liv_tot" class="match-btn text-left rounded-xl border p-3 transition hover:opacity-95">
+        <div class="flex items-center justify-between gap-2 text-xs font-mono">
+          <span class="font-semibold">19 Dec 2026 · Anfield</span>
+          <span class="text-[var(--muted-foreground)]">FT · 2–1</span>
+        </div>
+        <div class="text-sm font-semibold mt-0.5">Liverpool 2–1 Tottenham Hotspur</div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Gakpo 37', Maddison 55', Gakpo 83' · Poss. 48–52% · Shots 21–18</div>
+      </button>
+
+      <button data-match="sun_cp" class="match-btn text-left rounded-xl border p-3 transition hover:opacity-95">
+        <div class="flex items-center justify-between gap-2 text-xs font-mono">
+          <span class="font-semibold">20 Dec 2026 · Stadium of Light</span>
+          <span class="text-[var(--muted-foreground)]">FT · 2–2</span>
+        </div>
+        <div class="text-sm font-semibold mt-0.5">Sunderland 2–2 Crystal Palace</div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Osorio 18', VAR 42', Osorio 45+3', Mukiele 54', Danso 90+5'</div>
+      </button>
+    </div>
+
+    <!-- Main Split -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- 3D Full-Field Mid-Poly Stage -->
+      <div class="lg:col-span-8 rounded-xl border border-[var(--border)] overflow-hidden bg-[var(--card)]">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border)] text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="live-score-pill" class="font-mono font-semibold px-1.5 py-0.5 rounded border border-[var(--border)] shrink-0">FT · 2–1</span>
+            <span id="clock-pill" class="font-mono text-[var(--muted-foreground)] shrink-0">0'–90+6'</span>
+            <span id="stage-subtitle" class="font-medium truncate hidden sm:inline"></span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button data-cam="full" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">Full</button>
+            <button data-cam="left" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">← Box</button>
+            <button data-cam="right" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">Box →</button>
+            <button data-cam="top" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">Top</button>
+            <button id="details-btn" class="px-2 py-1 rounded border border-[var(--border)] font-mono transition ml-0.5">Details: On</button>
+          </div>
+        </div>
+
+        <div id="stage-frame" class="relative w-full transition-colors duration-200" style="aspect-ratio: 16 / 10; min-height: 340px;">
+          <canvas id="stage" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+          <div id="stage-caption" class="pointer-events-none absolute left-3 bottom-2 text-xs font-mono opacity-80">Drag to orbit · All 22 players animated</div>
+          <div id="stage-note" class="pointer-events-none absolute right-3 bottom-2 text-xs font-mono opacity-80">Verified events · Schematic pitch XY</div>
+        </div>
+
+        <!-- 90-Minute Interactive Event Strip -->
+        <div class="px-3.5 py-3 border-t border-[var(--border)] space-y-2.5 text-xs">
+          <div class="flex items-center gap-2.5">
+            <button id="play-pause-btn" class="px-2.5 py-1 rounded border border-[var(--border)] font-mono font-medium shrink-0 hover:opacity-90 transition">Play 90'</button>
+            <div class="relative flex-1 pt-3 pb-1 min-w-0">
+              <div class="h-1.5 w-full rounded-full bg-[var(--border)] relative">
+                <div id="timeline-fill" class="h-full rounded-full transition-all duration-100" style="width:100%"></div>
+              </div>
+              <div id="timeline-pins" class="absolute inset-x-0 top-0 h-5"></div>
+              <div class="flex justify-between text-[11px] font-mono text-[var(--muted-foreground)] mt-1">
+                <span>0'</span><span>HT 45'</span><span>90'+</span>
+              </div>
+            </div>
+            <span id="minute-readout" class="font-mono mono-num text-[var(--muted-foreground)] w-12 text-right shrink-0">FT</span>
+          </div>
+          <div id="event-commentary" class="text-[var(--muted-foreground)] leading-relaxed min-h-[1.5rem]"></div>
+        </div>
+
+        <!-- Legend -->
+        <div id="legend-bar" class="px-3.5 py-1.5 border-t border-[var(--border)] flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-[var(--muted-foreground)]"></div>
+      </div>
+
+      <!-- Verified Context & Event Ledger -->
+      <div class="lg:col-span-4 space-y-3">
+        <!-- Match Context Strip -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 space-y-2">
+          <div class="text-xs font-mono uppercase tracking-wider text-[var(--muted-foreground)]">Match Context</div>
+          <div id="match-stats" class="grid grid-cols-2 gap-2 text-xs"></div>
+        </div>
+
+        <!-- Key Moments Ledger -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+          <div class="px-3.5 py-2 border-b border-[var(--border)] flex items-center justify-between text-xs">
+            <span class="font-semibold">Key Moments (90'+)</span>
+            <span id="event-count" class="font-mono text-[var(--muted-foreground)]"></span>
+          </div>
+          <div id="event-list" class="divide-y divide-[var(--border)] max-h-[340px] overflow-y-auto"></div>
+        </div>
+
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 text-xs text-[var(--muted-foreground)] leading-relaxed">
+          <span class="font-medium text-[var(--foreground)]">Honest-absence:</span> Minutes, scorers, assists, VAR overturn, cards, and shots/possession come from Dec 19–20 match reports (Guardian, Sky Sports, Premier League, NBC, Sporting Life, Footi). Exact XY positions, off-ball runs, and flight heights are schematic reconstructions.
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ── Themes grounded in src/Palette.fs + warm oak/walnut plinth ─────
+  const THEMES = {
+    daylight: {
+      bg: '#f5f1e9', bgInner: '#fcfaf5', ink: '#1f1e1b', muted: '#6b655a',
+      shadow: 'rgba(31, 30, 27, 0.14)', contactShadow: 'rgba(20, 24, 20, 0.22)',
+      must: '#b4821e', mustEdge: '#8b5d00',
+      teal: '#0e716a', caution: '#a54c08', quiet: '#7d776c',
+      keeper: '#363b38', keeperAccent: '#a54c08',
+      woodTop: '#d7c2a3', woodSide: '#c2a985', bevel: '#ece7dc', bevelSide: '#d7d0c3',
+      turfA: '#6c9166', turfB: '#658a5f', turfSide: '#557050',
+      line: 'rgba(252, 250, 245, 0.85)', goal: '#f7f5f0', net: 'rgba(252, 250, 245, 0.36)',
+      edge: 'rgba(31, 30, 27, 0.14)', baseAtt: '#ebe6dc', baseDef: '#cfd1d4'
+    },
+    evening: {
+      bg: '#131210', bgInner: '#1b1916', ink: '#ece8df', muted: '#999285',
+      shadow: 'rgba(0, 0, 0, 0.48)', contactShadow: 'rgba(0, 0, 0, 0.45)',
+      must: '#d4b054', mustEdge: '#f3d98b',
+      teal: '#2dd4bf', caution: '#fbbf24', quiet: '#857f73',
+      keeper: '#706a5f', keeperAccent: '#fbbf24',
+      woodTop: '#3e3326', woodSide: '#2c241b', bevel: '#26231e', bevelSide: '#1c1915',
+      turfA: '#283d2c', turfB: '#233627', turfSide: '#19261b',
+      line: 'rgba(236, 232, 223, 0.48)', goal: '#ded9ce', net: 'rgba(220, 215, 204, 0.22)',
+      edge: 'rgba(236, 232, 223, 0.13)', baseAtt: '#36322b', baseDef: '#26292c'
+    }
+  };
+
+  // Base 4-2-3-1 / 4-3-3 normalized team shape (attacking RIGHT: GK at x=-47, FWD at x=12..24)
+  // Mirrored automatically for the Away team (attacking LEFT).
+  const BASE_SHAPE = [
+    { role: 'GK',  x: -46.8, z: 0.0,   isGK: true },
+    { role: 'LB',  x: -26.0, z: -18.5, line: 'back' },
+    { role: 'LCB', x: -30.0, z: -6.5,  line: 'back' },
+    { role: 'RCB', x: -30.0, z: 6.5,   line: 'back' },
+    { role: 'RB',  x: -26.0, z: 18.5,  line: 'back' },
+    { role: 'DM1', x: -11.0, z: -5.5 },
+    { role: 'DM2', x: -11.0, z: 5.5 },
+    { role: 'LW',  x: 4.0,   z: -19.0 },
+    { role: 'AM',  x: 2.0,   z: 0.0 },
+    { role: 'RW',  x: 4.0,   z: 19.0 },
+    { role: 'ST',  x: 16.0,  z: 0.0 }
+  ];
+
+  // Home attacks RIGHT (+X = +50). Away attacks LEFT (-X = -50).
+  const MATCHES = {
+    liv_tot: {
+      title: 'Liverpool 2–1 Tottenham Hotspur (19 Dec 2026)',
+      subtitle: 'Liverpool (→ Kop) · Tottenham (←)',
+      homeEndLabel: '→ THE KOP (LIV)',
+      awayEndLabel: '← ANFIELD RD (TOT)',
+      home: { name: 'Liverpool', short: 'LIV', colDay: '#9e3a38', colEve: '#c95c5a', rim: '#6d2322', gk: 'Alisson',
+              names: ['Alisson','Kerkez','Araújo','Jacquet','Szoboszlai','Mac Allister','Nyoni','Gakpo','Wirtz','Barcola','Isak'] },
+      away: { name: 'Tottenham', short: 'TOT', colDay: '#f4f1ea', colEve: '#e6e1d7', rim: '#1e3a5f', gk: 'Kinský',
+              names: ['Kinský','Robertson','van de Ven','van Hecke','Porro','Tonali','Fernandes','Tel','Maddison','Kudus','Solanke'] },
+      stats: [
+        ['Venue', 'Anfield (GW16)'],
+        ['Full Time', '2–1 (HT 1–0)'],
+        ['Possession', 'LIV 48% · TOT 52%'],
+        ['Shots (SoT)', '21 (7) · 18 (7)'],
+        ['Bookings', '7 yellow cards'],
+        ['Context', 'Disputed pen. call late']
+      ],
+      maxMin: 96,
+      events: [
+        { id: 'lt1', min: 1, label: "1'", score: '0–0', kind: 'chance', side: 'away', title: 'Solanke skims wide', note: "1' — Solanke beats Alisson through the legs, but the shot skims off the outside of the post.",
+          from: [-36, 4], to: [-50, -5.2], h: 0.7, chain: [[-22, 6], [-36, 4]], actor: 'Solanke', defName: 'Alisson', focusZ: 0 },
+        { id: 'lt2', min: 30, label: "30'", score: '0–0', kind: 'chance', side: 'away', title: 'Tel rising effort saved', note: "30' — Following Robertson's corner, Tel aims a rising shot toward top-right; Alisson holds.",
+          from: [-32, -8], to: [-48.6, 2.2], h: 2.2, chain: [[-49, -32], [-32, -8]], actor: 'Tel', defName: 'Alisson', focusZ: -6, setPiece: true },
+        { id: 'lt3', min: 37, label: "37'", score: '1–0', kind: 'goal', side: 'home', title: 'Gakpo 1–0 (Wirtz)', note: "37' — GOAL (1–0): Mac Allister & Wirtz press Fernandes near halfway; Wirtz feeds Gakpo, who slaloms past van de Ven & slots through Kinský.",
+          from: [37, -6], to: [50, 0.2], h: 0.8, chain: [[6, 5], [14, -4], [24, -14], [37, -6]], scorer: 'Gakpo', actor: 'Gakpo', defName: 'van de Ven', focusZ: -6 },
+        { id: 'lt4', min: 50, label: "50'", score: '1–0', kind: 'chance', side: 'away', title: 'Kudus shot parried', note: "50' — Kudus cuts in down the right and whips toward the bottom corner; Alisson parries wide.",
+          from: [-33, -15], to: [-48.8, -3.5], h: 1.0, chain: [[-22, -18], [-33, -15]], actor: 'Kudus', defName: 'Alisson', focusZ: -12 },
+        { id: 'lt5', min: 53, label: "53'", score: '1–0', kind: 'chance', side: 'away', title: 'Tel forces full-length save', note: "53' — Tel curls toward the top-left corner; Alisson tips around the post for a corner.",
+          from: [-30, 10], to: [-48.8, 3.8], h: 2.6, chain: [[-18, 12], [-30, 10]], actor: 'Tel', defName: 'Alisson', focusZ: 8 },
+        { id: 'lt6', min: 55, label: "55'", score: '1–1', kind: 'goal', side: 'away', title: 'Maddison 1–1 (Kudus)', note: "55' — GOAL (1–1): After Liverpool clear the 54' corner (unreported regain '?'), Maddison drives inside-right, plays 1–2 with Kudus, beats Jacquet & dinks Alisson (VAR confirmed 56').",
+          from: [-44.8, -6.4], to: [-50, 1.4], h: 2.55,
+          chain: [[-2, -3], [-6.5, -5.5], [-28, -11.5], [-39.5, -15.5], [-40.5, -8.0], [-44.8, -6.4]],
+          leadIn: { corner: [-49, 32, -42, 2], clear: [-42, 2, -2, -3], gap: [-2, -3] },
+          scorer: 'Maddison', actor: 'Maddison', partner: 'Kudus', defName: 'Jacquet', focusZ: -8 },
+        { id: 'lt7', min: 58, label: "58'", score: '1–1', kind: 'chance', side: 'home', title: 'Isak snap shot denied', note: "58' — Wirtz heads through for Isak; Kinský makes a sharp reaction save inside the box.",
+          from: [38, 3], to: [48.5, -1.0], h: 1.0, chain: [[31, -2], [38, 3]], actor: 'Isak', defName: 'Kinský', focusZ: 2 },
+        { id: 'lt8', min: 83, label: "83'", score: '2–1', kind: 'goal', side: 'home', title: 'Gakpo 2–1 (Barcola)', note: "83' — GOAL (2–1): Barcola combines with Frimpong on the right and whips a pinpoint cross to the back post for Gakpo to head past Kinský.",
+          from: [44, -3.5], to: [50, -2.5], h: 1.5, chain: [[22, 16], [41, 20], [44, -3.5]], scorer: 'Gakpo', actor: 'Gakpo', partner: 'Barcola', defName: 'Kinský', focusZ: 2 },
+        { id: 'lt9', min: 86, label: "86'", score: '2–1', kind: 'chance', side: 'away', title: 'Gakpo clears off line', note: "86' — From Porro's corner, Marmoush fires through a crowd; Gakpo blocks it on the goal line.",
+          from: [-36, 2], to: [-49.2, 0.5], h: 0.9, chain: [[-49, 32], [-36, 2]], actor: 'Marmoush', defName: 'Gakpo', focusZ: 0, setPiece: true },
+        { id: 'lt10', min: 87, label: "87'", score: '2–1', kind: 'chance', side: 'away', title: 'Solanke skies over', note: "87' — Tonali races down the right and pulls back for Solanke on the penalty spot; fired over the bar.",
+          from: [-39, 0], to: [-50, 1.0], h: 5.5, chain: [[-26, -18], [-44, -14], [-39, 0]], actor: 'Solanke', defName: 'Alisson', focusZ: -4 }
+      ]
+    },
+    sun_cp: {
+      title: 'Sunderland 2–2 Crystal Palace (20 Dec 2026)',
+      subtitle: 'Sunderland (→ Home) · Crystal Palace (←)',
+      homeEndLabel: '→ SUNDERLAND (H)',
+      awayEndLabel: '← PALACE (A)',
+      home: { name: 'Sunderland', short: 'SUN', colDay: '#b43e3b', colEve: '#d45d5a', rim: '#70201f', gk: 'Roefs',
+              names: ['Roefs','Reinildo','Danso','Mukiele','Hume','Diarra','Mid','Tutierov','AM','RW','ST'] },
+      away: { name: 'Crystal Palace', short: 'CRY', colDay: '#214d8c', colEve: '#60a5fa', rim: '#16335e', gk: 'Henderson',
+              names: ['Henderson','Def','Lacroix','Disasi','Def','Lerma','Kamada','Pino','AM','Osorio','Mateta'] },
+      stats: [
+        ['Venue', 'Stadium of Light'],
+        ['Full Time', '2–2 (HT 0–2)'],
+        ['Palace Scorer', 'Darío Osorio (18\', 45+3\')'],
+        ['SUN Scorers', 'Mukiele 54\', Danso 90+5\''],
+        ['VAR Twist', '42\' 2nd yellow rescinded'],
+        ['Sub / Injury', 'Osorio HT · Mateta 90+2\'']
+      ],
+      maxMin: 96,
+      events: [
+        { id: 'sc1', min: 7, label: "7'", score: '0–0', kind: 'chance', side: 'away', title: 'Kamada saved by Roefs', note: "7' — Kamada strikes right-footed from the centre of the box; Roefs saves centrally.",
+          from: [-37, 1], to: [-48.6, 0.2], h: 1.0, chain: [[-26, -4], [-37, 1]], actor: 'Kamada', defName: 'Roefs', focusZ: 0 },
+        { id: 'sc2', min: 18, label: "18'", score: '0–1', kind: 'goal', side: 'away', title: 'Osorio 0–1 (Pino)', note: "18' — GOAL (0–1): Pino closes down Mukiele's error, crosses to the back post, and Osorio nods in from close range (bottom-right corner).",
+          from: [-45.2, -2.3], to: [-50, -2.8], h: 0.9, chain: [[-35.5, 15.5], [-41, 18], [-45.2, -2.3]], scorer: 'Osorio', actor: 'Osorio', partner: 'Pino', defName: 'Mukiele', focusZ: 2 },
+        { id: 'sc3', min: 42, label: "42'", score: '0–1', kind: 'var', side: 'away', title: 'VAR rescinds 2nd yellow', note: "42'–43' — VAR overturns Osorio's second yellow card (replays show Habib Diarra fouled Osorio near midfield).",
+          from: [-4, 6], to: [-4, 6], h: 0, chain: [], actor: 'Osorio', defName: 'Diarra', focusZ: 4 },
+        { id: 'sc4', min: 45.3, label: "45+3'", score: '0–2', kind: 'goal', side: 'away', title: 'Osorio 0–2 (Lerma)', note: "45+3' — GOAL (0–2): Smooth break via Mateta & Pino finds overlapping Lerma; low cross squared for Osorio to finish across Roefs (bottom-right).",
+          from: [-42.2, -0.4], to: [-50, -2.9], h: 0.7, chain: [[-14, -4], [-27.5, 6.5], [-42.5, 17], [-42.2, -0.4]], scorer: 'Osorio', actor: 'Osorio', partner: 'Lerma', defName: 'Roefs', focusZ: 4 },
+        { id: 'sc5', min: 54, label: "54'", score: '1–2', kind: 'goal', side: 'home', title: 'Mukiele 1–2 (Hume)', note: "54' — GOAL (1–2): Following a corner, Trai Hume crosses from the flank and Nordi Mukiele heads from the centre of the box into bottom-right past Henderson.",
+          from: [41.5, -1.5], to: [50, 2.7], h: 1.4, chain: [[49, -32], [41.5, -1.5]], scorer: 'Mukiele', actor: 'Mukiele', partner: 'Hume', defName: 'Henderson', focusZ: -6, setPiece: true },
+        { id: 'sc6', min: 92, label: "90+2'", score: '1–2', kind: 'var', side: 'away', title: 'Mateta off injured', note: "90+2' — Jean-Philippe Mateta goes down with a hamstring issue; Eddie Nketiah replaces him.",
+          from: [-22, -10], to: [-22, -10], h: 0, chain: [], actor: 'Mateta', focusZ: -6 },
+        { id: 'sc7', min: 95, label: "90+5'", score: '2–2', kind: 'goal', side: 'home', title: 'Danso 2–2 (Hume)', note: "90+5' — GOAL (2–2): Trai Hume whips in an inswinging cross from a set piece; Kevin Danso heads home from close range past Dean Henderson to snatch a point.",
+          from: [44.2, 1.8], to: [50, -2.1], h: 1.2, chain: [[44, 24], [44.2, 1.8]], scorer: 'Danso', actor: 'Danso', partner: 'Hume', defName: 'Henderson', focusZ: 4, setPiece: true }
+      ]
+    }
+  };
+
+  // ── State ──────────────────────────────────────────────────────────
+  let state = {
+    theme: 'daylight',
+    matchId: 'liv_tot',
+    mode: 'composite',   // 'composite' | 'timeline'
+    showDetails: true,
+    activeEventId: 'lt6',
+    playing: false,
+    playIdx: 5,
+    eventT: 1,
+    cam: { yaw: -0.58, pitch: 0.62, zoom: 0.98, tx: 0 },
+    targetCam: null,
+    rafId: null,
+    timerId: null
+  };
+
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const stageFrame = document.getElementById('stage-frame');
+  const loopBadge = document.getElementById('loop-badge');
+
+  // ── 3D Helpers (Orthographic Isometric) ────────────────────────────
+  const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const dot = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+  const hexToRgb = hex => { const n = parseInt(hex.slice(1), 16); return [(n>>16)&255, (n>>8)&255, n&255]; };
+  const shadeHex = (hex, f) => {
+    const [r, g, b] = hexToRgb(hex);
+    const c = v => Math.max(0, Math.min(255, Math.round(v)));
+    return `rgb(${c(r*f)},${c(g*f)},${c(b*f)})`;
+  };
+  const easeIO = u => u < 0.5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2)/2;
+  const KEY_LIGHT = norm([-0.55, 0.85, -0.35]);
+  const lightFactor = n => 0.72 + 0.32 * Math.max(0, dot(norm(n), KEY_LIGHT));
+
+  function getCam(w, h) {
+    const { yaw, pitch, zoom, tx = 0 } = state.cam;
+    const dist = 230, target = [tx, 1.0, 0];
+    const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const eye = [target[0]+dist*cp*sy, target[1]+dist*sp, target[2]+dist*cp*cy];
+    const fwd = norm(sub(target, eye));
+    const right = norm(cross(fwd, [0, 1, 0]));
+    const up = cross(right, fwd);
+    const scale = Math.min(w / 138, h / 96) * zoom;
+    return {
+      eye, fwd, scale,
+      project(p) {
+        const d = sub(p, eye);
+        return { x: w/2 + dot(d, right)*scale, y: h/2 - dot(d, up)*scale, z: dot(d, fwd) };
+      }
+    };
+  }
+
+  function poly(cam, pts, fill, stroke, lw = 1) {
+    const pr = pts.map(p => cam.project(p));
+    ctx.beginPath();
+    pr.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+  function line3D(cam, pts, stroke, lw = 1.2, dash = null) {
+    if (pts.length < 2) return;
+    ctx.save();
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    pts.forEach((p, i) => { const pr = cam.project(p); i ? ctx.lineTo(pr.x, pr.y) : ctx.moveTo(pr.x, pr.y); });
+    ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.restore();
+  }
+  function circlePts(cx, cz, r, y = 0, seg = 24, a0 = 0, a1 = Math.PI*2) {
+    const pts = [];
+    for (let i = 0; i <= seg; i++) {
+      const a = a0 + (a1 - a0) * (i / seg);
+      pts.push([cx + Math.cos(a)*r, y, cz + Math.sin(a)*r]);
+    }
+    return pts;
+  }
+  function slab(cam, ring, yTop, yBot, topFill, sideHex, edge, shadowHex) {
+    if (shadowHex) poly(cam, ring.map(([x,,z]) => [x+1.5, yBot-0.6, z+2.0]), shadowHex, null);
+    const quads = [];
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], b = ring[(i+1)%ring.length];
+      const n = norm(cross(sub(b, a), [0,-1,0]));
+      const mid = [(a[0]+b[0])/2, (yTop+yBot)/2, (a[2]+b[2])/2];
+      if (dot(n, sub(cam.eye, mid)) > 0) {
+        quads.push({ pts: [[a[0],yTop,a[2]],[b[0],yTop,b[2]],[b[0],yBot,b[2]],[a[0],yBot,a[2]]], d: dot(sub(mid,cam.eye),cam.fwd), f: lightFactor(n) });
+      }
+    }
+    quads.sort((p, q) => q.d - p.d);
+    for (const q of quads) poly(cam, q.pts, shadeHex(sideHex, q.f*0.95), edge, 0.6);
+    poly(cam, ring.map(([x,,z]) => [x,yTop,z]), topFill, edge, 0.8);
+  }
+
+  // Smooth rounded architectural scale figure (Lathe-style mid-poly silhouette)
+  function drawScaleFigure(cam, x, z, bodyHex, rimHex, baseHex, t, opts = {}) {
+    const h = opts.keeper ? 4.4 : 4.0;
+    const s = cam.scale;
+    const sh = cam.project([x + 0.32, 0.05, z + 0.42]);
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(sh.x, sh.y, 1.25 * s, 0.66 * s, 0, 0, Math.PI * 2);
+    ctx.fillStyle = t.contactShadow;
+    ctx.fill();
+    ctx.restore();
+
+    if (opts.ring) {
+      line3D(cam, circlePts(x, z, 1.9, 0.12, 22), opts.ring, 1.9);
+      ctx.save(); ctx.globalAlpha = 0.17;
+      poly(cam, circlePts(x, z, 1.9, 0.11, 22), opts.ring, null);
+      ctx.restore();
+    }
+
+    const drawBand = (y0, y1, r0, r1, col, seg = 12) => {
+      const b = circlePts(x, z, r0, y0, seg);
+      const top = circlePts(x, z, r1, y1, seg);
+      const quads = [];
+      for (let i = 0; i < seg; i++) {
+        const q = [b[i], b[i+1], top[i+1], top[i]];
+        const n = norm(cross(sub(top[i], b[i]), sub(b[i+1], b[i])));
+        const mid = [(q[0][0]+q[2][0])/2, (y0+y1)/2, (q[0][2]+q[2][2])/2];
+        if (dot(n, sub(cam.eye, mid)) > 0) quads.push({ q, d: dot(sub(mid, cam.eye), cam.fwd), f: lightFactor(n) });
+      }
+      quads.sort((p, q) => q.d - p.d);
+      for (const item of quads) poly(cam, item.q, shadeHex(col, item.f), null);
+      poly(cam, top, shadeHex(col, lightFactor([0,1,0])), null);
+    };
+
+    drawBand(0.06, 0.34, 1.0, 0.92, baseHex, 10);
+    drawBand(0.34, 0.54, 0.86, 0.80, rimHex, 10);
+    drawBand(0.54, h * 0.62, 0.68, 0.84, bodyHex, 10);
+    drawBand(h * 0.62, h * 0.76, 0.84, 0.56, bodyHex, 10);
+
+    const hp = cam.project([x, h * 0.89, z]);
+    const hr = Math.max(2.3, 0.54 * s);
+    const grad = ctx.createRadialGradient(hp.x - hr*0.32, hp.y - hr*0.32, hr*0.1, hp.x, hp.y, hr);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.5, bodyHex);
+    grad.addColorStop(1, shadeHex(bodyHex, 0.70));
+    ctx.beginPath(); ctx.arc(hp.x, hp.y, hr, 0, Math.PI * 2); ctx.fillStyle = grad; ctx.fill();
+    if (opts.keeper) {
+      ctx.beginPath(); ctx.arc(hp.x, hp.y - hr*0.12, hr*0.92, Math.PI*1.05, Math.PI*1.95);
+      ctx.strokeStyle = t.keeperAccent; ctx.lineWidth = Math.max(1.5, hr*0.35); ctx.stroke();
+    }
+
+    if (opts.label) {
+      const lp = cam.project([x, h + 1.55, z]);
+      ctx.font = '600 9.5px ui-monospace, SFMono-Regular, monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const wTxt = ctx.measureText(opts.label).width + 8;
+      ctx.fillStyle = state.theme === 'daylight' ? 'rgba(255,253,248,0.92)' : 'rgba(20,19,17,0.88)';
+      ctx.fillRect(lp.x - wTxt/2, lp.y - 6.5, wTxt, 13);
+      ctx.strokeStyle = opts.ring || rimHex; ctx.lineWidth = 0.8;
+      ctx.strokeRect(lp.x - wTxt/2, lp.y - 6.5, wTxt, 13);
+      ctx.fillStyle = t.ink;
+      ctx.fillText(opts.label, lp.x, lp.y + 0.5);
+    }
+  }
+
+  function drawGoalNet(cam, t, dir) {
+    const gx = dir * 50, back = dir * 52.8, h = 3.2, hw = 4.2;
+    poly(cam, [[back,0,-hw],[back,0,hw],[back,h,hw],[back,h,-hw]], t.net, null);
+    poly(cam, [[gx,h,-hw],[back,h,-hw],[back,h,hw],[gx,h,hw]], t.net, null);
+    const gridCol = state.theme === 'daylight' ? 'rgba(255,255,255,0.45)' : 'rgba(220,215,204,0.28)';
+    for (let z = -hw; z <= hw + 0.01; z += 0.84) {
+      line3D(cam, [[back,0,z],[back,h,z]], gridCol, 0.55);
+      line3D(cam, [[gx,h,z],[back,h,z]], gridCol, 0.55);
+    }
+    for (let y = 0; y <= h + 0.01; y += 0.8) {
+      line3D(cam, [[back,y,-hw],[back,y,hw]], gridCol, 0.55);
+      line3D(cam, [[gx,y,-hw],[back,y,-hw]], gridCol, 0.55);
+      line3D(cam, [[gx,y,hw],[back,y,hw]], gridCol, 0.55);
+    }
+    line3D(cam, [[gx,0,-hw],[gx,h,-hw],[gx,h,hw],[gx,0,hw]], t.goal, 2.3);
+    line3D(cam, [[gx,h,-hw],[back,h,-hw],[back,0,-hw]], t.goal, 0.9);
+    line3D(cam, [[gx,h,hw],[back,h,hw],[back,0,hw]], t.goal, 0.9);
+    line3D(cam, [[back,h,-hw],[back,h,hw]], t.goal, 0.9);
+  }
+
+  function sampleQuad(p0, p2, h, prog, steps = 26) {
+    const p1 = [(p0[0]+p2[0])/2, Math.max(p0[1], p2[1]) + h, (p0[2]+p2[2])/2];
+    const maxI = Math.max(1, Math.floor(steps * prog));
+    const pts = [];
+    for (let i = 0; i <= maxI; i++) {
+      const u = i / steps, iu = 1 - u;
+      pts.push([
+        iu*iu*p0[0] + 2*iu*u*p1[0] + u*u*p2[0],
+        iu*iu*p0[1] + 2*iu*u*p1[1] + u*u*p2[1],
+        iu*iu*p0[2] + 2*iu*u*p1[2] + u*u*p2[2]
+      ]);
+    }
+    return pts;
+  }
+  function drawRibbonArc(cam, pts, fillCol, edgeCol, widthPx) {
+    if (pts.length < 2) return;
+    line3D(cam, pts, edgeCol, widthPx + 2.0);
+    line3D(cam, pts, fillCol, widthPx);
+    line3D(cam, pts.map(p => [p[0], p[1] + 0.14, p[2]]), 'rgba(255,255,255,0.42)', Math.max(0.8, widthPx * 0.25));
+  }
+  function sideColor(m, side) {
+    return state.theme === 'daylight' ? m[side].colDay : m[side].colEve;
+  }
+
+  // Derive ALL 22 moving players + live defending back-four line for the active event!
+  function derive22Players(m, ev, prog, t) {
+    const attDir = ev.side === 'home' ? 1 : -1; // +1 means attacking right (+X)
+    const defSide = ev.side === 'home' ? 'away' : 'home';
+    const easeP = easeIO(Math.max(0, Math.min(1, prog / 0.88)));
+    const clampX = x => Math.max(-47.5, Math.min(47.5, x));
+    const clampZ = z => Math.max(-31.5, Math.min(31.5, z));
+
+    // Shift amount depends on where the event occurs
+    const targetX = ev.from[0];
+    const focusZ = ev.focusZ || ev.from[1] * 0.5;
+    const isSet = !!ev.setPiece;
+    const pushAmt = ev.kind === 'var' ? 0 : (isSet ? 26 : 20);
+
+    const out = [];
+    const defBackPts = [];
+
+    for (const side of ['home', 'away']) {
+      const dir = side === 'home' ? 1 : -1;
+      const isAtt = side === ev.side;
+      const team = m[side];
+      const col = sideColor(m, side);
+      const rim = team.rim;
+      const base = isAtt ? t.baseAtt : t.baseDef;
+
+      BASE_SHAPE.forEach((slot, idx) => {
+        const name = team.names[idx] || '';
+        let sx = slot.x * dir;
+        let sz = slot.z * (dir === 1 ? 1 : -1);
+        let ex = sx, ez = sz;
+
+        if (slot.isGK) {
+          if (isAtt) {
+            ex = sx + dir * 4.5;
+          } else {
+            // Defending GK tracks ball side & rushes slightly on finish
+            ex = clampX(sx - dir * (prog > 0.65 ? 1.8 : 0.4));
+            ez = clampZ(ev.from[1] * 0.22 + (ev.to[1] - ev.from[1]) * 0.1 * easeP);
+          }
+        } else {
+          // Smooth synchronized team slide toward ball X and focus Z
+          const shiftX = isAtt
+            ? (attDir * (slot.role === 'ST' ? pushAmt + 6 : slot.line === 'back' ? pushAmt * 0.55 : pushAmt * 0.85))
+            : (attDir * (slot.line === 'back' ? 14 : 18));
+          sx = clampX(sx + shiftX * 0.45);
+          ex = clampX(sx + shiftX * 0.55);
+
+          // Compact horizontally toward ball zone
+          const pullZ = (focusZ - sz) * (isAtt ? 0.22 : 0.30);
+          sz = clampZ(sz + pullZ * 0.35);
+          ez = clampZ(sz + pullZ * 0.65);
+
+          // Anchor key named actor / shooter directly onto the play endpoint
+          if (isAtt && ev.actor && name === ev.actor && ev.chain && ev.chain.length >= 2) {
+            sx = ev.chain[0][0];
+            sz = ev.chain[0][1];
+            ex = ev.from[0];
+            ez = ev.from[1];
+          } else if (isAtt && ev.partner && name === ev.partner && ev.chain && ev.chain.length >= 2) {
+            const pi = Math.max(0, ev.chain.length - 2);
+            sx = clampX(ev.chain[pi][0] - attDir * 5);
+            sz = clampZ(ev.chain[pi][1] + (ev.chain[pi][1] > 0 ? 3.5 : -3.5));
+            ex = ev.chain[pi][0];
+            ez = ev.chain[pi][1];
+          } else if (!isAtt && ev.defName && name === ev.defName && !slot.isGK) {
+            // Primary beaten defender tracks right beside the shooter
+            ex = clampX(ev.from[0] + attDir * 1.6);
+            ez = clampZ(ev.from[1] + (ev.from[1] > 0 ? -1.4 : 1.4));
+            sx = clampX(ex - attDir * 4.2);
+            sz = clampZ(ez + (ev.from[1] > 0 ? 1.8 : -1.8));
+          }
+        }
+
+        const cx = sx + (ex - sx) * easeP;
+        const cz = sz + (ez - sz) * easeP;
+        const isActor = isAtt && ev.actor && name === ev.actor;
+        const isPartner = isAtt && ev.partner && name === ev.partner;
+        const isDef = !isAtt && ev.defName && name === ev.defName;
+        const showLabel = isActor || isPartner || isDef || (slot.isGK && !isAtt);
+        const showTrail = state.showDetails && (isActor || isPartner || isDef) && Math.hypot(ex - sx, ez - sz) > 2.0;
+
+        if (!isAtt && slot.line === 'back') defBackPts.push([cx, cz]);
+
+        out.push({
+          x: cx, z: cz, sx, sz,
+          body: slot.isGK ? t.keeper : col,
+          rim: slot.isGK ? t.keeperAccent : rim,
+          base, keeper: !!slot.isGK,
+          ring: isActor ? (ev.kind === 'goal' ? t.must : t.teal) : (isPartner ? t.teal : null),
+          label: showLabel ? name : '',
+          trail: showTrail,
+          trailCol: isAtt ? t.teal : col
+        });
+      });
+    }
+
+    // Sort defending back four left-to-right across Z for a clean connector line
+    defBackPts.sort((a, b) => a[1] - b[1]);
+    return { players: out, defBackPts, defCol: sideColor(m, defSide) };
+  }
+
+  // ── Main Draw ──────────────────────────────────────────────────────
+  function draw() {
+    const rect = stageFrame.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(200, Math.round(rect.width)), h = Math.max(200, Math.round(rect.height));
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const t = THEMES[state.theme];
+    const m = MATCHES[state.matchId];
+    stageFrame.style.background = `radial-gradient(circle at 50% 42%, ${t.bgInner} 0%, ${t.bg} 100%)`;
+    document.getElementById('stage-caption').style.color = t.muted;
+    document.getElementById('stage-note').style.color = t.muted;
+    ctx.clearRect(0, 0, w, h);
+
+    const cam = getCam(w, h);
+
+    // Full 100x68 bevelled oak/walnut plinth
+    slab(cam, [[-57,0,-40],[57,0,-40],[57,0,40],[-57,0,40]], -1.2, -4.6, t.woodTop, t.woodSide, t.edge, t.shadow);
+    slab(cam, [[-54,0,-37],[54,0,-37],[54,0,37],[-54,0,37]], -0.25, -1.2, t.bevel, t.bevelSide, t.edge, null);
+    slab(cam, [[-50,0,-34],[50,0,-34],[50,0,34],[-50,0,34]], 0, -0.25, t.turfA, t.turfSide, t.edge, null);
+    for (let i = 0; i < 10; i++) {
+      const x0 = -50 + i * 10;
+      poly(cam, [[x0,0.02,-34],[x0+10,0.02,-34],[x0+10,0.02,34],[x0,0.02,34]], i%2===0 ? t.turfA : t.turfB, null);
+    }
+
+    // Markings
+    line3D(cam, [[-50,0.05,-34],[50,0.05,-34],[50,0.05,34],[-50,0.05,34],[-50,0.05,-34]], t.line, 1.3);
+    line3D(cam, [[0,0.05,-34],[0,0.05,34]], t.line, 1.2);
+    line3D(cam, circlePts(0, 0, 9.15, 0.05, 36), t.line, 1.15);
+    poly(cam, circlePts(0, 0, 0.45, 0.06, 10), t.line, null);
+    for (const dir of [-1, 1]) {
+      const gx = dir * 50;
+      line3D(cam, [[gx,0.05,-20.16],[gx-dir*16.5,0.05,-20.16],[gx-dir*16.5,0.05,20.16],[gx,0.05,20.16]], t.line, 1.25);
+      line3D(cam, [[gx,0.05,-9.16],[gx-dir*5.5,0.05,-9.16],[gx-dir*5.5,0.05,9.16],[gx,0.05,9.16]], t.line, 1.1);
+      const a0 = dir === 1 ? Math.PI - 0.65 : -0.65;
+      line3D(cam, circlePts(gx - dir*11, 0, 9.15, 0.05, 18, a0, a0 + 1.3), t.line, 1.05);
+      poly(cam, circlePts(gx - dir*11, 0, 0.42, 0.06, 10), t.line, null);
+    }
+
+    const active = m.events.find(e => e.id === state.activeEventId) || m.events[0];
+    const activeIdx = m.events.findIndex(e => e.id === active.id);
+    const prog = state.eventT;
+
+    // Architectural & stadium details
+    if (state.showDetails) {
+      ctx.save(); ctx.globalAlpha = 0.25;
+      line3D(cam, [[-16.7,0.04,-34],[-16.7,0.04,34]], t.line, 0.9, [4, 6]);
+      line3D(cam, [[16.7,0.04,-34],[16.7,0.04,34]], t.line, 0.9, [4, 6]);
+      ctx.restore();
+
+      // Tint the active attacking 18-yard box
+      if (active.kind !== 'var') {
+        const bx = active.side === 'home' ? 1 : -1;
+        ctx.save(); ctx.globalAlpha = state.theme === 'daylight' ? 0.08 : 0.10;
+        poly(cam, [[bx*50,0.04,-20.16],[bx*33.5,0.04,-20.16],[bx*33.5,0.04,20.16],[bx*50,0.04,20.16]], t.must, null);
+        ctx.restore();
+      }
+
+      // Corner arcs & 4 delicate corner flags
+      for (const [cx, cz, a0, a1] of [[-50,-34,0,Math.PI/2],[50,-34,Math.PI/2,Math.PI],[50,34,Math.PI,Math.PI*1.5],[-50,34,Math.PI*1.5,Math.PI*2]]) {
+        line3D(cam, circlePts(cx, cz, 2.0, 0.05, 10, a0, a1), t.line, 1.0);
+        line3D(cam, [[cx,0,cz],[cx,2.5,cz]], t.goal, 1.15);
+        poly(cam, [[cx,2.5,cz],[cx+(cx>0?-1.4:1.4),2.1,cz],[cx,1.7,cz]], t.caution, null);
+      }
+
+      // Far touchline technical areas & matte dugout blocks
+      for (const [bx, col] of [[-18, m.away.rim], [18, m.home.rim]]) {
+        line3D(cam, [[bx-6,0.05,-34.4],[bx-6,0.05,-36.2],[bx+6,0.05,-36.2],[bx+6,0.05,-34.4]], t.line, 0.9, [2, 2]);
+        slab(cam, [[bx-5.2,0,-36.5],[bx+5.2,0,-36.5],[bx+5.2,0,-35.1],[bx-5.2,0,-35.1]], 1.4, 0, t.bevel, col, t.edge, null);
+      }
+
+      // End labels
+      for (const [lx, txt] of [[-41, m.awayEndLabel], [41, m.homeEndLabel]]) {
+        const lp = cam.project([lx, 0.2, 30.5]);
+        ctx.font = '700 9.5px ui-monospace, SFMono-Regular, monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = t.muted;
+        ctx.fillText(txt, lp.x, lp.y);
+      }
+    }
+
+    // 1. All 22 animated players + live defensive line
+    const { players, defBackPts, defCol } = derive22Players(m, active, prog, t);
+    if (state.showDetails && defBackPts.length >= 2) {
+      ctx.save(); ctx.globalAlpha = 0.48;
+      line3D(cam, defBackPts.map(([x, z]) => [x, 0.12, z]), defCol, 1.5, [4, 4]);
+      ctx.restore();
+    }
+    for (const p of players) {
+      if (p.trail && prog > 0.05) {
+        ctx.save(); ctx.globalAlpha = 0.34;
+        line3D(cam, [[p.sx, 0.11, p.sz], [p.x, 0.11, p.z]], p.trailCol, 1.15, [2, 3]);
+        ctx.restore();
+      }
+    }
+
+    // 2. Background 90' event arcs (Composite = all 90'; Timeline = 0..activeIdx)
+    const buildShare = active.chain && active.chain.length >= 2 ? 0.60 : 0;
+    const finishProg = buildShare > 0 ? Math.max(0, Math.min(1, (prog - buildShare) / (1 - buildShare))) : prog;
+
+    m.events.forEach((ev, idx) => {
+      if (ev.id === active.id) return;
+      if (state.mode === 'timeline' && idx > activeIdx) return;
+      const alpha = state.mode === 'composite' ? (ev.kind === 'goal' ? 0.48 : 0.18) : 0.24;
+      ctx.save(); ctx.globalAlpha = alpha;
+      if (ev.kind === 'var') {
+        line3D(cam, circlePts(ev.from[0], ev.from[1], 1.8, 0.12, 16), t.caution, 1.1, [3, 3]);
+      } else {
+        if (ev.chain && ev.chain.length >= 2) {
+          line3D(cam, ev.chain.map(([x, z]) => [x, 0.18, z]), sideColor(m, ev.side), 1.0, [4, 4]);
+        }
+        const isGoal = ev.kind === 'goal';
+        const arc = sampleQuad([ev.from[0], 0.4, ev.from[1]], [ev.to[0], isGoal ? 1.4 : 1.2, ev.to[1]], ev.h, 1, 20);
+        line3D(cam, arc, isGoal ? sideColor(m, ev.side) : t.quiet, isGoal ? 1.8 : 1.1, isGoal ? null : [4, 4]);
+      }
+      ctx.restore();
+    });
+
+    // 3. Lead-in context on Maddison's 55' goal (corner + clearance + "?" regain)
+    if (active.leadIn) {
+      const li = active.leadIn;
+      ctx.save(); ctx.globalAlpha = 0.55;
+      line3D(cam, sampleQuad([li.corner[0],0.25,li.corner[1]], [li.corner[2],0.25,li.corner[3]], 4.5, 1, 18), t.muted, 1.3, [3, 4]);
+      line3D(cam, sampleQuad([li.clear[0],0.25,li.clear[1]], [li.clear[2],0.25,li.clear[3]], 5.2, 1, 18), sideColor(m,'home'), 1.3, [3, 4]);
+      ctx.restore();
+      const gp = cam.project([li.gap[0], 0.25, li.gap[1]]);
+      line3D(cam, circlePts(li.gap[0], li.gap[1], 2.2, 0.1, 18), t.caution, 1.5, [3, 3]);
+      ctx.font = '700 11px ui-monospace, SFMono-Regular, monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = t.caution;
+      ctx.fillText('?', gp.x, gp.y - 1);
+    }
+
+    // 4. Active event chain (teal)
+    if (active.kind !== 'var' && active.chain && active.chain.length >= 2) {
+      const nSeg = active.chain.length - 1;
+      const segSpan = buildShare / nSeg;
+      for (let i = 0; i < nSeg; i++) {
+        const sp = Math.max(0, Math.min(1, (prog - i * segSpan) / segSpan));
+        if (sp <= 0) continue;
+        const p0 = active.chain[i], p1 = active.chain[i+1];
+        const pts = sampleQuad([p0[0], 0.24, p0[1]], [p1[0], 0.24, p1[1]], 0.35, sp, 16);
+        line3D(cam, pts, t.teal, 2.5, i % 2 === 1 ? [5, 4] : null);
+        if (sp < 1) {
+          const tip = cam.project(pts[pts.length - 1]);
+          ctx.beginPath(); ctx.arc(tip.x, tip.y, 4.0, 0, Math.PI*2); ctx.fillStyle = t.teal; ctx.fill();
+          ctx.lineWidth = 1.4; ctx.strokeStyle = t.bgInner; ctx.stroke();
+        }
+      }
+    }
+
+    // 5. Goals & depth-sorted 22 scale figures
+    drawGoalNet(cam, t, -1);
+    drawGoalNet(cam, t, 1);
+    players.forEach(p => { p.d = dot(sub([p.x, 1.8, p.z], cam.eye), cam.fwd); });
+    players.sort((a, b) => b.d - a.d);
+    for (const p of players) drawScaleFigure(cam, p.x, p.z, p.body, p.rim, p.base, t, p);
+
+    // 6. Active event finish ribbon / shot cone / VAR ring
+    if (active.kind === 'var') {
+      const pt = cam.project([active.from[0], 0.3, active.from[1]]);
+      line3D(cam, circlePts(active.from[0], active.from[1], 3.0, 0.14, 22), t.caution, 2.2, [3, 3]);
+      ctx.font = '700 10px ui-monospace, SFMono-Regular, monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = t.caution;
+      ctx.fillText(active.label, pt.x, pt.y - 10);
+    } else if (finishProg > 0) {
+      const isGoal = active.kind === 'goal';
+      if (state.showDetails) {
+        const gx = active.side === 'home' ? 50 : -50;
+        ctx.save(); ctx.globalAlpha = isGoal ? 0.16 : 0.09;
+        poly(cam, [[active.from[0],0.09,active.from[1]],[gx,0.09,-4.2],[gx,0.09,4.2]], isGoal ? t.must : t.quiet, null);
+        ctx.restore();
+        line3D(cam, [[active.from[0],0.11,active.from[1]],[active.to[0],0.11,active.to[1]]], 'rgba(0,0,0,0.26)', 1.0, [3, 4]);
+      }
+      const arc = sampleQuad([active.from[0], 0.45, active.from[1]], [active.to[0], isGoal ? 1.4 : 1.2, active.to[1]], active.h, finishProg, 28);
+      if (isGoal) drawRibbonArc(cam, arc, t.must, t.mustEdge, 3.6);
+      else line3D(cam, arc, t.quiet, 2.4, [5, 4]);
+
+      const tip = cam.project(arc[arc.length - 1]);
+      ctx.beginPath(); ctx.arc(tip.x, tip.y, isGoal ? 4.6 : 3.6, 0, Math.PI*2);
+      ctx.fillStyle = isGoal ? '#fffdf8' : t.quiet; ctx.fill();
+      ctx.lineWidth = 1.6; ctx.strokeStyle = isGoal ? t.mustEdge : t.ink; ctx.stroke();
+
+      if (isGoal && finishProg > 0.85) {
+        const tgt = cam.project([active.to[0], 1.4, active.to[1]]);
+        ctx.beginPath(); ctx.arc(tgt.x, tgt.y, 7 + (1 - finishProg) * 26, 0, Math.PI*2);
+        ctx.strokeStyle = t.must; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+    }
+
+    // Sync timeline readout & commentary
+    document.getElementById('event-commentary').textContent = active.note;
+    const pct = Math.min(100, (active.min / m.maxMin) * 100);
+    document.getElementById('timeline-fill').style.width = state.mode === 'composite' ? '100%' : `${pct}%`;
+    document.getElementById('timeline-fill').style.background = t.must;
+    document.getElementById('minute-readout').textContent = state.mode === 'composite' ? 'FT' : active.label;
+    document.getElementById('play-pause-btn').textContent = state.playing ? 'Pause' : "Play 90'";
+    document.getElementById('live-score-pill').textContent = state.mode === 'composite' ? `FT · ${m.events[m.events.length-1].score}` : `${active.score}`;
+    document.getElementById('clock-pill').textContent = state.mode === 'composite' ? "0'–90+6'" : `${active.label} · ${m[active.side].name}`;
+  }
+
+  // ── Resilient Animation Loop (frame-0 sync + 45ms backup timer) ────
+  function setLoopBadge(running) {
+    loopBadge.textContent = running ? 'ANIMATING' : 'IDLE';
+    loopBadge.style.borderColor = running ? THEMES[state.theme].must : '';
+    loopBadge.style.color = running ? THEMES[state.theme].must : '';
+  }
+  function stopAnimation() {
+    if (state.rafId != null) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+    if (state.timerId != null) { clearTimeout(state.timerId); state.timerId = null; }
+    setLoopBadge(false);
+  }
+  function startLoop() {
+    draw();
+    const needsTick = state.playing || state.eventT < 1 || !!state.targetCam;
+    if (!needsTick) { stopAnimation(); return; }
+    setLoopBadge(true);
+    if (state.rafId != null || state.timerId != null) return;
+    let last = Date.now(), pending = false;
+    const schedule = () => {
+      if (pending) return;
+      pending = true;
+      let fired = false;
+      const run = () => {
+        if (fired) return;
+        fired = true; pending = false;
+        if (state.rafId != null) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+        if (state.timerId != null) { clearTimeout(state.timerId); state.timerId = null; }
+        tick();
+      };
+      if (typeof requestAnimationFrame === 'function') state.rafId = requestAnimationFrame(run);
+      state.timerId = setTimeout(run, 45);
+    };
+    const tick = () => {
+      const now = Date.now();
+      const dt = Math.max(0.016, Math.min(0.06, (now - last) / 1000));
+      last = now;
+      let busy = false;
+      if (state.eventT < 1) {
+        const dur = state.playing ? 2.1 : 1.7;
+        state.eventT = Math.min(1, state.eventT + dt / dur);
+        busy = true;
+      } else if (state.playing) {
+        const m = MATCHES[state.matchId];
+        if (state.playIdx < m.events.length - 1) {
+          state.playIdx++;
+          state.activeEventId = m.events[state.playIdx].id;
+          state.eventT = 0;
+          syncUI();
+          busy = true;
+        } else {
+          state.playing = false;
+        }
+      }
+      if (state.targetCam) {
+        const k = 1 - Math.pow(0.001, dt);
+        let moved = false;
+        for (const key of ['yaw', 'pitch', 'zoom', 'tx']) {
+          const d = state.targetCam[key] - state.cam[key];
+          if (Math.abs(d) > 0.002) { state.cam[key] += d * k; moved = true; }
+          else state.cam[key] = state.targetCam[key];
+        }
+        if (moved) busy = true; else state.targetCam = null;
+      }
+      try { draw(); } catch (e) { console.error(e); stopAnimation(); return; }
+      if (busy) schedule(); else stopAnimation();
+    };
+    schedule();
+  }
+
+  // ── UI Sync ────────────────────────────────────────────────────────
+  function syncUI() {
+    const t = THEMES[state.theme];
+    const m = MATCHES[state.matchId];
+    document.getElementById('page-title').textContent = m.title;
+    document.getElementById('stage-subtitle').textContent = m.subtitle;
+    document.getElementById('event-count').textContent = `${m.events.length} events`;
+    document.getElementById('details-btn').textContent = state.showDetails ? 'Details: On' : 'Details: Off';
+
+    document.querySelectorAll('.match-btn').forEach(b => {
+      const on = b.dataset.match === state.matchId;
+      b.style.borderColor = on ? t.must : 'var(--border)';
+      b.style.background = on ? 'var(--accent)' : 'var(--card)';
+    });
+    document.querySelectorAll('.mode-btn').forEach(b => {
+      const on = b.dataset.mode === state.mode;
+      b.style.background = on ? 'var(--primary)' : 'transparent';
+      b.style.color = on ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+    });
+    document.querySelectorAll('[data-theme-btn]').forEach(b => {
+      const on = b.dataset.themeBtn === state.theme;
+      b.style.background = on ? 'var(--primary)' : 'transparent';
+      b.style.color = on ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+    });
+
+    document.getElementById('match-stats').innerHTML = m.stats.map(([k, v]) => `
+      <div>
+        <div class="text-[var(--muted-foreground)]">${k}</div>
+        <div class="font-medium mt-0.5">${v}</div>
+      </div>
+    `).join('');
+
+    document.getElementById('legend-bar').innerHTML = `
+      <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${sideColor(m,'home')}"></span>${m.home.short} (→)</span>
+      <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${sideColor(m,'away')}"></span>${m.away.short} (←)</span>
+      <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${t.must}"></span>Active goal / cone</span>
+      <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${t.teal}"></span>Active chain</span>
+      <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${t.caution}"></span>VAR / ? regain</span>
+    `;
+
+    // Timeline pins
+    const pinsEl = document.getElementById('timeline-pins');
+    pinsEl.innerHTML = m.events.map((ev, i) => {
+      const left = Math.max(2, Math.min(98, (ev.min / m.maxMin) * 100));
+      const isGoal = ev.kind === 'goal';
+      const isVar = ev.kind === 'var';
+      const col = isGoal ? t.must : isVar ? t.caution : t.quiet;
+      const on = ev.id === state.activeEventId;
+      const sz = isGoal ? (on ? 12 : 10) : (on ? 9 : 7);
+      return `<button data-pin-idx="${i}" title="${ev.label} ${ev.title}" class="absolute -translate-x-1/2 rounded-full border transition hover:scale-125"
+                style="left:${left}%; top:${14 - sz/2}px; width:${sz}px; height:${sz}px; background:${col}; border-color:${on ? t.ink : t.bgInner};"></button>`;
+    }).join('');
+    pinsEl.querySelectorAll('[data-pin-idx]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.playing = false;
+        state.playIdx = Number(btn.dataset.pinIdx);
+        state.activeEventId = m.events[state.playIdx].id;
+        state.eventT = 0;
+        syncUI(); startLoop();
+      });
+    });
+
+    // Event Ledger
+    const listEl = document.getElementById('event-list');
+    listEl.innerHTML = m.events.map((ev, i) => {
+      const on = ev.id === state.activeEventId;
+      const badgeCol = ev.kind === 'goal' ? t.must : ev.kind === 'var' ? t.caution : t.muted;
+      const kindTag = ev.kind === 'goal' ? 'GOAL' : ev.kind === 'var' ? 'NOTE' : 'SHOT';
+      return `<button data-ev-idx="${i}" class="w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2 transition hover:opacity-90"
+                style="background:${on ? 'var(--accent)' : 'transparent'}">
+        <div class="min-w-0">
+          <div class="text-xs font-medium truncate">${ev.title}</div>
+          <div class="text-xs font-mono text-[var(--muted-foreground)]">${ev.label} · ${ev.score} · ${m[ev.side].short}</div>
+        </div>
+        <span class="text-xs font-mono font-semibold shrink-0" style="color:${badgeCol}">${kindTag}</span>
+      </button>`;
+    }).join('');
+    listEl.querySelectorAll('[data-ev-idx]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.playing = false;
+        state.playIdx = Number(btn.dataset.evIdx);
+        state.activeEventId = m.events[state.playIdx].id;
+        state.eventT = 0;
+        syncUI(); startLoop();
+      });
+    });
+  }
+
+  // ── Events ─────────────────────────────────────────────────────────
+  document.querySelectorAll('.match-btn').forEach(b => b.addEventListener('click', () => {
+    state.playing = false;
+    state.matchId = b.dataset.match;
+    const m = MATCHES[state.matchId];
+    const focusEv = m.events.find(e => e.kind === 'goal') || m.events[0];
+    state.playIdx = m.events.indexOf(focusEv);
+    state.activeEventId = focusEv.id;
+    state.eventT = 0;
+    syncUI(); startLoop();
+  }));
+  document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => {
+    state.mode = b.dataset.mode;
+    if (state.mode === 'composite') { state.playing = false; state.eventT = 1; }
+    syncUI(); startLoop();
+  }));
+  document.querySelectorAll('[data-theme-btn]').forEach(b => b.addEventListener('click', () => {
+    state.theme = b.dataset.themeBtn; syncUI(); draw();
+  }));
+  document.getElementById('details-btn').addEventListener('click', () => {
+    state.showDetails = !state.showDetails; syncUI(); draw();
+  });
+  document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', () => {
+    const mode = b.dataset.cam;
+    if (mode === 'full') state.targetCam = { yaw: -0.58, pitch: 0.62, zoom: 0.98, tx: 0 };
+    else if (mode === 'left') state.targetCam = { yaw: -0.52, pitch: 0.56, zoom: 1.85, tx: -30 };
+    else if (mode === 'right') state.targetCam = { yaw: -0.56, pitch: 0.56, zoom: 1.85, tx: 30 };
+    else if (mode === 'top') state.targetCam = { yaw: 0, pitch: 1.48, zoom: 1.02, tx: 0 };
+    startLoop();
+  }));
+  document.getElementById('play-pause-btn').addEventListener('click', () => {
+    if (state.playing) {
+      state.playing = false;
+      draw();
+    } else {
+      state.mode = 'timeline';
+      state.playing = true;
+      const m = MATCHES[state.matchId];
+      if (state.playIdx >= m.events.length - 1 && state.eventT >= 1) state.playIdx = 0;
+      state.activeEventId = m.events[state.playIdx].id;
+      state.eventT = 0;
+      syncUI(); startLoop();
+    }
+  });
+
+  let drag = false, lx = 0, ly = 0;
+  canvas.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; ly = e.clientY; state.targetCam = null; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    state.cam.yaw -= (e.clientX - lx) * 0.008;
+    state.cam.pitch = Math.max(0.2, Math.min(1.5, state.cam.pitch + (e.clientY - ly) * 0.007));
+    lx = e.clientX; ly = e.clientY; draw();
+  });
+  canvas.addEventListener('pointerup', () => drag = false);
+  canvas.addEventListener('pointercancel', () => drag = false);
+  window.addEventListener('resize', draw);
+
+  if (document.documentElement.classList.contains('dark')) state.theme = 'evening';
+  syncUI();
+  startLoop();
+})();
+</script>
+</body>
+</html>

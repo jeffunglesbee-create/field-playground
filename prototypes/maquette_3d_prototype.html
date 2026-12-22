@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FIELD Tonight — 3D Maquette Prototype</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    canvas { touch-action: none; display: block; }
+    .mono-num { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0">
+  <div id="app" class="max-w-5xl mx-auto p-4 sm:p-6 space-y-4">
+    <!-- Header -->
+    <div class="flex flex-wrap items-end justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-mono tracking-wider uppercase text-[var(--muted-foreground)]">Prototype · Illustrative Data</span>
+          <span id="loop-badge" class="text-xs font-mono px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">IDLE</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-semibold tracking-tight mt-0.5">Architectural Maquette — Scoring Plays</h1>
+      </div>
+
+      <!-- Theme Switcher (Palette.fs Daylight / Evening) -->
+      <div class="flex items-center gap-1 p-1 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs">
+        <button data-theme-btn="daylight" class="px-2.5 py-1 rounded font-medium transition">Daylight</button>
+        <button data-theme-btn="evening" class="px-2.5 py-1 rounded font-medium transition">Evening</button>
+      </div>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- 3D Stage Card -->
+      <div class="lg:col-span-8 rounded-xl border border-[var(--border)] overflow-hidden bg-[var(--card)]">
+        <!-- Toolbar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border)] text-xs">
+          <!-- Surface tabs -->
+          <div class="flex items-center gap-1 overflow-x-auto whitespace-nowrap">
+            <button data-sport="soccer" class="sport-btn px-2.5 py-1 rounded font-medium transition">Soccer Pitch</button>
+            <button data-sport="nhl" class="sport-btn px-2.5 py-1 rounded font-medium transition">NHL Rink</button>
+            <button data-sport="basketball" class="sport-btn px-2.5 py-1 rounded font-medium transition">Court</button>
+            <button data-sport="football" class="sport-btn px-2.5 py-1 rounded font-medium transition">Football Field</button>
+          </div>
+
+          <!-- Camera presets -->
+          <div class="flex items-center gap-1">
+            <button data-cam="maquette" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">3/4</button>
+            <button data-cam="end" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">End</button>
+            <button data-cam="top" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">Top</button>
+            <button id="proj-btn" class="px-2 py-1 rounded border border-[var(--border)] font-mono transition" title="Toggle Orthographic vs Low-FOV Perspective">Ortho</button>
+          </div>
+        </div>
+
+        <!-- Match Context Banner (shown when play has rich context) -->
+        <div id="context-bar" class="hidden px-3.5 py-2 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="ctx-score" class="font-mono font-semibold px-1.5 py-0.5 rounded border border-[var(--border)] shrink-0"></span>
+            <span id="ctx-fixture" class="font-medium truncate"></span>
+          </div>
+          <div id="ctx-env" class="font-mono text-[var(--muted-foreground)] shrink-0"></div>
+        </div>
+
+        <!-- Stage Canvas Container -->
+        <div id="stage-frame" class="relative w-full transition-colors duration-200" style="aspect-ratio: 16 / 10; min-height: 320px;">
+          <canvas id="stage" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+
+          <!-- Subtle corner caption -->
+          <div id="stage-caption" class="pointer-events-none absolute left-3 bottom-2.5 text-xs font-mono opacity-80">
+            Drag to orbit · Render-on-demand
+          </div>
+          <div id="stage-note" class="pointer-events-none absolute right-3 bottom-2.5 text-xs font-mono opacity-75">
+            Schematic arc — flight height not in source data
+          </div>
+        </div>
+
+        <!-- Timeline Scrubber & Live Tactical Commentary -->
+        <div id="scrubber-bar" class="px-3.5 py-2.5 border-t border-[var(--border)] space-y-2 text-xs">
+          <div class="flex items-center gap-2.5">
+            <button id="play-pause-btn" class="px-2.5 py-1 rounded border border-[var(--border)] font-mono font-medium shrink-0 hover:opacity-90 transition">
+              Replay
+            </button>
+            <input id="timeline-scrubber" type="range" min="0" max="1000" value="0" class="flex-1 accent-[var(--primary)] min-w-0" />
+            <span id="scrub-clock" class="font-mono mono-num text-[var(--muted-foreground)] shrink-0">0.0s</span>
+          </div>
+          <div id="phase-commentary" class="text-[var(--muted-foreground)] leading-relaxed min-h-[1.25rem]"></div>
+        </div>
+      </div>
+
+      <!-- Inspector / Play Selector -->
+      <div class="lg:col-span-4 space-y-3">
+        <!-- Selected Play Readout -->
+        <div id="play-card" class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div id="play-meta" class="text-xs font-mono text-[var(--muted-foreground)]">—</div>
+              <h2 id="play-title" class="text-sm font-semibold mt-0.5">—</h2>
+            </div>
+            <span id="play-outcome" class="text-xs font-mono px-2 py-0.5 rounded border font-medium shrink-0">—</span>
+          </div>
+          <div id="play-metrics" class="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--border)] text-xs"></div>
+          <div id="buildup-wrap" class="pt-2 border-t border-[var(--border)] space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-[var(--muted-foreground)] font-medium">Build-up sequence</span>
+              <span id="buildup-step-label" class="font-mono text-[var(--muted-foreground)]"></span>
+            </div>
+            <div id="buildup-steps" class="flex flex-wrap gap-1"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <button id="replay-btn" class="px-2 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium hover:opacity-90 transition">
+              Replay
+            </button>
+            <button id="buildup-btn" class="px-2 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium hover:opacity-90 transition">
+              Build-up: On
+            </button>
+            <button id="players-btn" class="px-2 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium hover:opacity-90 transition">
+              Players: On
+            </button>
+            <button id="all-btn" class="px-2 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium hover:opacity-90 transition">
+              Show all
+            </button>
+          </div>
+        </div>
+
+        <!-- Plays List -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+          <div class="px-3.5 py-2 border-b border-[var(--border)] flex items-center justify-between text-xs">
+            <span class="font-medium">Sample Plays</span>
+            <span id="play-count" class="font-mono text-[var(--muted-foreground)]"></span>
+          </div>
+          <div id="play-list" class="divide-y divide-[var(--border)]"></div>
+        </div>
+
+        <!-- Spec Note -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 text-xs text-[var(--muted-foreground)] leading-relaxed">
+          Colors mirror <span class="font-mono">src/Palette.fs</span> (<span class="font-mono">Daylight</span> / <span class="font-mono">Evening</span>). Zero-dependency inline 3D projection standing in for Three.js <span class="font-mono">flatShading</span> + <span class="font-mono">EdgesGeometry</span>.
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ── Themes grounded in src/Palette.fs ──────────────────────────────
+  const THEMES = {
+    daylight: {
+      name: 'Daylight',
+      bg: '#f4f0e8',
+      bgInner: '#fbf9f4',
+      ink: '#1f1e1b',
+      muted: '#6e685d',
+      shadow: 'rgba(31, 30, 27, 0.14)',
+      must: '#8b5d00',      // Goal / Made / TD highlight
+      watch: '#1d4ed8',     // Away / Secondary team
+      discovery: '#0e716a', // Home / Primary team
+      caution: '#a54c08',   // Post / Big chance / Turnover
+      quiet: '#7d776c',     // Missed / Saved / Blocked
+      plinthTop: '#e3ddd0',
+      plinthSide: '#c8c0b0',
+      plinthFront: '#b7ae9d',
+      edge: 'rgba(31, 30, 27, 0.18)',
+      line: 'rgba(255, 255, 255, 0.85)',
+      darkLine: 'rgba(31, 30, 27, 0.35)',
+      surfaces: {
+        soccer: { a: '#6f9668', b: '#688f61', side: '#587053', line: 'rgba(248, 246, 240, 0.82)', goal: '#ffffff' },
+        nhl:    { a: '#e9eff2', b: '#e9eff2', side: '#b9c6cd', line: 'rgba(29, 78, 216, 0.48)', red: 'rgba(165, 76, 8, 0.6)', glass: 'rgba(210, 226, 236, 0.30)', goal: '#a54c08' },
+        basketball: { a: '#d4b483', b: '#cfa974', side: '#9e7e54', line: 'rgba(31, 30, 27, 0.42)', paint: '#1d4ed8', paintAlpha: 0.18, goal: '#a54c08' },
+        football: { a: '#6b8c60', b: '#628357', side: '#4f6548', line: 'rgba(248, 246, 240, 0.78)', ezHome: '#0e716a', ezAway: '#1d4ed8', goal: '#b8860b' }
+      }
+    },
+    evening: {
+      name: 'Evening',
+      bg: '#141311',
+      bgInner: '#1c1a17',
+      ink: '#ece8df',
+      muted: '#9b9588',
+      shadow: 'rgba(0, 0, 0, 0.45)',
+      must: '#d4b054',
+      watch: '#60a5fa',
+      discovery: '#2dd4bf',
+      caution: '#fbbf24',
+      quiet: '#857f73',
+      plinthTop: '#2a2722',
+      plinthSide: '#201e1a',
+      plinthFront: '#181613',
+      edge: 'rgba(236, 232, 223, 0.15)',
+      line: 'rgba(236, 232, 223, 0.55)',
+      darkLine: 'rgba(236, 232, 223, 0.25)',
+      surfaces: {
+        soccer: { a: '#273a2b', b: '#223326', side: '#19241b', line: 'rgba(236, 232, 223, 0.46)', goal: '#dcd7cc' },
+        nhl:    { a: '#2b333a', b: '#2b333a', side: '#1f252b', line: 'rgba(96, 165, 250, 0.55)', red: 'rgba(251, 191, 36, 0.55)', glass: 'rgba(180, 210, 230, 0.14)', goal: '#fbbf24' },
+        basketball: { a: '#423526', b: '#3c3022', side: '#2b2218', line: 'rgba(236, 232, 223, 0.42)', paint: '#60a5fa', paintAlpha: 0.20, goal: '#fbbf24' },
+        football: { a: '#263626', b: '#213021', side: '#182318', line: 'rgba(236, 232, 223, 0.48)', ezHome: '#0f4c48', ezAway: '#1e3a6e', goal: '#d4b054' }
+      }
+    }
+  };
+
+  // ── Sample Illustrative Plays per Surface ──────────────────────────
+  // Normalized world coords: X in [-50, 50] (length), Z in [-H/2, H/2] (width), Y up.
+  const SPORTS = {
+    soccer: {
+      label: 'Soccer Pitch',
+      W: 100, D: 68, slabH: 4.5,
+      defaultCam: { yaw: -0.62, pitch: 0.64, zoom: 1.0 },
+      note: 'Illustrative build-up — pass chains not in SoccerMatch.Shot',
+      plays: [
+        { id: 's1', meta: "67:42–67:54 · Home · Open play", title: 'Curled far-post finish', outcome: 'Goal', made: true, team: 'home', x: 34, z: -13, tx: 50, tz: 2.6, ty: 2.1, arcH: 5.2, xg: 0.19,
+          metrics: [['xG', '0.19'], ['xGOT', '0.58'], ['Dist', '19 yd'], ['Finish', 'Left foot'], ['Pressure', 'Moderate'], ['Elapsed', '11.4 s']],
+          context: {
+            score: '1–1 → 2–1',
+            fixture: 'Northbridge (H) vs Harbor Town · 2H · Matchweek 24',
+            env: '12°C · Light crosswind · Illustrative data',
+            durationSec: 11.4,
+            shotStartClock: '67:52',
+            shotNote: '67:52 — #11 K. Osei curls left-footed across #1 M. Lindholm into the far side netting (+0.39 xGOT over baseline xG). #9 decoy pinned #4; #2 overlap held #3 wide.',
+            showShotCone: true,
+            defenseLine: [
+              { x: 33, z: -19, num: '3', tag: 'LB' },
+              { x: 39, z: -6.5, num: '4', tag: 'LCB' },
+              { x: 40.5, z: 6.5, num: '5', tag: 'RCB' },
+              { x: 35, z: 18, num: '2', tag: 'RB' }
+            ],
+            extraAttackers: [
+              { x: 41, z: -1.5, num: '9', role: 'Decoy', startX: 35, startZ: 2.0 },
+              { x: 26, z: -24, num: '2', role: 'Overlap', startX: 8, startZ: -21 }
+            ],
+            extraDefenders: [
+              { x: 24, z: 2.0, num: '6', tag: 'DM' },
+              { x: 18, z: -9.0, num: '8', tag: 'CM' }
+            ],
+            offBallRuns: [
+              { x: 35, z: 2.0, tx: 42.5, tz: -1.5, label: '#9 near-post decoy' },
+              { x: 8, z: -21, tx: 29.5, tz: -24.5, label: '#2 wide overlap' }
+            ]
+          },
+          buildup: [
+            { x: -18, z: 14, tx: 2, tz: 4, kind: 'pass', label: '#6 Regain → #8', num: '6', clock: '67:42', note: '67:42 — #6 D. Silva intercepts the clearance in the right half-space and plays first-time into #8.' },
+            { x: 2, z: 4, tx: 22, tz: -18, kind: 'cross', label: '#8 Switch wide', num: '8', clock: '67:45', h: 4.2, note: '67:45 — #8 A. Morales opens his body and hits a 32-yd diagonal switch over Harbor Town’s midfield block.' },
+            { x: 22, z: -18, tx: 34, tz: -13, kind: 'carry', label: '#11 Cut inside', num: '11', clock: '67:49', note: '67:49 — #11 K. Osei receives on the left wing, drives inside off #2’s overlap, and opens the far-post angle.' }
+          ] },
+        { id: 's2', meta: "41' · Away · Set piece", title: 'Near-post header', outcome: 'Goal', made: true, team: 'away', x: -42, z: 4.2, tx: -50, tz: -1.8, ty: 1.8, arcH: 3.1, xg: 0.34, metrics: [['xG', '0.34'], ['xGOT', '0.62'], ['Dist', '8 yd']],
+          buildup: [
+            { x: -31, z: -20, tx: -46, tz: -28, kind: 'pass', label: 'Short corner' },
+            { x: -46, z: -28, tx: -49, tz: -32, kind: 'carry', label: 'Open angle' },
+            { x: -49, z: -32, tx: -42, tz: 4.2, kind: 'cross', label: 'Inswinger', h: 5.8 }
+          ] },
+        { id: 's3', meta: "53' · Home · Counter", title: 'Low drive to keeper left', outcome: 'Saved', made: false, team: 'home', x: 38, z: 9, tx: 49.4, tz: -2.1, ty: 0.7, arcH: 1.6, xg: 0.27, metrics: [['xG', '0.27'], ['xGOT', '0.31'], ['Dist', '14 yd']],
+          buildup: [
+            { x: -24, z: -6, tx: 6, tz: 11, kind: 'pass', label: 'Breakout' },
+            { x: 6, z: 11, tx: 26, tz: 14, kind: 'carry', label: 'Carry pace' },
+            { x: 26, z: 14, tx: 38, tz: 9, kind: 'pass', label: 'Slip ball' }
+          ] },
+        { id: 's4', meta: "82' · Home · Open play", title: 'Edge of box strike', outcome: 'Post', made: false, team: 'home', x: 29, z: 1.5, tx: 50, tz: 3.5, ty: 1.9, arcH: 4.0, xg: 0.08, metrics: [['xG', '0.08'], ['xGOT', '—'], ['Dist', '21 yd']],
+          buildup: [
+            { x: 14, z: -15, tx: 38, tz: -22, kind: 'pass', label: 'Overlap' },
+            { x: 38, z: -22, tx: 41, tz: -10, kind: 'carry', label: 'Byline drive' },
+            { x: 41, z: -10, tx: 29, tz: 1.5, kind: 'drop', label: 'Cutback' }
+          ] },
+      ]
+    },
+    nhl: {
+      label: 'NHL Rink',
+      W: 100, D: 44, slabH: 4.2,
+      defaultCam: { yaw: -0.58, pitch: 0.62, zoom: 1.03 },
+      note: 'Illustrative build-up — full pass chains not in PBP',
+      plays: [
+        { id: 'h1', meta: 'P2 14:22 · Home · 5v5', title: 'Wrist shot from right circle', outcome: 'Goal', made: true, team: 'home', x: 27, z: 10, tx: 44.5, tz: -1.6, ty: 2.0, arcH: 2.6, xg: 0.21, metrics: [['xG', '0.21'], ['Type', 'Wrist'], ['Dist', '24 ft']],
+          buildup: [
+            { x: -34, z: -10, tx: -8, tz: -4, kind: 'pass', label: 'Outlet' },
+            { x: -8, z: -4, tx: 21, tz: -13, kind: 'carry', label: 'Zone entry' },
+            { x: 21, z: -13, tx: 27, tz: 10, kind: 'pass', label: 'Cross-ice', h: 0.8 }
+          ] },
+        { id: 'h2', meta: 'P1 06:11 · Away · PP', title: 'One-timer top slot', outcome: 'Goal', made: true, team: 'away', x: -24, z: -7, tx: -44.5, tz: 1.5, ty: 2.2, arcH: 2.2, xg: 0.28, metrics: [['xG', '0.28'], ['Type', 'Slap'], ['Dist', '28 ft']],
+          buildup: [
+            { x: -16, z: 14, tx: -42, tz: 13, kind: 'pass', label: 'Down low' },
+            { x: -42, z: 13, tx: -38, tz: -11, kind: 'pass', label: 'Rim wrap' },
+            { x: -38, z: -11, tx: -24, tz: -7, kind: 'drop', label: 'Bump slot' }
+          ] },
+        { id: 'h3', meta: 'P3 08:40 · Home · 5v5', title: 'Rebound backhand crease', outcome: 'Saved', made: false, team: 'home', x: 40, z: -2.2, tx: 44.2, tz: 0.8, ty: 0.9, arcH: 1.2, xg: 0.42, metrics: [['xG', '0.42'], ['Type', 'Backhand'], ['Dist', '7 ft']],
+          buildup: [
+            { x: 18, z: -15, tx: 34, tz: -12, kind: 'carry', label: 'Walk line' },
+            { x: 34, z: -12, tx: 44, tz: -1.5, kind: 'pass', label: 'Low shot' },
+            { x: 44, z: -1.5, tx: 40, tz: -2.2, kind: 'drop', label: 'Rebound' }
+          ] },
+        { id: 'h4', meta: 'P3 02:05 · Away · 6v5', title: 'Point shot through traffic', outcome: 'Post', made: false, team: 'away', x: -16, z: 5, tx: -44.5, tz: -1.8, ty: 1.4, arcH: 2.0, xg: 0.05, metrics: [['xG', '0.05'], ['Type', 'Snap'], ['Dist', '46 ft']],
+          buildup: [
+            { x: 12, z: 8, tx: -18, tz: 14, kind: 'carry', label: 'Pull entry' },
+            { x: -18, z: 14, tx: -15, tz: -10, kind: 'pass', label: 'D-to-D' },
+            { x: -15, z: -10, tx: -16, tz: 5, kind: 'drop', label: 'Walk middle' }
+          ] },
+      ]
+    },
+    basketball: {
+      label: 'Basketball Court',
+      W: 94, D: 50, slabH: 4.0,
+      defaultCam: { yaw: -0.60, pitch: 0.60, zoom: 1.02 },
+      note: 'Illustrative build-up — tracking/pass paths not in current feed',
+      plays: [
+        { id: 'b1', meta: 'Q4 01:18 · Home · 3PT', title: 'Wing pull-up three', outcome: 'Made', made: true, team: 'home', x: 22, z: -18, tx: 41.7, tz: 0, ty: 6.5, arcH: 18, xg: 0.38, metrics: [['Value', '3 PTS'], ['Dist', '25 ft'], ['Qtr', 'Q4']],
+          buildup: [
+            { x: 4, z: 2, tx: 22, tz: 5, kind: 'carry', label: 'High PnR' },
+            { x: 22, z: 5, tx: 36, tz: 15, kind: 'pass', label: 'Pocket swing' },
+            { x: 36, z: 15, tx: 22, tz: -18, kind: 'cross', label: 'Skip pass', h: 5.0 }
+          ] },
+        { id: 'b2', meta: 'Q3 05:44 · Away · 2PT', title: 'Baseline fadeaway jumper', outcome: 'Made', made: true, team: 'away', x: -34, z: 12, tx: -41.7, tz: 0, ty: 6.5, arcH: 13.5, xg: 0.45, metrics: [['Value', '2 PTS'], ['Dist', '14 ft'], ['Qtr', 'Q3']],
+          buildup: [
+            { x: -12, z: -2, tx: -26, tz: 16, kind: 'pass', label: 'Wing entry' },
+            { x: -26, z: 16, tx: -34, tz: 12, kind: 'carry', label: 'Post spin' }
+          ] },
+        { id: 'b3', meta: 'Q4 00:09 · Away · 3PT', title: 'Top-of-key contested', outcome: 'Missed', made: false, team: 'away', x: -16, z: 2.5, tx: -41.4, tz: 0.8, ty: 6.5, arcH: 17.5, xg: 0.30, metrics: [['Value', '3 PTS'], ['Dist', '26 ft'], ['Qtr', 'Q4']],
+          buildup: [
+            { x: 16, z: -8, tx: -10, tz: -12, kind: 'carry', label: 'Push pace' },
+            { x: -10, z: -12, tx: -16, tz: 2.5, kind: 'pass', label: 'Kick top' }
+          ] },
+        { id: 'b4', meta: 'Q2 08:21 · Home · 2PT', title: 'Drive & layup finish', outcome: 'Made', made: true, team: 'home', x: 37, z: 3.5, tx: 41.7, tz: 0, ty: 6.5, arcH: 9.0, xg: 0.64, metrics: [['Value', '2 PTS'], ['Dist', '5 ft'], ['Qtr', 'Q2']],
+          buildup: [
+            { x: 14, z: -16, tx: 22, tz: -5, kind: 'pass', label: 'Handoff' },
+            { x: 22, z: -5, tx: 37, tz: 3.5, kind: 'carry', label: 'Slash lane' }
+          ] },
+      ]
+    },
+    football: {
+      label: 'Football Field',
+      W: 108, D: 48, slabH: 4.5,
+      defaultCam: { yaw: -0.62, pitch: 0.58, zoom: 0.96 },
+      note: 'Illustrative build-up — pre-throw drop/route not in tracking feed',
+      plays: [
+        { id: 'f1', meta: 'Q4 03:12 · Home · Pass TD', title: 'Corner fade from the 18', outcome: 'TD', made: true, team: 'home', x: 25, z: -4, tx: 49, tz: -17, ty: 2.5, arcH: 13, xg: 0.32, metrics: [['Yards', '18 yd'], ['Type', 'Pass'], ['Score', '+6']],
+          buildup: [
+            { x: 29, z: 0, tx: 24, tz: 2, kind: 'drop', label: 'Play-action' },
+            { x: 24, z: 2, tx: 25, tz: -4, kind: 'carry', label: 'Roll left' }
+          ] },
+        { id: 'f2', meta: 'Q2 00:04 · Away · FG', title: '46-yard field goal', outcome: 'Good', made: true, team: 'away', x: -12, z: 0, tx: -54, tz: 0, ty: 9.5, arcH: 19, xg: 0.78, metrics: [['Dist', '46 yd'], ['Type', 'FG'], ['Score', '+3']],
+          buildup: [
+            { x: -19, z: 0, tx: -12, tz: 0, kind: 'pass', label: 'Long snap' }
+          ] },
+        { id: 'f3', meta: 'Q3 07:45 · Home · Deep', title: 'Seam shot into coverage', outcome: 'Inc.', made: false, team: 'home', x: -6, z: 2, tx: 34, tz: 11, ty: 2.0, arcH: 16, xg: 0.24, metrics: [['Air', '41 yd'], ['Type', 'Pass'], ['Result', 'Inc.']],
+          buildup: [
+            { x: 0, z: 0, tx: -7, tz: 0, kind: 'drop', label: 'Shotgun' },
+            { x: -7, z: 0, tx: -6, tz: 2, kind: 'carry', label: 'Step up' }
+          ] },
+        { id: 'f4', meta: 'Q1 11:08 · Away · Rush TD', title: 'Power sweep left edge', outcome: 'TD', made: true, team: 'away', x: -37, z: -1, tx: -46, tz: -14, ty: 0.4, arcH: 1.5, xg: 0.48, metrics: [['Yards', '9 yd'], ['Type', 'Rush'], ['Score', '+6']],
+          buildup: [
+            { x: -36, z: 0, tx: -32, tz: 4, kind: 'drop', label: 'Snap & pivot' },
+            { x: -32, z: 4, tx: -37, tz: -1, kind: 'pass', label: 'Toss sweep' }
+          ] },
+      ]
+    }
+  };
+
+  // ── State ──────────────────────────────────────────────────────────
+  let state = {
+    theme: 'daylight',
+    sport: 'soccer',
+    selectedId: 's1',
+    showAll: false,
+    showBuildup: true,
+    showPlayers: true,
+    paused: false,
+    ortho: true,
+    cam: { yaw: -0.62, pitch: 0.64, zoom: 1.0 },
+    targetCam: null,
+    animT: 0,
+    animating: false,
+    rafId: null,
+    timerId: null
+  };
+
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const stageFrame = document.getElementById('stage-frame');
+  const loopBadge = document.getElementById('loop-badge');
+
+  // ── 3D Math Helpers ────────────────────────────────────────────────
+  function vec3(x, y, z) { return [x, y, z]; }
+  function sub(a, b) { return [a[0]-b[0], a[1]-b[1], a[2]-b[2]]; }
+  function cross(a, b) { return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+  function dot(a, b) { return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+  function norm(a) {
+    const l = Math.hypot(a[0], a[1], a[2]) || 1;
+    return [a[0]/l, a[1]/l, a[2]/l];
+  }
+
+  function hexToRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function shadeHex(hex, factor) {
+    const [r, g, b] = hexToRgb(hex);
+    const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
+    return `rgb(${clamp(r*factor)}, ${clamp(g*factor)}, ${clamp(b*factor)})`;
+  }
+
+  // Camera basis (world Y-up)
+  function getCamera(w, h) {
+    const { yaw, pitch, zoom } = state.cam;
+    const dist = 210;
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    // Camera looks at origin (0, 1, 0)
+    const target = [0, 1, 0];
+    const eye = [target[0] + dist*cp*sy, target[1] + dist*sp, target[2] + dist*cp*cy];
+    const fwd = norm(sub(target, eye));
+    const right = norm(cross(fwd, [0, 1, 0]));
+    const up = cross(right, fwd);
+    const scale = Math.min(w / 140, h / 95) * zoom;
+
+    return {
+      eye, fwd, right, up,
+      project(p) {
+        const d = sub(p, eye);
+        const cz = dot(d, fwd);
+        const cx = dot(d, right);
+        const cy2 = dot(d, up);
+        if (state.ortho) {
+          return { x: w/2 + cx * scale, y: h/2 - cy2 * scale, z: cz, s: scale };
+        }
+        // Low-FOV perspective (~24 deg)
+        const f = 225;
+        const ps = (f / Math.max(20, cz)) * scale;
+        return { x: w/2 + cx * ps, y: h/2 - cy2 * ps, z: cz, s: ps };
+      }
+    };
+  }
+
+  // Flat-shaded lighting (warm key + cool hemisphere fill)
+  const KEY_LIGHT = norm([0.45, 0.85, 0.35]);
+  function lightFactor(n, doubleSided = false) {
+    let ndl = dot(norm(n), KEY_LIGHT);
+    if (doubleSided) ndl = Math.abs(ndl);
+    return 0.68 + 0.36 * Math.max(0, ndl);
+  }
+
+  // Draw a polygon face with optional edge stroke
+  function drawPoly(cam, pts, fill, stroke, lw = 1) {
+    const pr = pts.map(p => cam.project(p));
+    ctx.beginPath();
+    pr.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+
+  function drawLine3D(cam, pts, stroke, lw = 1.2, dash = null) {
+    if (pts.length < 2) return;
+    ctx.save();
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    pts.forEach((p, i) => {
+      const pr = cam.project(p);
+      i === 0 ? ctx.moveTo(pr.x, pr.y) : ctx.lineTo(pr.x, pr.y);
+    });
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lw;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Build rounded rectangle outline points in XZ plane
+  function roundedRectPts(W, D, r, seg = 6, y = 0) {
+    const hw = W/2, hd = D/2;
+    const corners = [
+      { cx: hw - r, cz: hd - r, a0: 0, a1: Math.PI/2 },
+      { cx: -hw + r, cz: hd - r, a0: Math.PI/2, a1: Math.PI },
+      { cx: -hw + r, cz: -hd + r, a0: Math.PI, a1: Math.PI*1.5 },
+      { cx: hw - r, cz: -hd + r, a0: Math.PI*1.5, a1: Math.PI*2 }
+    ];
+    const pts = [];
+    for (const c of corners) {
+      for (let i = 0; i <= seg; i++) {
+        const a = c.a0 + (c.a1 - c.a0) * (i / seg);
+        pts.push([c.cx + Math.cos(a)*r, y, c.cz + Math.sin(a)*r]);
+      }
+    }
+    return pts;
+  }
+
+  function circlePts(cx, cz, r, y = 0, seg = 32, a0 = 0, a1 = Math.PI*2) {
+    const pts = [];
+    for (let i = 0; i <= seg; i++) {
+      const a = a0 + (a1 - a0) * (i / seg);
+      pts.push([cx + Math.cos(a)*r, y, cz + Math.sin(a)*r]);
+    }
+    return pts;
+  }
+
+  // Extruded slab (renders visible side faces + top face)
+  function drawSlab(cam, ringXZ, yTop, yBot, topFill, sideHex, edgeColor) {
+    // Ground contact shadow slightly below slab
+    const shadowPts = ringXZ.map(([x,,z]) => [x + 2.2, yBot - 1.2, z + 3.0]);
+    const t = THEMES[state.theme];
+    drawPoly(cam, shadowPts, t.shadow, null);
+
+    // Side quads sorted back-to-front
+    const quads = [];
+    for (let i = 0; i < ringXZ.length; i++) {
+      const a = ringXZ[i];
+      const b = ringXZ[(i + 1) % ringXZ.length];
+      const quad = [
+        [a[0], yTop, a[2]],
+        [b[0], yTop, b[2]],
+        [b[0], yBot, b[2]],
+        [a[0], yBot, a[2]]
+      ];
+      const ab = sub(b, a);
+      const n = norm(cross(ab, [0, -1, 0]));
+      const mid = [(a[0]+b[0])/2, (yTop+yBot)/2, (a[2]+b[2])/2];
+      // Only keep front-facing sides relative to camera
+      const toEye = sub(cam.eye, mid);
+      if (dot(n, toEye) > 0) {
+        const depth = dot(sub(mid, cam.eye), cam.fwd);
+        quads.push({ quad, depth, shade: lightFactor(n) });
+      }
+    }
+    quads.sort((p, q) => q.depth - p.depth);
+    for (const q of quads) {
+      drawPoly(cam, q.quad, shadeHex(sideHex, q.shade * 0.92), edgeColor, 0.7);
+    }
+
+    // Top face
+    const topPts = ringXZ.map(([x,,z]) => [x, yTop, z]);
+    drawPoly(cam, topPts, topFill, edgeColor, 1.0);
+  }
+
+  // Low-poly box (for plinth border, prism markers, etc.)
+  function drawBox(cam, cx, cy, cz, w, h, d, colorHex, edgeColor, opacity = 1) {
+    const hw = w/2, hh = h/2, hd = d/2;
+    const v = [
+      [cx-hw, cy-hh, cz-hd], [cx+hw, cy-hh, cz-hd], [cx+hw, cy-hh, cz+hd], [cx-hw, cy-hh, cz+hd],
+      [cx-hw, cy+hh, cz-hd], [cx+hw, cy+hh, cz-hd], [cx+hw, cy+hh, cz+hd], [cx-hw, cy+hh, cz+hd]
+    ];
+    const faces = [
+      { idx: [4,5,6,7], n: [0,1,0] },
+      { idx: [0,1,5,4], n: [0,0,-1] },
+      { idx: [2,3,7,6], n: [0,0,1] },
+      { idx: [1,2,6,5], n: [1,0,0] },
+      { idx: [3,0,4,7], n: [-1,0,0] }
+    ];
+    const vis = [];
+    for (const f of faces) {
+      const pts = f.idx.map(i => v[i]);
+      const mid = pts.reduce((s, p) => [s[0]+p[0]/4, s[1]+p[1]/4, s[2]+p[2]/4], [0,0,0]);
+      if (dot(f.n, sub(cam.eye, mid)) > 0) {
+        vis.push({ pts, depth: dot(sub(mid, cam.eye), cam.fwd), shade: lightFactor(f.n) });
+      }
+    }
+    vis.sort((a, b) => b.depth - a.depth);
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    for (const f of vis) {
+      drawPoly(cam, f.pts, shadeHex(colorHex, f.shade), edgeColor, 0.7);
+    }
+    ctx.restore();
+  }
+
+  // ── Surface Renderers ──────────────────────────────────────────────
+  function renderSoccerMarkings(cam, t, s) {
+    const hw = 50, hd = 34;
+    // Alternating matte turf stripes
+    for (let i = 0; i < 10; i++) {
+      const x0 = -hw + i * 10;
+      const x1 = x0 + 10;
+      const col = i % 2 === 0 ? s.a : s.b;
+      drawPoly(cam, [[x0,0.02,-hd],[x1,0.02,-hd],[x1,0.02,hd],[x0,0.02,hd]], col, null);
+    }
+    // Field lines
+    const lc = s.line;
+    drawLine3D(cam, [[-hw,0.06,-hd],[hw,0.06,-hd],[hw,0.06,hd],[-hw,0.06,hd],[-hw,0.06,-hd]], lc, 1.3);
+    drawLine3D(cam, [[0,0.06,-hd],[0,0.06,hd]], lc, 1.2);
+    drawLine3D(cam, circlePts(0, 0, 9.15, 0.06, 36), lc, 1.2);
+    // Penalty boxes & 6-yard boxes
+    for (const dir of [-1, 1]) {
+      const gx = dir * hw;
+      drawLine3D(cam, [[gx,0.06,-20.16],[gx-dir*16.5,0.06,-20.16],[gx-dir*16.5,0.06,20.16],[gx,0.06,20.16]], lc, 1.2);
+      drawLine3D(cam, [[gx,0.06,-9.16],[gx-dir*5.5,0.06,-9.16],[gx-dir*5.5,0.06,9.16],[gx,0.06,9.16]], lc, 1.1);
+      // Penalty arc
+      const arcStart = dir === 1 ? Math.PI - 0.65 : -0.65;
+      const arcEnd = dir === 1 ? Math.PI + 0.65 : 0.65;
+      drawLine3D(cam, circlePts(gx - dir * 11, 0, 9.15, 0.06, 16, arcStart, arcEnd), lc, 1.0);
+    }
+  }
+
+  function renderSoccerGoals(cam, s, dir) {
+    const gx = dir * 50, back = dir * 52.6, h = 3.2, hw = 4.2;
+    const netColor = state.theme === 'daylight' ? 'rgba(255,255,255,0.28)' : 'rgba(220,215,204,0.16)';
+    // Subtle translucent net planes
+    drawPoly(cam, [[back,0,-hw],[back,0,hw],[back,h,hw],[back,h,-hw]], netColor, null);
+    drawPoly(cam, [[gx,h,-hw],[back,h,-hw],[back,h,hw],[gx,h,hw]], netColor, null);
+    // Posts & crossbar
+    drawLine3D(cam, [[gx,0,-hw],[gx,h,-hw],[gx,h,hw],[gx,0,hw]], s.goal, 2.0);
+    drawLine3D(cam, [[gx,h,-hw],[back,h,-hw],[back,0,-hw]], s.goal, 0.9);
+    drawLine3D(cam, [[gx,h,hw],[back,h,hw],[back,0,hw]], s.goal, 0.9);
+    drawLine3D(cam, [[back,h,-hw],[back,h,hw]], s.goal, 0.9);
+  }
+
+  function renderNhlMarkings(cam, t, s) {
+    // Goal lines
+    for (const dir of [-1, 1]) {
+      drawLine3D(cam, [[dir*44.5,0.06,-20.2],[dir*44.5,0.06,20.2]], s.red, 1.2);
+      // Blue lines
+      drawLine3D(cam, [[dir*12.5,0.06,-21.8],[dir*12.5,0.06,21.8]], s.line, 1.8);
+      // Faceoff circles
+      for (const cz of [-11, 11]) {
+        drawLine3D(cam, circlePts(dir*34.5, cz, 7.5, 0.06, 24), s.red, 1.0);
+      }
+      // Crease
+      const cs = dir === 1 ? Math.PI/2 : -Math.PI/2;
+      drawLine3D(cam, circlePts(dir*44.5, 0, 3.8, 0.06, 16, cs, cs + Math.PI), s.line, 1.1);
+    }
+    // Center red line & circle
+    drawLine3D(cam, [[0,0.06,-21.8],[0,0.06,21.8]], s.red, 2.0);
+    drawLine3D(cam, circlePts(0, 0, 7.5, 0.06, 28), s.line, 1.2);
+  }
+
+  function renderNhlGlassAndGoals(cam, t, s) {
+    // Translucent low-poly boards/glass perimeter
+    const glassPts = roundedRectPts(100, 44, 14, 5, 0);
+    const topGlass = glassPts.map(([x,,z]) => [x, 4.0, z]);
+    for (let i = 0; i < glassPts.length; i++) {
+      const a = glassPts[i], b = glassPts[(i+1)%glassPts.length];
+      const mid = [(a[0]+b[0])/2, 2.0, (a[2]+b[2])/2];
+      const n = norm(cross(sub(b,a), [0,-1,0]));
+      // Draw only far glass behind the ice so it frames the maquette without obscuring foreground
+      if (dot(n, sub(cam.eye, mid)) <= 0) {
+        drawPoly(cam, [a, b, [b[0],4.0,b[2]], [a[0],4.0,a[2]]], s.glass, t.edge, 0.6);
+      }
+    }
+    drawLine3D(cam, [...topGlass, topGlass[0]], t.edge, 0.9);
+    // Goal cages
+    for (const dir of [-1, 1]) {
+      const gx = dir*44.5, back = dir*46.8, h = 2.6, hw = 2.6;
+      drawLine3D(cam, [[gx,0,-hw],[gx,h,-hw],[gx,h,hw],[gx,0,hw]], s.goal, 2.0);
+      drawLine3D(cam, [[gx,h,-hw],[back,h,-hw],[back,0,-hw]], s.goal, 0.9);
+      drawLine3D(cam, [[gx,h,hw],[back,h,hw],[back,0,hw]], s.goal, 0.9);
+      drawLine3D(cam, [[back,h,-hw],[back,h,hw]], s.goal, 0.9);
+    }
+  }
+
+  function renderBasketballMarkings(cam, t, s) {
+    const hw = 47, hd = 25;
+    // Subtle hardwood plank bands
+    for (let i = 0; i < 10; i++) {
+      const z0 = -hd + i * 5;
+      drawPoly(cam, [[-hw,0.02,z0],[hw,0.02,z0],[hw,0.02,z0+5],[-hw,0.02,z0+5]], i%2===0 ? s.a : s.b, null);
+    }
+    const lc = s.line;
+    drawLine3D(cam, [[-hw,0.06,-hd],[hw,0.06,-hd],[hw,0.06,hd],[-hw,0.06,hd],[-hw,0.06,-hd]], lc, 1.3);
+    drawLine3D(cam, [[0,0.06,-hd],[0,0.06,hd]], lc, 1.2);
+    drawLine3D(cam, circlePts(0, 0, 6, 0.06, 28), lc, 1.1);
+
+    for (const dir of [-1, 1]) {
+      const ex = dir * hw;
+      const keyX = ex - dir * 19;
+      ctx.save();
+      ctx.globalAlpha = s.paintAlpha;
+      drawPoly(cam, [[ex,0.04,-8],[keyX,0.04,-8],[keyX,0.04,8],[ex,0.04,8]], s.paint, null);
+      ctx.restore();
+      drawLine3D(cam, [[ex,0.06,-8],[keyX,0.06,-8],[keyX,0.06,8],[ex,0.06,8]], lc, 1.2);
+      drawLine3D(cam, circlePts(keyX, 0, 6, 0.06, 24), lc, 1.0);
+      // 3PT arc
+      const rx = dir * 41.7;
+      const a0 = dir === 1 ? Math.PI*0.58 : -Math.PI*0.42;
+      const a1 = dir === 1 ? Math.PI*1.42 : Math.PI*0.42;
+      drawLine3D(cam, circlePts(rx, 0, 23.75, 0.06, 30, a0, a1), lc, 1.2);
+    }
+  }
+
+  function renderBasketballHoops(cam, t, s) {
+    for (const dir of [-1, 1]) {
+      const base = dir * 49.0, rimX = dir * 41.7;
+      // Stanchion
+      drawLine3D(cam, [[base,0,0],[base,9.2,0],[dir*43.0,9.2,0]], t.ink, 2.0);
+      // Translucent backboard
+      const bx = dir * 43.0;
+      const bg = state.theme === 'daylight' ? 'rgba(255,255,255,0.52)' : 'rgba(236,232,223,0.16)';
+      drawPoly(cam, [[bx,5.6,-3.2],[bx,5.6,3.2],[bx,9.6,3.2],[bx,9.6,-3.2]], bg, t.ink, 1.1);
+      // Hoop torus
+      drawLine3D(cam, circlePts(rimX, 0, 1.3, 6.5, 18), s.goal, 2.0);
+    }
+  }
+
+  function renderFootballMarkings(cam, t, s) {
+    const hw = 54, hd = 24, ez = 45;
+    // End zones
+    drawPoly(cam, [[-hw,0.03,-hd],[-ez,0.03,-hd],[-ez,0.03,hd],[-hw,0.03,hd]], s.ezAway, null);
+    drawPoly(cam, [[ez,0.03,-hd],[hw,0.03,-hd],[hw,0.03,hd],[ez,0.03,hd]], s.ezHome, null);
+    // Alternating 10-yard turf bands
+    for (let i = 0; i < 10; i++) {
+      const x0 = -ez + i * 9;
+      drawPoly(cam, [[x0,0.02,-hd],[x0+9,0.02,-hd],[x0+9,0.02,hd],[x0,0.02,hd]], i%2===0 ? s.a : s.b, null);
+    }
+    const lc = s.line;
+    drawLine3D(cam, [[-hw,0.06,-hd],[hw,0.06,-hd],[hw,0.06,hd],[-hw,0.06,hd],[-hw,0.06,-hd]], lc, 1.3);
+    for (let x = -ez; x <= ez; x += 9) {
+      drawLine3D(cam, [[x,0.06,-hd],[x,0.06,hd]], lc, x === 0 || Math.abs(x) === ez ? 1.5 : 0.8);
+    }
+    // Hash marks
+    for (let x = -ez + 4.5; x < ez; x += 4.5) {
+      drawLine3D(cam, [[x,0.06,-5.2],[x,0.06,-3.8]], lc, 0.7);
+      drawLine3D(cam, [[x,0.06,3.8],[x,0.06,5.2]], lc, 0.7);
+    }
+  }
+
+  function renderFootballUprights(cam, s) {
+    for (const dir of [-1, 1]) {
+      const gx = dir * 54;
+      drawLine3D(cam, [[gx,0,0],[gx,5.0,0]], s.goal, 2.0);
+      drawLine3D(cam, [[gx,5.0,-4.4],[gx,5.0,4.4]], s.goal, 1.8);
+      drawLine3D(cam, [[gx,5.0,-4.4],[gx,13.5,-4.4]], s.goal, 1.8);
+      drawLine3D(cam, [[gx,5.0,4.4],[gx,13.5,4.4]], s.goal, 1.8);
+    }
+  }
+
+  // ── Scoring Play Arc + Origin Prism ────────────────────────────────
+  function playColor(play, t) {
+    if (play.made) return play.team === 'home' ? t.must : t.watch;
+    if (play.outcome === 'Post') return t.caution;
+    return t.quiet;
+  }
+
+  function sampleArc(play, progress = 1, steps = 32) {
+    const p0 = [play.x, 0.4, play.z];
+    const p2 = [play.tx, play.ty, play.tz];
+    const p1 = [(p0[0]+p2[0])/2, Math.max(p0[1], p2[1]) + play.arcH, (p0[2]+p2[2])/2];
+    const pts = [];
+    const maxI = Math.max(1, Math.floor(steps * progress));
+    for (let i = 0; i <= maxI; i++) {
+      const u = (i / steps);
+      const iu = 1 - u;
+      pts.push([
+        iu*iu*p0[0] + 2*iu*u*p1[0] + u*u*p2[0],
+        iu*iu*p0[1] + 2*iu*u*p1[1] + u*u*p2[1],
+        iu*iu*p0[2] + 2*iu*u*p1[2] + u*u*p2[2]
+      ]);
+    }
+    return pts;
+  }
+
+  function sampleSegArc(p0, p2, h, progress = 1, steps = 20) {
+    const p1 = [(p0[0]+p2[0])/2, Math.max(p0[1], p2[1]) + h, (p0[2]+p2[2])/2];
+    const pts = [];
+    const maxI = Math.max(1, Math.floor(steps * progress));
+    for (let i = 0; i <= maxI; i++) {
+      const u = i / steps;
+      const iu = 1 - u;
+      pts.push([
+        iu*iu*p0[0] + 2*iu*u*p1[0] + u*u*p2[0],
+        iu*iu*p0[1] + 2*iu*u*p1[1] + u*u*p2[1],
+        iu*iu*p0[2] + 2*iu*u*p1[2] + u*u*p2[2]
+      ]);
+    }
+    return pts;
+  }
+
+  function renderTouchNode(cam, x, z, idx, t, col, active) {
+    const pr = cam.project([x, 0.25, z]);
+    ctx.beginPath();
+    ctx.arc(pr.x, pr.y, active ? 7.2 : 5.8, 0, Math.PI * 2);
+    ctx.fillStyle = active ? col : t.bgInner;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = col;
+    ctx.stroke();
+
+    ctx.font = '600 9.5px ui-monospace, SFMono-Regular, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = active ? t.bgInner : t.ink;
+    ctx.fillText(String(idx), pr.x, pr.y + 0.5);
+  }
+
+  function renderPlay(cam, play, t, isActive, progress) {
+    const col = playColor(play, t);
+    const alpha = isActive ? 1.0 : 0.30;
+    const steps = (state.showBuildup && play.buildup) ? play.buildup : [];
+    const nBuild = steps.length;
+    // Share progress: build-up takes first ~62% when present, finish takes final ~38%
+    const buildShare = nBuild > 0 ? 0.62 : 0;
+    const finishProg = nBuild > 0
+      ? Math.max(0, Math.min(1, (progress - buildShare) / (1 - buildShare)))
+      : progress;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // Build-up segments
+    if (nBuild > 0) {
+      const segSpan = buildShare / nBuild;
+      const buCol = t.discovery;
+      for (let i = 0; i < nBuild; i++) {
+        const s = steps[i];
+        const segProg = isActive
+          ? Math.max(0, Math.min(1, (progress - i * segSpan) / segSpan))
+          : 1;
+        if (segProg <= 0) continue;
+
+        const p0 = [s.x, 0.22, s.z];
+        const p2 = [s.tx, 0.22, s.tz];
+        const h = s.kind === 'cross' ? (s.h || 4.0) : s.kind === 'pass' ? (s.h || 0.7) : s.kind === 'drop' ? 0.25 : 0;
+        const pts = sampleSegArc(p0, p2, h, segProg, 18);
+
+        // Ground shadow under elevated cross/pass
+        if (h > 1.0 && isActive) {
+          const gpts = [[s.x, 0.1, s.z], [s.x + (s.tx - s.x) * segProg, 0.1, s.z + (s.tz - s.z) * segProg]];
+          drawLine3D(cam, gpts, t.ink, 0.7, [2, 4]);
+        }
+
+        const dash = s.kind === 'carry' ? null : s.kind === 'drop' ? [3, 4] : [6, 4];
+        const lw = s.kind === 'carry' ? (isActive ? 2.6 : 1.3) : (isActive ? 2.0 : 1.1);
+        drawLine3D(cam, pts, buCol, lw, dash);
+
+        // Moving ball marker during active build-up step
+        if (isActive && segProg > 0 && segProg < 1) {
+          const tip = cam.project(pts[pts.length - 1]);
+          ctx.beginPath();
+          ctx.arc(tip.x, tip.y, 4.0, 0, Math.PI * 2);
+          ctx.fillStyle = buCol;
+          ctx.fill();
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = t.bgInner;
+          ctx.stroke();
+        }
+
+        // Numbered origin touchpoint node
+        if (isActive) {
+          renderTouchNode(cam, s.x, s.z, i + 1, t, buCol, segProg < 1);
+        }
+      }
+    }
+
+    // Finish segment (only draw once build-up reaches shot location, or dim background)
+    if (finishProg > 0 || !isActive) {
+      const groundPts = [[play.x, 0.12, play.z], [play.tx, 0.12, play.tz]];
+      drawLine3D(cam, groundPts, t.ink, isActive ? 1.0 : 0.7, [3, 4]);
+
+      // Origin prism scaled by xG/value
+      const prismH = 1.4 + play.xg * 6.5;
+      drawBox(cam, play.x, prismH/2, play.z, 2.2, prismH, 2.2, col, t.edge, isActive ? 1 : 0.7);
+
+      // Trajectory arc
+      const arcPts = sampleArc(play, isActive ? finishProg : 1, 36);
+      drawLine3D(cam, arcPts, col, isActive ? 3.2 : 1.7, play.made ? null : [6, 5]);
+
+      // Ball/puck head marker at tip of arc
+      if (arcPts.length > 0 && isActive) {
+        const tip = cam.project(arcPts[arcPts.length - 1]);
+        ctx.beginPath();
+        ctx.arc(tip.x, tip.y, 4.8, 0, Math.PI * 2);
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = t.bgInner;
+        ctx.stroke();
+
+        // Target ring at end once animation nears finish
+        if (finishProg > 0.85) {
+          const tgt = cam.project([play.tx, play.ty, play.tz]);
+          ctx.beginPath();
+          ctx.arc(tgt.x, tgt.y, 7 + (1 - finishProg) * 28, 0, Math.PI * 2);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+      }
+    }
+
+    ctx.restore();
+  }
+
+  // ── Main Draw ──────────────────────────────────────────────────────
+  function resizeCanvas() {
+    const rect = stageFrame.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(200, Math.round(rect.width));
+    const h = Math.max(200, Math.round(rect.height));
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w, h };
+  }
+
+  function draw() {
+    const { w, h } = resizeCanvas();
+    const t = THEMES[state.theme];
+    const sp = SPORTS[state.sport];
+    const ss = t.surfaces[state.sport];
+
+    // Background tied to active Daylight / Evening theme
+    stageFrame.style.background = `radial-gradient(circle at 50% 42%, ${t.bgInner} 0%, ${t.bg} 100%)`;
+    document.getElementById('stage-caption').style.color = t.muted;
+    document.getElementById('stage-note').style.color = t.muted;
+    ctx.clearRect(0, 0, w, h);
+
+    const cam = getCamera(w, h);
+
+    // Build slab outline
+    const ring = state.sport === 'nhl'
+      ? roundedRectPts(sp.W, sp.D, 14, 5, 0)
+      : [[-sp.W/2,0,-sp.D/2],[sp.W/2,0,-sp.D/2],[sp.W/2,0,sp.D/2],[-sp.W/2,0,sp.D/2]];
+
+    // Architectural maquette plinth + playing slab
+    const pad = 4.2;
+    const plinthRing = state.sport === 'nhl'
+      ? roundedRectPts(sp.W + pad*2, sp.D + pad*2, 16, 5, 0)
+      : [[-(sp.W/2+pad),0,-(sp.D/2+pad)],[(sp.W/2+pad),0,-(sp.D/2+pad)],[(sp.W/2+pad),0,(sp.D/2+pad)],[-(sp.W/2+pad),0,(sp.D/2+pad)]];
+
+    drawSlab(cam, plinthRing, -0.4, -sp.slabH, t.plinthTop, t.plinthSide, t.edge);
+    drawSlab(cam, ring, 0, -0.4, ss.a, ss.side, t.edge);
+
+    // Surface markings
+    if (state.sport === 'soccer') renderSoccerMarkings(cam, t, ss);
+    else if (state.sport === 'nhl') renderNhlMarkings(cam, t, ss);
+    else if (state.sport === 'basketball') renderBasketballMarkings(cam, t, ss);
+    else if (state.sport === 'football') renderFootballMarkings(cam, t, ss);
+
+    // Back-side goals/uprights
+    if (state.sport === 'soccer') { renderSoccerGoals(cam, ss, -1); renderSoccerGoals(cam, ss, 1); }
+    else if (state.sport === 'nhl') renderNhlGlassAndGoals(cam, t, ss);
+    else if (state.sport === 'basketball') renderBasketballHoops(cam, t, ss);
+    else if (state.sport === 'football') renderFootballUprights(cam, ss);
+
+    // Plays (non-selected first, selected on top)
+    const plays = sp.plays;
+    const active = plays.find(p => p.id === state.selectedId) || plays[0];
+    if (state.showAll) {
+      for (const p of plays) {
+        if (p.id !== active.id) renderPlay(cam, p, t, false, 1);
+      }
+    }
+    const eased = state.showBuildup && active.buildup && active.buildup.length
+      ? state.animT
+      : (1 - Math.pow(1 - state.animT, 3));
+    if (state.showPlayers) {
+      renderPlayers(cam, active, t, eased);
+    }
+    renderPlay(cam, active, t, true, eased);
+    updateStepHighlight(active, eased);
+  }
+
+  // ── Low-Poly 3D Maquette Players (Scale Figures) ───────────────────
+  // Flat-shaded tapered hexagonal pawns with contact shadows and hairline edges.
+  function drawTaperedPrism(cam, x, z, y0, y1, r0, r1, colorHex, edgeColor, sides = 6) {
+    const bot = [], top = [];
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * Math.PI * 2 + 0.3;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      bot.push([x + ca * r0, y0, z + sa * r0]);
+      top.push([x + ca * r1, y1, z + sa * r1]);
+    }
+    const quads = [];
+    for (let i = 0; i < sides; i++) {
+      const j = (i + 1) % sides;
+      const q = [bot[i], bot[j], top[j], top[i]];
+      const edgeA = sub(bot[j], bot[i]);
+      const edgeB = sub(top[i], bot[i]);
+      const n = norm(cross(edgeB, edgeA));
+      const mid = [
+        (q[0][0]+q[1][0]+q[2][0]+q[3][0])/4,
+        (q[0][1]+q[1][1]+q[2][1]+q[3][1])/4,
+        (q[0][2]+q[1][2]+q[2][2]+q[3][2])/4
+      ];
+      if (dot(n, sub(cam.eye, mid)) > 0) {
+        quads.push({ pts: q, depth: dot(sub(mid, cam.eye), cam.fwd), shade: lightFactor(n) });
+      }
+    }
+    quads.sort((a, b) => b.depth - a.depth);
+    for (const q of quads) {
+      drawPoly(cam, q.pts, shadeHex(colorHex, q.shade), edgeColor, 0.55);
+    }
+    // Cap top face
+    drawPoly(cam, top, shadeHex(colorHex, lightFactor([0,1,0])), edgeColor, 0.55);
+  }
+
+  function drawPlayerPawn(cam, p, t) {
+    const isLight = state.theme === 'daylight';
+    const scale = state.sport === 'basketball' ? 1.12 : 1.0;
+    const hBody = (p.role === 'keeper' ? 3.9 : 3.6) * scale;
+    const rBase = 1.45 * scale;
+    const rShould = 1.05 * scale;
+    const rHead = 0.72 * scale;
+
+    // Soft contact shadow on playing surface
+    const shPts = circlePts(p.x + 0.55, p.z + 0.75, rBase * 1.15, 0.08, 12);
+    drawPoly(cam, shPts, t.shadow, null);
+
+    // Subtle highlight disc under active ball carrier / shooter
+    if (p.hasBall) {
+      drawLine3D(cam, circlePts(p.x, p.z, rBase * 1.55, 0.12, 20), p.ringColor || t.must, 1.8);
+    }
+
+    // Small base plinth ring (architectural pegboard pawn)
+    drawTaperedPrism(cam, p.x, p.z, 0.1, 0.48, rBase, rBase * 0.92, p.baseColor, t.edge, 6);
+
+    // Low-poly tapered jersey torso
+    drawTaperedPrism(cam, p.x, p.z, 0.48, 0.48 + hBody, rBase * 0.88, rShould * 0.78, p.color, t.edge, 6);
+
+    // Low-poly head (warm cardstock/porcelain tone)
+    const headCol = isLight ? '#efe8dc' : '#d7d0c4';
+    const headY = 0.48 + hBody + rHead * 1.05;
+    drawBox(cam, p.x, headY, p.z, rHead * 1.65, rHead * 1.65, rHead * 1.65, headCol, t.edge, 1);
+
+    // Distinct keeper cap / visor strip
+    if (p.role === 'keeper') {
+      drawBox(cam, p.x, headY + rHead * 0.88, p.z, rHead * 1.78, 0.35, rHead * 1.78, p.accent || t.caution, t.edge, 1);
+    }
+
+    // Crisp jersey number badge floating just above the figure when provided
+    if (p.num) {
+      const lblPt = cam.project([p.x, headY + rHead * 2.1, p.z]);
+      ctx.font = '700 9.5px ui-monospace, SFMono-Regular, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = isLight ? 'rgba(255,255,255,0.88)' : 'rgba(20,19,17,0.85)';
+      const wBadge = p.num.length > 1 ? 18 : 14;
+      ctx.fillRect(lblPt.x - wBadge/2, lblPt.y - 6.5, wBadge, 13);
+      ctx.strokeStyle = p.role === 'def' || p.role === 'keeper' ? t.muted : p.color;
+      ctx.lineWidth = 0.9;
+      ctx.strokeRect(lblPt.x - wBadge/2, lblPt.y - 6.5, wBadge, 13);
+      ctx.fillStyle = t.ink;
+      ctx.fillText(p.num, lblPt.x, lblPt.y + 0.4);
+    }
+  }
+
+  function renderContextOverlays(cam, play, t, prog) {
+    const cx = play.context;
+    if (!cx) return;
+    const goalDir = play.tx >= 0 ? 1 : -1;
+
+    // 1. Shooting cone wedge from shooter to both goalposts
+    if (cx.showShotCone) {
+      const gx = goalDir * 50, hw = 4.2;
+      const coneAlpha = prog >= 0.55 ? 0.17 : 0.07;
+      ctx.save();
+      ctx.globalAlpha = coneAlpha;
+      drawPoly(cam, [[play.x, 0.09, play.z], [gx, 0.09, -hw], [gx, 0.09, hw]], playColor(play, t), null);
+      ctx.restore();
+      if (prog >= 0.55) {
+        drawLine3D(cam, [[play.x, 0.11, play.z], [gx, 0.11, -hw]], playColor(play, t), 0.9, [4, 4]);
+        drawLine3D(cam, [[play.x, 0.11, play.z], [gx, 0.11, hw]], playColor(play, t), 0.9, [4, 4]);
+      }
+    }
+
+    // 2. Defensive back-four line connector
+    if (cx.defenseLine && cx.defenseLine.length >= 2) {
+      const pts = cx.defenseLine.map(d => [d.x, 0.11, d.z]);
+      ctx.save();
+      ctx.globalAlpha = 0.42;
+      drawLine3D(cam, pts, t.muted, 1.3, [4, 4]);
+      ctx.restore();
+    }
+
+    // 3. Animated off-ball decoy & overlap runs
+    if (cx.offBallRuns && cx.offBallRuns.length && state.showBuildup) {
+      const runProg = Math.max(0, Math.min(1, (prog - 0.18) / 0.55));
+      if (runProg > 0) {
+        for (const r of cx.offBallRuns) {
+          const ex = r.x + (r.tx - r.x) * runProg;
+          const ez = r.z + (r.tz - r.z) * runProg;
+          ctx.save();
+          ctx.globalAlpha = 0.65;
+          drawLine3D(cam, [[r.x, 0.14, r.z], [ex, 0.14, ez]], t.must, 1.4, [3, 3]);
+          const tip = cam.project([ex, 0.14, ez]);
+          ctx.beginPath();
+          ctx.arc(tip.x, tip.y, 2.6, 0, Math.PI * 2);
+          ctx.fillStyle = t.must;
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+  }
+
+  function derivePlayers(play, t, prog) {
+    const isLight = state.theme === 'daylight';
+    const attCol = play.team === 'home' ? t.discovery : t.watch;
+    const defCol = isLight ? '#69645b' : '#57524a';
+    const baseAtt = isLight ? '#e9e3d7' : '#2f2b26';
+    const baseDef = isLight ? '#d8d2c6' : '#26231f';
+    const keeperCol = isLight ? '#3d3933' : '#7b7467';
+    const goalDir = play.tx >= 0 ? 1 : -1;
+    const cx = play.context || null;
+
+    const players = [];
+    const steps = (state.showBuildup && play.buildup) ? play.buildup : [];
+    const nBuild = steps.length;
+    const buildShare = nBuild > 0 ? 0.62 : 0;
+
+    let activeStep = -1;
+    let activeSegProg = 0;
+    if (nBuild > 0 && prog < buildShare) {
+      const segSpan = buildShare / nBuild;
+      activeStep = Math.min(nBuild - 1, Math.floor(prog / segSpan));
+      activeSegProg = Math.max(0, Math.min(1, (prog - activeStep * segSpan) / segSpan));
+    }
+
+    // Attacking players placed at each build-up origin; carrier moves along 'carry' steps
+    for (let i = 0; i < nBuild; i++) {
+      const s = steps[i];
+      let px = s.x, pz = s.z;
+      let hasBall = false;
+      if (s.kind === 'carry') {
+        const moveP = activeStep === i ? activeSegProg : (prog >= buildShare || activeStep > i ? 1 : 0);
+        if (i < nBuild - 1) {
+          px = s.x + (s.tx - s.x) * moveP * 0.92;
+          pz = s.z + (s.tz - s.z) * moveP * 0.92;
+        } else {
+          px = s.x + (s.tx - s.x) * moveP;
+          pz = s.z + (s.tz - s.z) * moveP;
+        }
+      }
+      if (activeStep === i) hasBall = true;
+      if (i === nBuild - 1 && s.kind === 'carry' && prog >= buildShare) continue;
+      players.push({
+        x: px, z: pz, role: 'att', color: attCol, baseColor: baseAtt,
+        hasBall, ringColor: t.discovery, num: s.num || ''
+      });
+    }
+
+    // Extra off-ball attackers (decoy & overlap runners) when rich context exists
+    if (cx && cx.extraAttackers) {
+      const runProg = state.showBuildup ? Math.max(0, Math.min(1, (prog - 0.18) / 0.55)) : 1;
+      for (const a of cx.extraAttackers) {
+        const px = a.startX + (a.x - a.startX) * runProg;
+        const pz = a.startZ + (a.z - a.startZ) * runProg;
+        players.push({
+          x: px, z: pz, role: 'att', color: attCol, baseColor: baseAtt,
+          hasBall: false, num: a.num || ''
+        });
+      }
+    }
+
+    // Shooter / finisher figure slightly offset from prism so both read cleanly
+    const shooterHasBall = (nBuild === 0 || prog >= buildShare);
+    players.push({
+      x: play.x - goalDir * 1.4,
+      z: play.z + (play.z >= 0 ? 1.1 : -1.1),
+      role: 'att',
+      color: play.made ? (play.team === 'home' ? t.must : t.watch) : attCol,
+      baseColor: baseAtt,
+      hasBall: shooterHasBall && prog < 0.96,
+      ringColor: playColor(play, t),
+      num: cx ? '11' : ''
+    });
+
+    // Illustrative defenders + goalkeeper/goalie per sport
+    if (cx && cx.defenseLine) {
+      players.push({ x: goalDir * 48.2, z: play.tz * 0.28, role: 'keeper', color: keeperCol, baseColor: baseDef, accent: t.caution, num: 'GK' });
+      cx.defenseLine.forEach(d => players.push({ x: d.x, z: d.z, role: 'def', color: defCol, baseColor: baseDef, num: d.num || '' }));
+      if (cx.extraDefenders) {
+        cx.extraDefenders.forEach(d => players.push({ x: d.x, z: d.z, role: 'def', color: defCol, baseColor: baseDef, num: d.num || '' }));
+      }
+    } else if (state.sport === 'soccer') {
+      const gx = goalDir * 48.2;
+      players.push({ x: gx, z: play.tz * 0.28, role: 'keeper', color: keeperCol, baseColor: baseDef, accent: t.caution });
+      const defs = [
+        [goalDir * 39, -6.5],
+        [goalDir * 41, 7.5],
+        [goalDir * 33, play.z * 0.5 + 6],
+        [goalDir * 28, -play.z * 0.35 - 5]
+      ];
+      defs.forEach(([x, z]) => players.push({ x, z, role: 'def', color: defCol, baseColor: baseDef }));
+    } else if (state.sport === 'nhl') {
+      players.push({ x: goalDir * 43.2, z: play.tz * 0.22, role: 'keeper', color: keeperCol, baseColor: baseDef, accent: t.caution });
+      const defs = [
+        [goalDir * 36, -6.2],
+        [goalDir * 34, 6.8],
+        [goalDir * 26, -play.z * 0.4]
+      ];
+      defs.forEach(([x, z]) => players.push({ x, z, role: 'def', color: defCol, baseColor: baseDef }));
+    } else if (state.sport === 'basketball') {
+      const rimX = goalDir * 41.7;
+      const defs = [
+        [play.x + (rimX - play.x) * 0.26, play.z * 0.85],
+        [goalDir * 35, -7.2],
+        [goalDir * 33, 8.0],
+        [goalDir * 24, 2.5]
+      ];
+      defs.forEach(([x, z]) => players.push({ x, z, role: 'def', color: defCol, baseColor: baseDef }));
+    } else if (state.sport === 'football') {
+      const defs = [
+        [goalDir * 34, -8.5],
+        [goalDir * 37, 7.0],
+        [goalDir * 46, -13.5],
+        [goalDir * 44, 10.5]
+      ];
+      defs.forEach(([x, z]) => players.push({ x, z, role: 'def', color: defCol, baseColor: baseDef }));
+    }
+
+    return players;
+  }
+
+  function renderPlayers(cam, play, t, prog) {
+    renderContextOverlays(cam, play, t, prog);
+    const players = derivePlayers(play, t, prog);
+    // Painter's sort back-to-front by camera depth
+    players.forEach(p => {
+      p.depth = dot(sub([p.x, 1.5, p.z], cam.eye), cam.fwd);
+    });
+    players.sort((a, b) => b.depth - a.depth);
+    for (const p of players) {
+      drawPlayerPawn(cam, p, t);
+    }
+  }
+
+  function updateStepHighlight(play, prog) {
+    const steps = (state.showBuildup && play.buildup) ? play.buildup : [];
+    const labelEl = document.getElementById('buildup-step-label');
+    const scrubEl = document.getElementById('timeline-scrubber');
+    const clockEl = document.getElementById('scrub-clock');
+    const commEl = document.getElementById('phase-commentary');
+    const ppBtn = document.getElementById('play-pause-btn');
+
+    if (scrubEl) scrubEl.value = String(Math.round(prog * 1000));
+    if (clockEl) {
+      const totalSec = play.context?.durationSec || ((steps.length ? 3.2 : 1.0));
+      clockEl.textContent = `${(prog * totalSec).toFixed(1)}s / ${totalSec.toFixed(1)}s`;
+    }
+    if (ppBtn) {
+      if (state.animT >= 1) ppBtn.textContent = 'Replay';
+      else if (state.paused) ppBtn.textContent = 'Play';
+      else ppBtn.textContent = 'Pause';
+    }
+
+    if (!steps.length) {
+      labelEl.textContent = 'Shot only';
+      if (commEl) commEl.textContent = play.context?.shotNote || `${play.meta} — ${play.title} (${play.outcome}).`;
+      return;
+    }
+
+    const buildShare = 0.62;
+    let activeIdx = steps.length; // finish
+    if (prog < buildShare) {
+      activeIdx = Math.min(steps.length - 1, Math.floor((prog / buildShare) * steps.length));
+    }
+    labelEl.textContent = activeIdx < steps.length
+      ? `${activeIdx + 1}/${steps.length + 1} · ${steps[activeIdx].kind}`
+      : `${steps.length + 1}/${steps.length + 1} · finish`;
+
+    if (commEl) {
+      if (activeIdx < steps.length) {
+        commEl.textContent = steps[activeIdx].note || `${steps[activeIdx].label} (${steps[activeIdx].kind}).`;
+      } else {
+        commEl.textContent = play.context?.shotNote || `${play.meta} — ${play.title} (${play.outcome}).`;
+      }
+    }
+
+    const t = THEMES[state.theme];
+    document.querySelectorAll('[data-buildup-idx]').forEach(el => {
+      const idx = Number(el.dataset.buildupIdx);
+      const isCur = idx === activeIdx && state.animT < 1;
+      const isDone = idx < activeIdx || state.animT >= 1;
+      const isFinish = idx === steps.length;
+      const col = isFinish ? playColor(play, t) : t.discovery;
+      el.style.borderColor = (isCur || isDone) ? col : 'var(--border)';
+      el.style.color = isCur ? col : (isDone ? 'var(--foreground)' : 'var(--muted-foreground)');
+      el.style.background = isCur ? 'var(--accent)' : 'transparent';
+    });
+  }
+
+  // ── Render-on-demand Animation Loop ────────────────────────────────
+  function setLoopBadge(running) {
+    loopBadge.textContent = running ? 'ANIMATING' : 'IDLE';
+    loopBadge.style.borderColor = running ? THEMES[state.theme].must : '';
+    loopBadge.style.color = running ? THEMES[state.theme].must : '';
+  }
+
+  function stopAnimation() {
+    if (state.rafId != null) {
+      cancelAnimationFrame(state.rafId);
+      state.rafId = null;
+    }
+    if (state.timerId != null) {
+      clearTimeout(state.timerId);
+      state.timerId = null;
+    }
+    state.animating = false;
+    setLoopBadge(false);
+  }
+
+  function startAnimation(resetArc = false) {
+    if (resetArc) {
+      state.animT = 0;
+      state.paused = false;
+    }
+    // Always paint immediately so sport/play/camera changes render on frame 0
+    // even if the host webview delays or throttles requestAnimationFrame.
+    draw();
+
+    const needsTick = (!state.paused && state.animT < 1) || !!state.targetCam;
+    if (!needsTick) {
+      stopAnimation();
+      return;
+    }
+
+    state.animating = true;
+    setLoopBadge(true);
+    if (state.rafId != null || state.timerId != null) return;
+
+    let last = Date.now();
+    let pending = false;
+
+    function scheduleNext() {
+      if (pending) return;
+      pending = true;
+      let fired = false;
+      const run = () => {
+        if (fired) return;
+        fired = true;
+        pending = false;
+        if (state.rafId != null) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+        if (state.timerId != null) { clearTimeout(state.timerId); state.timerId = null; }
+        tick();
+      };
+      if (typeof requestAnimationFrame === 'function') {
+        state.rafId = requestAnimationFrame(run);
+      }
+      // Backup timer in case rAF is paused/throttled in the preview iframe
+      state.timerId = setTimeout(run, 45);
+    }
+
+    function tick() {
+      const now = Date.now();
+      const dt = Math.max(0.016, Math.min(0.06, (now - last) / 1000));
+      last = now;
+      let busy = false;
+
+      if (!state.paused && state.animT < 1) {
+        const sp = SPORTS[state.sport];
+        const active = sp.plays.find(p => p.id === state.selectedId) || sp.plays[0];
+        const dur = (state.showBuildup && active.buildup && active.buildup.length)
+          ? (active.context ? 4.4 : (0.9 + active.buildup.length * 0.36))
+          : 0.72;
+        state.animT = Math.min(1, state.animT + dt / dur);
+        if (state.animT < 1) busy = true;
+      }
+
+      if (state.targetCam) {
+        const k = 1 - Math.pow(0.001, dt);
+        let camMoving = false;
+        for (const key of ['yaw', 'pitch', 'zoom']) {
+          const diff = state.targetCam[key] - state.cam[key];
+          if (Math.abs(diff) > 0.002) {
+            state.cam[key] += diff * k;
+            camMoving = true;
+          } else {
+            state.cam[key] = state.targetCam[key];
+          }
+        }
+        if (camMoving) busy = true;
+        else state.targetCam = null;
+      }
+
+      try {
+        draw();
+      } catch (err) {
+        console.error('Maquette render error:', err);
+        stopAnimation();
+        return;
+      }
+
+      if (busy) {
+        scheduleNext();
+      } else {
+        stopAnimation();
+      }
+    }
+
+    scheduleNext();
+  }
+
+  // ── UI Sync ────────────────────────────────────────────────────────
+  function syncUI() {
+    const t = THEMES[state.theme];
+    const sp = SPORTS[state.sport];
+    const active = sp.plays.find(p => p.id === state.selectedId) || sp.plays[0];
+
+    document.getElementById('stage-note').textContent = sp.note;
+
+    // Context bar
+    const ctxBar = document.getElementById('context-bar');
+    if (active.context) {
+      ctxBar.classList.remove('hidden');
+      document.getElementById('ctx-score').textContent = active.context.score;
+      document.getElementById('ctx-fixture').textContent = active.context.fixture;
+      document.getElementById('ctx-env').textContent = active.context.env;
+    } else {
+      ctxBar.classList.add('hidden');
+    }
+
+    // Theme buttons
+    document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+      const on = btn.dataset.themeBtn === state.theme;
+      btn.style.background = on ? 'var(--primary)' : 'transparent';
+      btn.style.color = on ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+    });
+
+    // Sport buttons
+    document.querySelectorAll('.sport-btn').forEach(btn => {
+      const on = btn.dataset.sport === state.sport;
+      btn.style.background = on ? 'var(--primary)' : 'transparent';
+      btn.style.color = on ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+    });
+
+    // Projection button
+    const pb = document.getElementById('proj-btn');
+    pb.textContent = state.ortho ? 'Ortho' : 'Low-FOV';
+
+    // All / Build-up / Players buttons
+    const ab = document.getElementById('all-btn');
+    ab.textContent = state.showAll ? 'Focus one' : 'Show all';
+    const bb = document.getElementById('buildup-btn');
+    bb.textContent = state.showBuildup ? 'Build-up: On' : 'Build-up: Off';
+    const plb = document.getElementById('players-btn');
+    plb.textContent = state.showPlayers ? 'Players: On' : 'Players: Off';
+
+    // Active play card
+    document.getElementById('play-meta').textContent = active.meta;
+    document.getElementById('play-title').textContent = active.title;
+    const oc = document.getElementById('play-outcome');
+    const col = playColor(active, t);
+    oc.textContent = active.outcome;
+    oc.style.color = col;
+    oc.style.borderColor = col;
+
+    const metricsEl = document.getElementById('play-metrics');
+    metricsEl.innerHTML = active.metrics.map(([k, v]) => `
+      <div>
+        <div class="text-[var(--muted-foreground)]">${k}</div>
+        <div class="font-mono mono-num font-semibold mt-0.5">${v}</div>
+      </div>
+    `).join('');
+
+    // Build-up step pills
+    const stepsEl = document.getElementById('buildup-steps');
+    const buWrap = document.getElementById('buildup-wrap');
+    if (state.showBuildup && active.buildup && active.buildup.length) {
+      buWrap.style.display = '';
+      stepsEl.innerHTML = [
+        ...active.buildup.map((s, i) => `<span data-buildup-idx="${i}" class="text-xs font-mono px-1.5 py-0.5 rounded border border-[var(--border)] transition">${i+1}. ${s.label}</span>`),
+        `<span data-buildup-idx="${active.buildup.length}" class="text-xs font-mono px-1.5 py-0.5 rounded border border-[var(--border)] font-semibold transition">${active.buildup.length+1}. ${active.outcome}</span>`
+      ].join('');
+    } else {
+      buWrap.style.display = 'none';
+      stepsEl.innerHTML = '';
+    }
+
+    // Plays list
+    document.getElementById('play-count').textContent = `${sp.plays.length} plays`;
+    const listEl = document.getElementById('play-list');
+    listEl.innerHTML = sp.plays.map(p => {
+      const on = p.id === active.id;
+      const pcol = playColor(p, t);
+      return `
+        <button data-play-id="${p.id}" class="w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2 transition hover:opacity-90"
+                style="background: ${on ? 'var(--accent)' : 'transparent'}">
+          <div class="min-w-0">
+            <div class="text-xs font-medium truncate">${p.title}</div>
+            <div class="text-xs font-mono text-[var(--muted-foreground)] truncate">${p.meta}</div>
+          </div>
+          <span class="text-xs font-mono font-medium shrink-0" style="color:${pcol}">${p.outcome}</span>
+        </button>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('[data-play-id]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.selectedId = btn.dataset.playId;
+        syncUI();
+        startAnimation(true);
+      });
+    });
+  }
+
+  // ── Controls ───────────────────────────────────────────────────────
+  document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.theme = btn.dataset.themeBtn;
+      syncUI();
+      draw();
+    });
+  });
+
+  document.querySelectorAll('.sport-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.sport = btn.dataset.sport;
+      state.selectedId = SPORTS[state.sport].plays[0].id;
+      state.targetCam = { ...SPORTS[state.sport].defaultCam };
+      syncUI();
+      startAnimation(true);
+    });
+  });
+
+  document.querySelectorAll('.cam-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.cam;
+      const sp = SPORTS[state.sport];
+      const active = sp.plays.find(p => p.id === state.selectedId) || sp.plays[0];
+      if (mode === 'maquette') state.targetCam = { ...sp.defaultCam };
+      else if (mode === 'top') state.targetCam = { yaw: 0, pitch: 1.48, zoom: 1.04 };
+      else if (mode === 'end') {
+        const yaw = active.tx >= 0 ? -Math.PI/2 + 0.14 : Math.PI/2 - 0.14;
+        state.targetCam = { yaw, pitch: 0.34, zoom: 1.2 };
+      }
+      startAnimation(false);
+    });
+  });
+
+  document.getElementById('proj-btn').addEventListener('click', () => {
+    state.ortho = !state.ortho;
+    syncUI();
+    draw();
+  });
+
+  document.getElementById('replay-btn').addEventListener('click', () => startAnimation(true));
+  document.getElementById('play-pause-btn').addEventListener('click', () => {
+    if (state.animT >= 1) {
+      startAnimation(true);
+    } else {
+      state.paused = !state.paused;
+      if (!state.paused) startAnimation(false);
+      else draw();
+    }
+  });
+  document.getElementById('timeline-scrubber').addEventListener('input', e => {
+    state.paused = true;
+    state.animT = Number(e.target.value) / 1000;
+    stopAnimation();
+    draw();
+  });
+  document.getElementById('buildup-btn').addEventListener('click', () => {
+    state.showBuildup = !state.showBuildup;
+    syncUI();
+    startAnimation(true);
+  });
+  document.getElementById('players-btn').addEventListener('click', () => {
+    state.showPlayers = !state.showPlayers;
+    syncUI();
+    draw();
+  });
+  document.getElementById('all-btn').addEventListener('click', () => {
+    state.showAll = !state.showAll;
+    syncUI();
+    draw();
+  });
+
+  // Pointer drag orbit (clamped)
+  let dragging = false, lastX = 0, lastY = 0;
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    state.targetCam = null;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    state.cam.yaw -= dx * 0.008;
+    state.cam.pitch = Math.max(0.18, Math.min(1.5, state.cam.pitch + dy * 0.007));
+    draw();
+  });
+  const endDrag = () => { dragging = false; };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  window.addEventListener('resize', draw);
+  window.addEventListener('themechange', draw);
+
+  // Respect host initial theme if light/dark class exists
+  if (document.documentElement.classList.contains('dark')) state.theme = 'evening';
+
+  syncUI();
+  startAnimation(true);
+})();
+</script>
+</body>
+</html>

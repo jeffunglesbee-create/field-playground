@@ -1,0 +1,82 @@
+probe_at: 2026-12-21T22:55:14.309Z
+purpose: measure the real shapes of drama_arc, and open the object one, before
+any renderer is written against it.
+
+=== UNCENSORED SWEEP: /context/date/ over 120 days ===
+  games scanned: 5627
+    other:string    3048  (54.2%)
+    array           2195  (39.0%)
+    null             384  (6.8%)
+
+  by month:
+    month              array         null other:string
+    2026-08              250           24           83
+    2026-09              753          118          609
+    2026-10              519          132          930
+    2026-11              349           51          985
+    2026-12              324           59          441
+
+  by sport (non-null shapes only):
+    CFB                other:string  915
+    NHL                other:string  692
+    MLB                array     501
+    NBA                other:string  500
+    NFL                other:string  239
+    MLS                array     224
+    EFL Championship   other:string  216
+    EFL League Two     array     214
+    EFL League One     array     207
+    La Liga            array     157
+    EPL                array     150
+    Serie A            other:string  132
+    Bundesliga         array     126
+    Ligue 1            array     117
+    UEFA Europa Conference League array     108
+    UEFA Europa League array     108
+    UEFA Champions League array     108
+    EFL Trophy         other:string  100
+    golf               other:string   91
+    WNBA               array      72
+    FA Cup             other:string   60
+    EFL Cup            other:string   47
+    CFL                other:string   40
+    EFL Championship   array      24
+    UEFA Europa Conference League Qualifying array      24
+    Serie A            array      20
+    PGA Tour           other:string   13
+    wnba               array      12
+    UEFA Europa League Qualifying array      12
+    UEFA Champions League Qualifying array       7
+    EFL Cup            array       4
+    MLB                other:string    2
+    AFLW               other:string    1
+
+=== CENSORED SOURCE, kept apart: /archive/drama/leaderboard ===
+  (ranked AND truncated -- dense in drama by construction, so its shape mix
+   says nothing about how common each shape is overall.)
+  HTTP 400
+
+=== THE THIRD SHAPE: what is in the non-array, non-object strings? ===
+  3048 row(s)
+  distinct raw values, most common first:
+    3048x  "null"
+
+  a few whole rows:
+    CFB              peak=0  arc="null"
+    NBA              peak=0  arc="null"
+    NBA              peak=0  arc="null"
+    NBA              peak=0  arc="null"
+    NBA              peak=0  arc="null"
+
+  rows whose drama_peak is a number > 0: 0 of 3048
+    None. Consistent with drama never being COMPUTED for these, rather than
+    computed and stored in an unreadable shape.
+
+=== THE OBJECT SHAPE ===
+  NOT ONE object-shape drama_arc found in either source.
+
+  That is a real result, not a failed probe. The two sources claiming this shape
+  exists are both PROSE, and the one measurement available (anomalyBaseline, golf,
+  2026-08-06) predates the 2026-08-03 MLB reset and any recompute since. Do NOT
+  write an extractor for a shape that cannot be produced on demand -- support it
+  when a real one appears.

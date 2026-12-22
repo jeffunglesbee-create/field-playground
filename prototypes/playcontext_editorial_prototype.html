@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FIELD Tonight — PlayContext → 3D + Editorial Prototype</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    canvas { touch-action: none; display: block; }
+    .mono-num { font-variant-numeric: tabular-nums; }
+    pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-4">
+    <!-- Header -->
+    <div class="flex flex-wrap items-end justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-mono tracking-wider uppercase text-[var(--muted-foreground)]">Prototype · One Source of Truth</span>
+          <span id="loop-badge" class="text-xs font-mono px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">IDLE</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-semibold tracking-tight mt-0.5">PlayContext → 3D Render + Editorial</h1>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <!-- Data-Tier Switcher -->
+        <div class="flex items-center gap-1 p-1 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+          <button data-tier="feed" class="tier-btn px-2.5 py-1 rounded font-medium transition">Feed Today</button>
+          <button data-tier="events" class="tier-btn px-2.5 py-1 rounded font-medium transition">+ Event Chain</button>
+          <button data-tier="tracking" class="tier-btn px-2.5 py-1 rounded font-medium transition">+ Tracking</button>
+        </div>
+        <!-- Theme Toggle -->
+        <div class="flex items-center gap-1 p-1 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+          <button data-theme-btn="daylight" class="px-2 py-1 rounded font-medium transition">Daylight</button>
+          <button data-theme-btn="evening" class="px-2 py-1 rounded font-medium transition">Evening</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Split Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Left: 3D Maquette Stage -->
+      <div class="lg:col-span-6 rounded-xl border border-[var(--border)] overflow-hidden bg-[var(--card)]">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border)] text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="font-mono font-semibold px-1.5 py-0.5 rounded border border-[var(--border)] shrink-0">1–1 → 2–1</span>
+            <span class="font-medium truncate">Northbridge vs Harbor Town · 68'</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button data-cam="maquette" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">3/4</button>
+            <button data-cam="top" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">Top</button>
+          </div>
+        </div>
+
+        <div id="stage-frame" class="relative w-full transition-colors duration-200" style="aspect-ratio: 16 / 11; min-height: 290px;">
+          <canvas id="stage" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+          <div id="stage-caption" class="pointer-events-none absolute left-3 bottom-2 text-xs font-mono opacity-80">Drag to orbit</div>
+          <div id="stage-tier-note" class="pointer-events-none absolute right-3 bottom-2 text-xs font-mono opacity-80"></div>
+        </div>
+
+        <!-- Scrubber -->
+        <div class="px-3.5 py-2.5 border-t border-[var(--border)] flex items-center gap-2.5 text-xs">
+          <button id="play-pause-btn" class="px-2.5 py-1 rounded border border-[var(--border)] font-mono font-medium shrink-0 hover:opacity-90 transition">Replay</button>
+          <input id="timeline-scrubber" type="range" min="0" max="1000" value="0" class="flex-1 accent-[var(--primary)] min-w-0" />
+          <span id="scrub-clock" class="font-mono mono-num text-[var(--muted-foreground)] shrink-0">0.0s</span>
+        </div>
+
+        <!-- Active Data Contract Summary -->
+        <div class="px-3.5 py-2.5 border-t border-[var(--border)] text-xs space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-medium text-[var(--muted-foreground)]">What this tier actually provides</span>
+            <span id="tier-badge" class="font-mono px-1.5 py-0.5 rounded border border-[var(--border)]"></span>
+          </div>
+          <div id="tier-claims" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Right: Synchronized Editorial / JSON / F# Schema -->
+      <div class="lg:col-span-6 rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden flex flex-col">
+        <!-- Tabs -->
+        <div class="flex items-center gap-1 px-3 py-2 border-b border-[var(--border)] text-xs overflow-x-auto whitespace-nowrap">
+          <button data-tab="editorial" class="tab-btn px-2.5 py-1 rounded font-medium transition">Editorial Output</button>
+          <button data-tab="json" class="tab-btn px-2.5 py-1 rounded font-medium transition">PlayContext JSON</button>
+          <button data-tab="fsharp" class="tab-btn px-2.5 py-1 rounded font-medium transition">F# Schema Sketch</button>
+        </div>
+
+        <!-- Tab: Editorial Output -->
+        <div id="pane-editorial" class="p-4 space-y-4 text-sm">
+          <!-- Deterministic Editorial.fs caption -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-mono uppercase tracking-wider text-[var(--muted-foreground)]">Deterministic Caption (Editorial.fs)</span>
+              <span class="font-mono text-[var(--muted-foreground)]">Zero LLM</span>
+            </div>
+            <p id="ed-caption" class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-mono leading-relaxed"></p>
+          </div>
+
+          <!-- Grounded LLM Prose (Journalism.fs) -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-mono uppercase tracking-wider text-[var(--muted-foreground)]">Grounded Recap Beat (Journalism.fs)</span>
+              <span class="font-mono text-[var(--muted-foreground)]">Verified vs Fact list</span>
+            </div>
+            <p id="ed-prose" class="p-3.5 rounded-lg border border-[var(--border)] bg-[var(--background)] leading-relaxed text-[var(--foreground)]"></p>
+          </div>
+
+          <!-- Honest Absence Guard -->
+          <div class="space-y-1.5">
+            <div class="text-xs font-mono uppercase tracking-wider text-[var(--muted-foreground)]">Refused / Absent Claims (Not in PlayContext)</div>
+            <ul id="ed-refused" class="space-y-1 text-xs text-[var(--muted-foreground)] list-disc pl-4"></ul>
+          </div>
+
+          <!-- Source Fact Audit -->
+          <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+            <div class="text-xs font-mono uppercase tracking-wider text-[var(--muted-foreground)]">Facts &amp; TimeWindows Bound to Draft</div>
+            <div id="ed-facts" class="space-y-1 text-xs font-mono"></div>
+          </div>
+        </div>
+
+        <!-- Tab: JSON Payload -->
+        <div id="pane-json" class="hidden p-4 overflow-x-auto">
+          <pre id="json-out" class="text-xs font-mono leading-relaxed text-[var(--foreground)]"></pre>
+        </div>
+
+        <!-- Tab: F# Schema Sketch -->
+        <div id="pane-fsharp" class="hidden p-4 overflow-x-auto">
+          <pre id="fsharp-out" class="text-xs font-mono leading-relaxed text-[var(--foreground)]"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ── Themes mirroring src/Palette.fs ────────────────────────────────
+  const THEMES = {
+    daylight: {
+      bg: '#f4f0e8', bgInner: '#fbf9f4', ink: '#1f1e1b', muted: '#6e685d',
+      shadow: 'rgba(31, 30, 27, 0.14)', must: '#8b5d00', watch: '#1d4ed8',
+      discovery: '#0e716a', caution: '#a54c08', quiet: '#7d776c',
+      plinthTop: '#e3ddd0', plinthSide: '#c8c0b0', edge: 'rgba(31, 30, 27, 0.18)',
+      turfA: '#6f9668', turfB: '#688f61', turfSide: '#587053', line: 'rgba(248, 246, 240, 0.82)',
+      goal: '#ffffff', def: '#69645b', keeper: '#3d3933', baseAtt: '#e9e3d7', baseDef: '#d8d2c6', head: '#efe8dc'
+    },
+    evening: {
+      bg: '#141311', bgInner: '#1c1a17', ink: '#ece8df', muted: '#9b9588',
+      shadow: 'rgba(0, 0, 0, 0.45)', must: '#d4b054', watch: '#60a5fa',
+      discovery: '#2dd4bf', caution: '#fbbf24', quiet: '#857f73',
+      plinthTop: '#2a2722', plinthSide: '#201e1a', edge: 'rgba(236, 232, 223, 0.15)',
+      turfA: '#273a2b', turfB: '#223326', turfSide: '#19241b', line: 'rgba(236, 232, 223, 0.46)',
+      goal: '#dcd7cc', def: '#57524a', keeper: '#7b7467', baseAtt: '#2f2b26', baseDef: '#26231f', head: '#d7d0c4'
+    }
+  };
+
+  // ── Shared PlayContext Builder (Single Source of Truth) ────────────
+  // Matches SoccerMatch.Shot today, optionally enriched with Event Chain & Tracking.
+  function buildPlayContext(tier) {
+    const base = {
+      schemaVersion: '1.0',
+      sport: 'soccer',
+      match: {
+        id: 'demo-northbridge-harbor',
+        home: 'Northbridge',
+        away: 'Harbor Town',
+        competition: 'League · MW24',
+        scoreBefore: { home: 1, away: 1 },
+        scoreAfter: { home: 2, away: 1 }
+      },
+      timeWindow: { kind: 'MatchMinute', start: '67:42', end: '67:54', half: '2H' },
+      dataTier: tier,
+      shot: {
+        minute: 68,
+        isHome: true,
+        shooter: { num: '11', name: 'K. Osei' },
+        assister: { num: '8', name: 'A. Morales' },
+        x: 34, y: -13, targetX: 50, targetY: 2.6,
+        xg: 0.19,
+        xgot: 0.58,
+        distanceYards: 19,
+        outcome: 'Goal',
+        body: 'Left foot',
+        situation: 'Open play',
+        flightHeightSource: 'Schematic (not in source feed)'
+      },
+      buildup: null,
+      tracking: null,
+      facts: [
+        { id: 'f_score', window: '68\' (2H)', text: 'Score moved from 1–1 to 2–1 (Northbridge)' },
+        { id: 'f_shot', window: '68\' (2H)', text: '19 yd left-footed shot, Open play, Outcome: Goal' },
+        { id: 'f_xg', window: '68\' (2H)', text: '0.19 xG · 0.58 xGOT (+0.39 post-shot lift)' },
+        { id: 'f_assist', window: '68\' (2H)', text: 'Assister recorded: #8 A. Morales' }
+      ]
+    };
+
+    if (tier === 'events' || tier === 'tracking') {
+      base.buildup = [
+        { seq: 1, kind: 'pass', clock: '67:42', actor: { num: '6', name: 'D. Silva' }, x: -18, y: 14, tx: 2, ty: 4, label: 'Regain & pass' },
+        { seq: 2, kind: 'switch', clock: '67:45', actor: { num: '8', name: 'A. Morales' }, x: 2, y: 4, tx: 22, ty: -18, label: '32 yd diagonal switch', h: 4.2 },
+        { seq: 3, kind: 'carry', clock: '67:49', actor: { num: '11', name: 'K. Osei' }, x: 22, y: -18, tx: 34, ty: -13, label: 'Cut inside' }
+      ];
+      base.facts.push(
+        { id: 'f_chain', window: '67:42–67:49 (2H)', text: '3-action chain: #6 regain -> #8 32 yd switch -> #11 carry' }
+      );
+    }
+
+    if (tier === 'tracking') {
+      base.tracking = {
+        keeper: { num: 'GK', name: 'M. Lindholm', x: 48.2, y: 0.7 },
+        defenseLine: [
+          { num: '3', tag: 'LB', x: 33, y: -19 },
+          { num: '4', tag: 'LCB', x: 39, y: -6.5 },
+          { num: '5', tag: 'RCB', x: 40.5, y: 6.5 },
+          { num: '2', tag: 'RB', x: 35, y: 18 }
+        ],
+        extraDefenders: [
+          { num: '6', tag: 'DM', x: 24, y: 2.0 },
+          { num: '8', tag: 'CM', x: 18, y: -9.0 }
+        ],
+        offBallRuns: [
+          { num: '9', role: 'Near-post decoy', startX: 35, startY: 2.0, endX: 42.5, endY: -1.5 },
+          { num: '2', role: 'Wide overlap', startX: 8, startY: -21, endX: 29.5, endY: -24.5 }
+        ]
+      };
+      base.facts.push(
+        { id: 'f_def', window: '67:49–67:52 (2H)', text: 'Back four positioned inside/edge of box; GK at x=48.2' },
+        { id: 'f_runs', window: '67:45–67:52 (2H)', text: 'Off-ball runs verified: #9 near post, #2 wide overlap' }
+      );
+    }
+
+    return base;
+  }
+
+  // ── Editorial & Journalism Generators (Read ONLY PlayContext) ──────
+  function generateEditorial(pc) {
+    const s = pc.shot;
+    const caption = `${s.minute}' · ${pc.match.home} · ${s.situation}: ${s.distanceYards} yd ${s.body.toLowerCase()} ${s.outcome.toLowerCase()} (${s.xg.toFixed(2)} xG, ${s.xgot.toFixed(2)} xGOT) — ${pc.match.scoreBefore.home}–${pc.match.scoreBefore.away} -> ${pc.match.scoreAfter.home}–${pc.match.scoreAfter.away}`;
+
+    const refused = ['Ball flight height (schematic arc only; not in source feed).'];
+    let prose = '';
+
+    if (pc.dataTier === 'feed') {
+      prose = `In the 68th minute, ${s.shooter.name} (#${s.shooter.num}) turned a ${s.distanceYards}-yard open-play effort into Northbridge's go-ahead goal (2–1), assisted by ${s.assister.name} (#${s.assister.num}). The left-footed strike carried ${s.xg.toFixed(2)} xG before climbing to ${s.xgot.toFixed(2)} xGOT on placement.`;
+      refused.push(
+        'Build-up pass/carry chain (absent in SoccerMatch.Shot).',
+        'Defender line positions & goalkeeper placement (no tracking feed).',
+        'Off-ball decoy or overlap runs (no tracking feed).'
+      );
+    } else if (pc.dataTier === 'events') {
+      prose = `Northbridge went ahead 2–1 in the 68th minute from a three-step move beginning at 67:42: #6 D. Silva won possession and fed #8 A. Morales, who hit a 32-yard diagonal switch to #11 K. Osei. Cutting inside from the left, Osei finished left-footed from ${s.distanceYards} yards (${s.xg.toFixed(2)} xG, ${s.xgot.toFixed(2)} xGOT).`;
+      refused.push(
+        'Defender line positions & goalkeeper placement (no tracking feed).',
+        'Off-ball decoy runs or claims about pinning a marker (no tracking feed).'
+      );
+    } else {
+      prose = `Northbridge took a 2–1 lead in the 68th minute after a 12-second sequence starting at 67:42. #6 D. Silva regained the ball and played #8 A. Morales, whose 32-yard switch reached #11 K. Osei on the left. As #2 overlapped wide past the left back and #9 darted near-post inside the back four, Osei cut inside and curled left-footed from ${s.distanceYards} yards past GK M. Lindholm (${s.xg.toFixed(2)} xG, ${s.xgot.toFixed(2)} xGOT).`;
+    }
+
+    return { caption, prose, refused };
+  }
+
+  const FSHARP_SKETCH = `// Shared contract: ONE PlayContext feeds both the 3D island and Journalism.fs
+module PlayContext
+
+type TimeWindow = { Start: string; End: string; Half: string }
+
+type Fact = { Id: string; Window: TimeWindow; Text: string }
+
+type BuildUpKind = Pass | Switch of heightMeters: float | Carry | Drop
+
+type BuildUpStep =
+    { Seq: int; Kind: BuildUpKind; Clock: string
+      Actor: PlayerRef; FromXY: float * float; ToXY: float * float }
+
+type OffBallRun =
+    { Actor: PlayerRef; Role: string
+      StartXY: float * float; EndXY: float * float }
+
+type TrackingFrame =
+    { Keeper: PlayerPos
+      DefenseLine: PlayerPos list
+      ExtraDefenders: PlayerPos list
+      OffBallRuns: OffBallRun list }
+
+type PlayContext =
+    { Match: MatchHeader
+      Window: TimeWindow
+      Shot: SoccerMatch.Shot        // already decoded in field-tonight
+      Buildup: BuildUpStep list option   // None -> 3D & prose omit chain
+      Tracking: TrackingFrame option     // None -> 3D & prose omit pawns/decoys
+      Facts: Fact list }                 // mandatory TimeWindow (Journalism.fs)
+
+// ADR-002 safe: zero composite drama float in this record.
+// Both SoccerPitch3D.update(ctx) and Editorial.captionOf(ctx) consume the same value.`;
+
+  // ── State ──────────────────────────────────────────────────────────
+  let state = {
+    theme: 'daylight',
+    tier: 'feed',
+    tab: 'editorial',
+    cam: { yaw: -0.62, pitch: 0.64, zoom: 1.0 },
+    targetCam: null,
+    animT: 0,
+    paused: false,
+    rafId: null,
+    timerId: null
+  };
+
+  const canvas = document.getElementById('stage');
+  const ctx2d = canvas.getContext('2d');
+  const stageFrame = document.getElementById('stage-frame');
+  const loopBadge = document.getElementById('loop-badge');
+
+  // ── 3D Projection & Primitives ─────────────────────────────────────
+  const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const dot = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+  const hexToRgb = hex => { const n = parseInt(hex.slice(1), 16); return [(n>>16)&255, (n>>8)&255, n&255]; };
+  const shadeHex = (hex, f) => {
+    const [r, g, b] = hexToRgb(hex);
+    const c = v => Math.max(0, Math.min(255, Math.round(v)));
+    return `rgb(${c(r*f)},${c(g*f)},${c(b*f)})`;
+  };
+  const KEY_LIGHT = norm([0.45, 0.85, 0.35]);
+  const lightFactor = n => 0.68 + 0.36 * Math.max(0, dot(norm(n), KEY_LIGHT));
+
+  function getCam(w, h) {
+    const { yaw, pitch, zoom } = state.cam;
+    const dist = 210, target = [0, 1, 0];
+    const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const eye = [target[0]+dist*cp*sy, target[1]+dist*sp, target[2]+dist*cp*cy];
+    const fwd = norm(sub(target, eye));
+    const right = norm(cross(fwd, [0, 1, 0]));
+    const up = cross(right, fwd);
+    const scale = Math.min(w / 138, h / 96) * zoom;
+    return {
+      eye, fwd,
+      project(p) {
+        const d = sub(p, eye);
+        return { x: w/2 + dot(d, right)*scale, y: h/2 - dot(d, up)*scale, z: dot(d, fwd) };
+      }
+    };
+  }
+
+  function poly(cam, pts, fill, stroke, lw = 1) {
+    const pr = pts.map(p => cam.project(p));
+    ctx2d.beginPath();
+    pr.forEach((p, i) => i ? ctx2d.lineTo(p.x, p.y) : ctx2d.moveTo(p.x, p.y));
+    ctx2d.closePath();
+    if (fill) { ctx2d.fillStyle = fill; ctx2d.fill(); }
+    if (stroke) { ctx2d.strokeStyle = stroke; ctx2d.lineWidth = lw; ctx2d.stroke(); }
+  }
+  function line3D(cam, pts, stroke, lw = 1.2, dash = null) {
+    if (pts.length < 2) return;
+    ctx2d.save();
+    if (dash) ctx2d.setLineDash(dash);
+    ctx2d.beginPath();
+    pts.forEach((p, i) => { const pr = cam.project(p); i ? ctx2d.lineTo(pr.x, pr.y) : ctx2d.moveTo(pr.x, pr.y); });
+    ctx2d.strokeStyle = stroke; ctx2d.lineWidth = lw; ctx2d.lineCap = 'round'; ctx2d.lineJoin = 'round';
+    ctx2d.stroke();
+    ctx2d.restore();
+  }
+  function circlePts(cx, cz, r, y = 0, seg = 24, a0 = 0, a1 = Math.PI*2) {
+    const pts = [];
+    for (let i = 0; i <= seg; i++) {
+      const a = a0 + (a1 - a0) * (i / seg);
+      pts.push([cx + Math.cos(a)*r, y, cz + Math.sin(a)*r]);
+    }
+    return pts;
+  }
+  function box(cam, cx, cy, cz, w, h, d, colorHex, edge) {
+    const hw = w/2, hh = h/2, hd = d/2;
+    const v = [
+      [cx-hw,cy-hh,cz-hd],[cx+hw,cy-hh,cz-hd],[cx+hw,cy-hh,cz+hd],[cx-hw,cy-hh,cz+hd],
+      [cx-hw,cy+hh,cz-hd],[cx+hw,cy+hh,cz-hd],[cx+hw,cy+hh,cz+hd],[cx-hw,cy+hh,cz+hd]
+    ];
+    const faces = [
+      { idx: [4,5,6,7], n: [0,1,0] }, { idx: [0,1,5,4], n: [0,0,-1] },
+      { idx: [2,3,7,6], n: [0,0,1] }, { idx: [1,2,6,5], n: [1,0,0] }, { idx: [3,0,4,7], n: [-1,0,0] }
+    ].filter(f => {
+      const mid = f.idx.reduce((s, i) => [s[0]+v[i][0]/4, s[1]+v[i][1]/4, s[2]+v[i][2]/4], [0,0,0]);
+      return dot(f.n, sub(cam.eye, mid)) > 0;
+    }).sort((a, b) => {
+      const ma = a.idx.reduce((s, i) => [s[0]+v[i][0]/4, s[1]+v[i][1]/4, s[2]+v[i][2]/4], [0,0,0]);
+      const mb = b.idx.reduce((s, i) => [s[0]+v[i][0]/4, s[1]+v[i][1]/4, s[2]+v[i][2]/4], [0,0,0]);
+      return dot(sub(mb, cam.eye), cam.fwd) - dot(sub(ma, cam.eye), cam.fwd);
+    });
+    for (const f of faces) poly(cam, f.idx.map(i => v[i]), shadeHex(colorHex, lightFactor(f.n)), edge, 0.6);
+  }
+  function slab(cam, ring, yTop, yBot, topFill, sideHex, edge, shadow) {
+    poly(cam, ring.map(([x,,z]) => [x+2, yBot-1, z+2.8]), shadow, null);
+    const quads = [];
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], b = ring[(i+1)%ring.length];
+      const n = norm(cross(sub(b, a), [0,-1,0]));
+      const mid = [(a[0]+b[0])/2, (yTop+yBot)/2, (a[2]+b[2])/2];
+      if (dot(n, sub(cam.eye, mid)) > 0) {
+        quads.push({ pts: [[a[0],yTop,a[2]],[b[0],yTop,b[2]],[b[0],yBot,b[2]],[a[0],yBot,a[2]]], d: dot(sub(mid,cam.eye),cam.fwd), f: lightFactor(n) });
+      }
+    }
+    quads.sort((p, q) => q.d - p.d);
+    for (const q of quads) poly(cam, q.pts, shadeHex(sideHex, q.f*0.92), edge, 0.7);
+    poly(cam, ring.map(([x,,z]) => [x,yTop,z]), topFill, edge, 0.9);
+  }
+  function pawn(cam, x, z, color, baseColor, t, num, isKeeper = false, hasBall = false) {
+    poly(cam, circlePts(x+0.5, z+0.7, 1.6, 0.08, 12), t.shadow, null);
+    if (hasBall) line3D(cam, circlePts(x, z, 2.2, 0.12, 18), t.must, 1.6);
+    box(cam, x, 0.3, z, 2.3, 0.45, 2.3, baseColor, t.edge);
+    box(cam, x, 2.3, z, 1.65, 3.55, 1.65, color, t.edge);
+    box(cam, x, 4.7, z, 1.15, 1.15, 1.15, t.head, t.edge);
+    if (isKeeper) box(cam, x, 5.45, z, 1.25, 0.35, 1.25, t.caution, t.edge);
+    if (num) {
+      const lp = cam.project([x, 6.9, z]);
+      const wb = num.length > 1 ? 18 : 14;
+      ctx2d.fillStyle = state.theme === 'daylight' ? 'rgba(255,255,255,0.9)' : 'rgba(20,19,17,0.88)';
+      ctx2d.fillRect(lp.x - wb/2, lp.y - 6, wb, 12);
+      ctx2d.strokeStyle = isKeeper ? t.caution : color;
+      ctx2d.lineWidth = 0.9;
+      ctx2d.strokeRect(lp.x - wb/2, lp.y - 6, wb, 12);
+      ctx2d.font = '700 9px ui-monospace, SFMono-Regular, monospace';
+      ctx2d.textAlign = 'center'; ctx2d.textBaseline = 'middle';
+      ctx2d.fillStyle = t.ink; ctx2d.fillText(num, lp.x, lp.y + 0.5);
+    }
+  }
+  function sampleQuad(p0, p2, h, prog, steps = 28) {
+    const p1 = [(p0[0]+p2[0])/2, Math.max(p0[1], p2[1]) + h, (p0[2]+p2[2])/2];
+    const maxI = Math.max(1, Math.floor(steps * prog));
+    const pts = [];
+    for (let i = 0; i <= maxI; i++) {
+      const u = i / steps, iu = 1 - u;
+      pts.push([
+        iu*iu*p0[0] + 2*iu*u*p1[0] + u*u*p2[0],
+        iu*iu*p0[1] + 2*iu*u*p1[1] + u*u*p2[1],
+        iu*iu*p0[2] + 2*iu*u*p1[2] + u*u*p2[2]
+      ]);
+    }
+    return pts;
+  }
+
+  // ── Draw Stage (Strictly from PlayContext) ─────────────────────────
+  function draw() {
+    const rect = stageFrame.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(200, Math.round(rect.width)), h = Math.max(200, Math.round(rect.height));
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const t = THEMES[state.theme];
+    const pc = buildPlayContext(state.tier);
+    const s = pc.shot;
+    stageFrame.style.background = `radial-gradient(circle at 50% 42%, ${t.bgInner} 0%, ${t.bg} 100%)`;
+    document.getElementById('stage-caption').style.color = t.muted;
+    document.getElementById('stage-tier-note').style.color = t.muted;
+    document.getElementById('stage-tier-note').textContent =
+      state.tier === 'feed' ? 'Only SoccerMatch.Shot rendered' :
+      state.tier === 'events' ? 'Shot + sourced build-up chain' :
+      'Shot + chain + tracking frame';
+
+    ctx2d.clearRect(0, 0, w, h);
+    const cam = getCam(w, h);
+
+    // Plinth & pitch
+    slab(cam, [[-54,0,-38],[54,0,-38],[54,0,38],[-54,0,38]], -0.4, -4.5, t.plinthTop, t.plinthSide, t.edge, t.shadow);
+    slab(cam, [[-50,0,-34],[50,0,-34],[50,0,34],[-50,0,34]], 0, -0.4, t.turfA, t.turfSide, t.edge, t.shadow);
+    for (let i = 0; i < 10; i++) {
+      const x0 = -50 + i*10;
+      poly(cam, [[x0,0.02,-34],[x0+10,0.02,-34],[x0+10,0.02,34],[x0,0.02,34]], i%2===0 ? t.turfA : t.turfB, null);
+    }
+    line3D(cam, [[-50,0.06,-34],[50,0.06,-34],[50,0.06,34],[-50,0.06,34],[-50,0.06,-34]], t.line, 1.3);
+    line3D(cam, [[0,0.06,-34],[0,0.06,34]], t.line, 1.1);
+    line3D(cam, circlePts(0, 0, 9.15, 0.06, 32), t.line, 1.1);
+    for (const dir of [-1, 1]) {
+      const gx = dir * 50;
+      line3D(cam, [[gx,0.06,-20.16],[gx-dir*16.5,0.06,-20.16],[gx-dir*16.5,0.06,20.16],[gx,0.06,20.16]], t.line, 1.1);
+      line3D(cam, [[gx,0.06,-9.16],[gx-dir*5.5,0.06,-9.16],[gx-dir*5.5,0.06,9.16],[gx,0.06,9.16]], t.line, 1.0);
+      const back = dir * 52.6;
+      line3D(cam, [[gx,0,-4.2],[gx,3.2,-4.2],[gx,3.2,4.2],[gx,0,4.2]], t.goal, 2.0);
+      line3D(cam, [[gx,3.2,-4.2],[back,3.2,-4.2],[back,0,-4.2]], t.goal, 0.9);
+      line3D(cam, [[gx,3.2,4.2],[back,3.2,4.2],[back,0,4.2]], t.goal, 0.9);
+    }
+
+    const prog = state.animT;
+    const hasChain = !!(pc.buildup && pc.buildup.length);
+    const buildShare = hasChain ? 0.62 : 0;
+    const finishProg = hasChain ? Math.max(0, Math.min(1, (prog - buildShare) / (1 - buildShare))) : prog;
+
+    // Shot cone (always factual from shot x/y to goalposts)
+    ctx2d.save();
+    ctx2d.globalAlpha = finishProg > 0 ? 0.16 : 0.06;
+    poly(cam, [[s.x,0.09,s.y],[50,0.09,-4.2],[50,0.09,4.2]], t.must, null);
+    ctx2d.restore();
+
+    // Tracking overlays (ONLY if pc.tracking is present)
+    const pawns = [];
+    if (pc.tracking) {
+      line3D(cam, pc.tracking.defenseLine.map(d => [d.x, 0.11, d.y]), t.muted, 1.3, [4, 4]);
+      const runP = Math.max(0, Math.min(1, (prog - 0.18) / 0.55));
+      for (const r of pc.tracking.offBallRuns) {
+        const rx = r.startX + (r.endX - r.startX) * runP;
+        const ry = r.startY + (r.endY - r.startY) * runP;
+        if (runP > 0) line3D(cam, [[r.startX,0.14,r.startY],[rx,0.14,ry]], t.must, 1.4, [3, 3]);
+        pawns.push({ x: rx, z: ry, color: t.discovery, base: t.baseAtt, num: r.num });
+      }
+      pawns.push({ x: pc.tracking.keeper.x, z: pc.tracking.keeper.y, color: t.keeper, base: t.baseDef, num: 'GK', keeper: true });
+      pc.tracking.defenseLine.forEach(d => pawns.push({ x: d.x, z: d.y, color: t.def, base: t.baseDef, num: d.num }));
+      pc.tracking.extraDefenders.forEach(d => pawns.push({ x: d.x, z: d.y, color: t.def, base: t.baseDef, num: d.num }));
+    }
+
+    // Build-up chain (ONLY if pc.buildup is present)
+    if (hasChain) {
+      const segSpan = buildShare / pc.buildup.length;
+      pc.buildup.forEach((step, i) => {
+        const sp = Math.max(0, Math.min(1, (prog - i * segSpan) / segSpan));
+        if (sp > 0) {
+          const pts = sampleQuad([step.x, 0.22, step.y], [step.tx, 0.22, step.ty], step.h || (step.kind === 'carry' ? 0 : 0.7), sp, 18);
+          line3D(cam, pts, t.discovery, step.kind === 'carry' ? 2.6 : 2.0, step.kind === 'carry' ? null : [6, 4]);
+          if (sp > 0 && sp < 1) {
+            const tip = cam.project(pts[pts.length - 1]);
+            ctx2d.beginPath(); ctx2d.arc(tip.x, tip.y, 4, 0, Math.PI*2); ctx2d.fillStyle = t.discovery; ctx2d.fill();
+          }
+        }
+        const curX = step.kind === 'carry' ? step.x + (step.tx - step.x) * sp : step.x;
+        const curZ = step.kind === 'carry' ? step.y + (step.ty - step.y) * sp : step.y;
+        if (!(i === pc.buildup.length - 1 && step.kind === 'carry' && prog >= buildShare)) {
+          pawns.push({ x: curX, z: curZ, color: t.discovery, base: t.baseAtt, num: step.actor.num, hasBall: sp > 0 && sp < 1 });
+        }
+      });
+    }
+
+    // Shooter pawn (always present from SoccerMatch.Shot)
+    pawns.push({ x: s.x - 1.3, z: s.y - 1.0, color: t.must, base: t.baseAtt, num: s.shooter.num, hasBall: prog >= buildShare && prog < 0.96 });
+
+    // Depth-sort pawns back-to-front
+    pawns.forEach(p => { p.d = dot(sub([p.x, 1.5, p.z], cam.eye), cam.fwd); });
+    pawns.sort((a, b) => b.d - a.d);
+    for (const p of pawns) pawn(cam, p.x, p.z, p.color, p.base, t, p.num, !!p.keeper, !!p.hasBall);
+
+    // Shot xG prism & schematic arc
+    if (finishProg > 0 || !hasChain) {
+      const ph = 1.4 + s.xg * 6.5;
+      box(cam, s.x, ph/2, s.y, 2.2, ph, 2.2, t.must, t.edge);
+      line3D(cam, [[s.x,0.12,s.y],[s.targetX,0.12,s.targetY]], t.ink, 1.0, [3, 4]);
+      const arc = sampleQuad([s.x, 0.4, s.y], [s.targetX, 2.1, s.targetY], 5.2, Math.max(0.02, finishProg), 30);
+      line3D(cam, arc, t.must, 3.2, null);
+      const tip = cam.project(arc[arc.length - 1]);
+      ctx2d.beginPath(); ctx2d.arc(tip.x, tip.y, 4.6, 0, Math.PI*2); ctx2d.fillStyle = t.must; ctx2d.fill();
+      ctx2d.lineWidth = 1.4; ctx2d.strokeStyle = t.bgInner; ctx2d.stroke();
+    }
+
+    // Update scrubber UI
+    document.getElementById('timeline-scrubber').value = String(Math.round(prog * 1000));
+    const totalS = hasChain ? 11.4 : 2.0;
+    document.getElementById('scrub-clock').textContent = `${(prog * totalS).toFixed(1)}s / ${totalS.toFixed(1)}s`;
+    const ppb = document.getElementById('play-pause-btn');
+    ppb.textContent = prog >= 1 ? 'Replay' : (state.paused ? 'Play' : 'Pause');
+  }
+
+  // ── Resilient Animation Loop (synchronous frame 0 + rAF/timer) ─────
+  function setLoopBadge(running) {
+    loopBadge.textContent = running ? 'ANIMATING' : 'IDLE';
+    loopBadge.style.borderColor = running ? THEMES[state.theme].must : '';
+    loopBadge.style.color = running ? THEMES[state.theme].must : '';
+  }
+  function stopAnimation() {
+    if (state.rafId != null) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+    if (state.timerId != null) { clearTimeout(state.timerId); state.timerId = null; }
+    setLoopBadge(false);
+  }
+  function startAnimation(reset = false) {
+    if (reset) { state.animT = 0; state.paused = false; }
+    draw();
+    if (!((!state.paused && state.animT < 1) || state.targetCam)) { stopAnimation(); return; }
+    setLoopBadge(true);
+    if (state.rafId != null || state.timerId != null) return;
+    let last = Date.now(), pending = false;
+    const schedule = () => {
+      if (pending) return;
+      pending = true;
+      let fired = false;
+      const run = () => {
+        if (fired) return;
+        fired = true; pending = false;
+        if (state.rafId != null) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+        if (state.timerId != null) { clearTimeout(state.timerId); state.timerId = null; }
+        tick();
+      };
+      if (typeof requestAnimationFrame === 'function') state.rafId = requestAnimationFrame(run);
+      state.timerId = setTimeout(run, 45);
+    };
+    const tick = () => {
+      const now = Date.now();
+      const dt = Math.max(0.016, Math.min(0.06, (now - last) / 1000));
+      last = now;
+      let busy = false;
+      if (!state.paused && state.animT < 1) {
+        const dur = state.tier === 'feed' ? 0.9 : 3.4;
+        state.animT = Math.min(1, state.animT + dt / dur);
+        if (state.animT < 1) busy = true;
+      }
+      if (state.targetCam) {
+        const k = 1 - Math.pow(0.001, dt);
+        let moved = false;
+        for (const key of ['yaw', 'pitch', 'zoom']) {
+          const d = state.targetCam[key] - state.cam[key];
+          if (Math.abs(d) > 0.002) { state.cam[key] += d * k; moved = true; }
+          else state.cam[key] = state.targetCam[key];
+        }
+        if (moved) busy = true; else state.targetCam = null;
+      }
+      try { draw(); } catch (e) { console.error(e); stopAnimation(); return; }
+      if (busy) schedule(); else stopAnimation();
+    };
+    schedule();
+  }
+
+  // ── UI Sync ────────────────────────────────────────────────────────
+  function syncUI() {
+    const pc = buildPlayContext(state.tier);
+    const ed = generateEditorial(pc);
+
+    document.querySelectorAll('.tier-btn').forEach(b => {
+      const on = b.dataset.tier === state.tier;
+      b.style.background = on ? 'var(--primary)' : 'transparent';
+      b.style.color = on ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+    });
+    document.querySelectorAll('[data-theme-btn]').forEach(b => {
+      const on = b.dataset.themeBtn === state.theme;
+      b.style.background = on ? 'var(--primary)' : 'transparent';
+      b.style.color = on ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+    });
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      const on = b.dataset.tab === state.tab;
+      b.style.background = on ? 'var(--accent)' : 'transparent';
+      b.style.color = on ? 'var(--foreground)' : 'var(--muted-foreground)';
+    });
+
+    ['editorial', 'json', 'fsharp'].forEach(k => {
+      document.getElementById(`pane-${k}`).classList.toggle('hidden', state.tab !== k);
+    });
+
+    const tierLabel = state.tier === 'feed' ? 'SoccerMatch.Shot' : state.tier === 'events' ? '+ Event Chain' : '+ Tracking Frame';
+    document.getElementById('tier-badge').textContent = tierLabel;
+    const chips = [
+      ['Shot XY', true], ['xG / xGOT', true], ['Assister', true],
+      ['Build-up chain', !!pc.buildup], ['Defenders / GK', !!pc.tracking], ['Off-ball runs', !!pc.tracking]
+    ];
+    document.getElementById('tier-claims').innerHTML = chips.map(([label, ok]) =>
+      `<span class="font-mono px-1.5 py-0.5 rounded border border-[var(--border)]" style="opacity:${ok ? 1 : 0.45}">${ok ? '✓' : '—'} ${label}</span>`
+    ).join('');
+
+    document.getElementById('ed-caption').textContent = ed.caption;
+    document.getElementById('ed-prose').textContent = ed.prose;
+    document.getElementById('ed-refused').innerHTML = ed.refused.length
+      ? ed.refused.map(r => `<li>${r}</li>`).join('')
+      : '<li>All prose claims grounded (only ball flight height remains schematic).</li>';
+    document.getElementById('ed-facts').innerHTML = pc.facts
+      .map(f => `<div class="flex gap-2"><span class="text-[var(--muted-foreground)] shrink-0">[${f.window}]</span><span>${f.text}</span></div>`)
+      .join('');
+
+    document.getElementById('json-out').textContent = JSON.stringify(pc, null, 2);
+    document.getElementById('fsharp-out').textContent = FSHARP_SKETCH;
+  }
+
+  // ── Events ─────────────────────────────────────────────────────────
+  document.querySelectorAll('.tier-btn').forEach(b => b.addEventListener('click', () => {
+    state.tier = b.dataset.tier; syncUI(); startAnimation(true);
+  }));
+  document.querySelectorAll('[data-theme-btn]').forEach(b => b.addEventListener('click', () => {
+    state.theme = b.dataset.themeBtn; syncUI(); draw();
+  }));
+  document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => {
+    state.tab = b.dataset.tab; syncUI();
+  }));
+  document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', () => {
+    state.targetCam = b.dataset.cam === 'top'
+      ? { yaw: 0, pitch: 1.48, zoom: 1.04 }
+      : { yaw: -0.62, pitch: 0.64, zoom: 1.0 };
+    startAnimation(false);
+  }));
+  document.getElementById('play-pause-btn').addEventListener('click', () => {
+    if (state.animT >= 1) startAnimation(true);
+    else { state.paused = !state.paused; if (!state.paused) startAnimation(false); else draw(); }
+  });
+  document.getElementById('timeline-scrubber').addEventListener('input', e => {
+    state.paused = true; state.animT = Number(e.target.value) / 1000; stopAnimation(); draw();
+  });
+
+  let drag = false, lx = 0, ly = 0;
+  canvas.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; ly = e.clientY; state.targetCam = null; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    state.cam.yaw -= (e.clientX - lx) * 0.008;
+    state.cam.pitch = Math.max(0.2, Math.min(1.5, state.cam.pitch + (e.clientY - ly) * 0.007));
+    lx = e.clientX; ly = e.clientY; draw();
+  });
+  canvas.addEventListener('pointerup', () => drag = false);
+  canvas.addEventListener('pointercancel', () => drag = false);
+  window.addEventListener('resize', draw);
+
+  if (document.documentElement.classList.contains('dark')) state.theme = 'evening';
+  syncUI();
+  startAnimation(true);
+})();
+</script>
+</body>
+</html>

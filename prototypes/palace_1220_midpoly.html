@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crystal Palace Goals — 20 Dec 2026 (Mid-Poly Maquette)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    canvas { touch-action: none; display: block; }
+    .mono-num { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-4">
+    <!-- Header -->
+    <div class="flex flex-wrap items-end justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-mono tracking-wider uppercase text-[var(--muted-foreground)]">Premier League · 20 Dec 2026 · Stadium of Light</span>
+          <span id="loop-badge" class="text-xs font-mono px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">IDLE</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-semibold tracking-tight mt-0.5">Sunderland 2–2 Crystal Palace — Darío Osorio’s Brace</h1>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs">
+        <div class="flex items-center gap-1 p-1 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+          <button data-theme-btn="daylight" class="px-2.5 py-1 rounded font-medium transition">Daylight</button>
+          <button data-theme-btn="evening" class="px-2.5 py-1 rounded font-medium transition">Evening</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Goal Switcher Bar -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <button data-goal="g1" class="goal-btn text-left rounded-xl border p-3 transition hover:opacity-95">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-mono font-semibold">18' · 0–1</span>
+          <span class="text-xs font-mono text-[var(--muted-foreground)]">Header · Close range</span>
+        </div>
+        <div class="text-sm font-semibold mt-0.5">Darío Osorio — back-post nod</div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Pino closes down Mukiele, crosses to bottom-right corner</div>
+      </button>
+
+      <button data-goal="g2" class="goal-btn text-left rounded-xl border p-3 transition hover:opacity-95">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-mono font-semibold">45+3' · 0–2</span>
+          <span class="text-xs font-mono text-[var(--muted-foreground)]">Right foot · Breakaway</span>
+        </div>
+        <div class="text-sm font-semibold mt-0.5">Darío Osorio — low cross finish</div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Mateta &amp; Pino release overlapping Lerma → across Roefs</div>
+      </button>
+    </div>
+
+    <!-- Main Split -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- 3D Mid-Poly Stage -->
+      <div class="lg:col-span-8 rounded-xl border border-[var(--border)] overflow-hidden bg-[var(--card)]">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border)] text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="score-pill" class="font-mono font-semibold px-1.5 py-0.5 rounded border border-[var(--border)] shrink-0"></span>
+            <span id="goal-headline" class="font-medium truncate"></span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button data-cam="maquette" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">3/4</button>
+            <button data-cam="end" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">End</button>
+            <button data-cam="top" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">Top</button>
+          </div>
+        </div>
+
+        <div id="stage-frame" class="relative w-full transition-colors duration-200" style="aspect-ratio: 16 / 10; min-height: 320px;">
+          <canvas id="stage" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+          <div id="stage-caption" class="pointer-events-none absolute left-3 bottom-2.5 text-xs font-mono opacity-80">Drag to orbit</div>
+          <div id="stage-note" class="pointer-events-none absolute right-3 bottom-2.5 text-xs font-mono opacity-80">Positions reconstructed from live text (not tracking XY)</div>
+        </div>
+
+        <!-- Scrubber & Phase Commentary -->
+        <div class="px-3.5 py-2.5 border-t border-[var(--border)] space-y-2 text-xs">
+          <div class="flex items-center gap-2.5">
+            <button id="play-pause-btn" class="px-2.5 py-1 rounded border border-[var(--border)] font-mono font-medium shrink-0 hover:opacity-90 transition">Replay</button>
+            <input id="timeline-scrubber" type="range" min="0" max="1000" value="0" class="flex-1 accent-[var(--primary)] min-w-0" />
+            <span id="scrub-clock" class="font-mono mono-num text-[var(--muted-foreground)] shrink-0">0.0s</span>
+          </div>
+          <div id="phase-commentary" class="text-[var(--muted-foreground)] leading-relaxed min-h-[1.25rem]"></div>
+        </div>
+      </div>
+
+      <!-- Context / Sequence Inspector -->
+      <div class="lg:col-span-4 space-y-3">
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 space-y-3">
+          <div>
+            <div class="text-xs font-mono uppercase tracking-wider text-[var(--muted-foreground)]">Verified Sequence</div>
+            <div id="step-list" class="mt-2 space-y-1.5 text-xs"></div>
+          </div>
+
+          <div class="pt-2.5 border-t border-[var(--border)] space-y-1.5">
+            <div class="text-xs font-mono uppercase tracking-wider text-[var(--muted-foreground)]">Match Facts</div>
+            <div id="fact-grid" class="grid grid-cols-2 gap-2 text-xs"></div>
+          </div>
+
+          <div class="pt-2.5 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)] leading-relaxed" id="context-note"></div>
+        </div>
+
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 text-xs text-[var(--muted-foreground)] leading-relaxed">
+          <span class="font-medium text-[var(--foreground)]">Honest-absence note:</span> Scorer, assist, minute, corner, body part, and sequence order are from Dec 20, 2026 match reports (Sky Sports, Guardian, Sporting Life, OneFootball). Exact pitch coordinates, off-ball positions, and flight height are schematic reconstructions.
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ── Themes grounded in src/Palette.fs + warm oak/walnut plinth ─────
+  const THEMES = {
+    daylight: {
+      bg: '#f5f1e9', bgInner: '#fcfaf5', ink: '#1f1e1b', muted: '#6b655a',
+      shadow: 'rgba(31, 30, 27, 0.14)', contactShadow: 'rgba(20, 24, 20, 0.22)',
+      must: '#b4821e', mustEdge: '#8b5d00',
+      palace: '#f4f1ea', palaceRim: '#1d4ed8', // matte porcelain Palace figures w/ blue rim
+      sunderland: '#585b5f', sunderlandRim: '#3a3d40', // frosted slate defenders
+      keeper: '#363b38', keeperAccent: '#a54c08',
+      teal: '#0e716a',
+      woodTop: '#d7c2a3', woodSide: '#c2a985', bevel: '#ece7dc', bevelSide: '#d7d0c3',
+      turfA: '#6c9166', turfB: '#658a5f', turfSide: '#557050',
+      line: 'rgba(252, 250, 245, 0.86)', goal: '#f7f5f0', net: 'rgba(252, 250, 245, 0.36)',
+      edge: 'rgba(31, 30, 27, 0.14)', baseAtt: '#ebe6dc', baseDef: '#cfd1d4'
+    },
+    evening: {
+      bg: '#131210', bgInner: '#1b1916', ink: '#ece8df', muted: '#999285',
+      shadow: 'rgba(0, 0, 0, 0.48)', contactShadow: 'rgba(0, 0, 0, 0.45)',
+      must: '#d4b054', mustEdge: '#f3d98b',
+      palace: '#e6e1d7', palaceRim: '#60a5fa',
+      sunderland: '#4c5157', sunderlandRim: '#2e3136',
+      keeper: '#706a5f', keeperAccent: '#fbbf24',
+      teal: '#2dd4bf',
+      woodTop: '#3e3326', woodSide: '#2c241b', bevel: '#26231e', bevelSide: '#1c1915',
+      turfA: '#283d2c', turfB: '#233627', turfSide: '#19261b',
+      line: 'rgba(236, 232, 223, 0.50)', goal: '#ded9ce', net: 'rgba(220, 215, 204, 0.22)',
+      edge: 'rgba(236, 232, 223, 0.13)', baseAtt: '#36322b', baseDef: '#26292c'
+    }
+  };
+
+  // ── Verified Crystal Palace Goals (Sunderland 2–2 Palace, 20 Dec 2026) ─
+  // Attacking right (+X = Sunderland goal at X = 50; 6-yd box 44.5..50, 18-yd box 33.5..50).
+  const GOALS = {
+    g1: {
+      id: 'g1',
+      score: '0–1',
+      clockLabel: "18'",
+      headline: 'Osorio heads in Pino’s cross at the back post',
+      note: 'Osorio’s first Premier League goal for Crystal Palace. Resulted from the visitors’ first chance after capitalising on a Nordi Mukiele error.',
+      durationSec: 6.5,
+      defaultCam: { yaw: -0.64, pitch: 0.60, zoom: 1.15 },
+      facts: [
+        ['Scorer', 'Darío Osorio'],
+        ['Assist', 'Yéremy Pino'],
+        ['Finish', 'Header (close range)'],
+        ['Placement', 'Bottom-right corner'],
+        ['Goalkeeper', 'Robin Roefs'],
+        ['Final Score', 'Sunderland 2–2 Palace']
+      ],
+      buildup: [
+        { x: 35.5, z: -15.5, tx: 41.0, tz: -18.0, kind: 'carry', label: 'Pino closes down Mukiele', who: 'Pino', note: '18\' — Yéremy Pino presses Nordi Mukiele near the left side of Sunderland’s box and forces the turnover.' },
+        { x: 41.0, z: -18.0, tx: 45.2, tz: 2.3, kind: 'cross', h: 5.4, label: 'Cross to the back post', who: 'Pino', note: '18\' — Pino swings a delivery across the face of goal toward Darío Osorio arriving at the back post.' }
+      ],
+      shot: { x: 45.2, z: 2.3, y0: 2.1, tx: 50.0, tz: 2.8, ty: 0.55, h: 0.9, label: 'Osorio nods into bottom-right', note: '18\' — Osorio meets the cross with a close-range header past Robin Roefs into the bottom-right corner (0–1).' },
+      palaceExtra: [
+        { startX: 33, startZ: 2.0, x: 42.2, z: -1.4, label: 'Mateta' },
+        { startX: 25, startZ: -8.5, x: 31.0, z: -5.5, label: 'Kamada' }
+      ],
+      sunderland: [
+        { x: 48.2, z: -0.4, keeper: true, label: 'Roefs' },
+        { x: 39.2, z: -14.2, label: 'Mukiele' },
+        { x: 43.2, z: -3.2, label: 'Danso' },
+        { x: 44.0, z: 4.1, label: 'Def' },
+        { x: 37.5, z: 7.5, label: 'Def' },
+        { x: 31.5, z: -2.5, label: 'Mid' }
+      ]
+    },
+    g2: {
+      id: 'g2',
+      score: '0–2',
+      clockLabel: "45+3'",
+      headline: 'Lerma overlaps & squares for Osorio’s brace',
+      note: 'Scored minutes after VAR rescinded Osorio’s second yellow card (42’/43’, foul by Habib Diarra). Subbed at half-time for Dwight McNeil.',
+      durationSec: 9.2,
+      defaultCam: { yaw: -0.60, pitch: 0.62, zoom: 1.08 },
+      facts: [
+        ['Scorer', 'Darío Osorio (2nd)'],
+        ['Assist', 'Jefferson Lerma'],
+        ['Build-up', 'Mateta & Pino break'],
+        ['Finish', 'Right foot (centre box)'],
+        ['Placement', 'Bottom-right corner'],
+        ['VAR Note', '42\' 2nd yellow rescinded']
+      ],
+      buildup: [
+        { x: 14.0, z: 4.0, tx: 27.5, tz: -6.5, kind: 'pass', h: 0.8, label: 'Break via Mateta', who: 'Mateta', note: '45+3\' — Palace break smoothly up the pitch with Jean-Philippe Mateta linking the counter to Yéremy Pino.' },
+        { x: 27.5, z: -6.5, tx: 42.5, tz: -17.0, kind: 'pass', h: 0.7, label: 'Pino feeds overlapping Lerma', who: 'Pino', note: '45+3\' — Pino releases Jefferson Lerma overlapping down the flank into space.' },
+        { x: 42.5, z: -17.0, tx: 42.2, tz: 0.4, kind: 'cross', h: 0.4, label: 'Low cross across the box', who: 'Lerma', note: '45+3\' — Lerma slides a precise low cross toward Osorio arriving in the centre/far-post channel.' }
+      ],
+      shot: { x: 42.2, z: 0.4, y0: 0.4, tx: 50.0, tz: 2.9, ty: 0.55, h: 0.7, label: 'Right-foot finish across Roefs', note: '45+3\' — Osorio shapes a right-footed finish back across Robin Roefs into the bottom-right corner (0–2).' },
+      palaceExtra: [
+        { startX: 25, startZ: 8.0, x: 38.5, z: -5.5, label: 'Mateta' },
+        { startX: 20, startZ: -12.0, x: 30.5, z: -10.5, label: 'Pino' }
+      ],
+      sunderland: [
+        { x: 48.2, z: -0.9, keeper: true, label: 'Roefs' },
+        { x: 41.0, z: -10.8, label: 'Def' },
+        { x: 42.6, z: -3.0, label: 'Danso' },
+        { x: 40.5, z: 5.5, label: 'Def' },
+        { x: 34.0, z: -13.5, label: 'Def' },
+        { x: 30.5, z: 2.5, label: 'Mid' }
+      ]
+    }
+  };
+
+  // ── State ──────────────────────────────────────────────────────────
+  let state = {
+    theme: 'daylight',
+    goalId: 'g1',
+    cam: { ...GOALS.g1.defaultCam },
+    targetCam: null,
+    animT: 0,
+    paused: false,
+    rafId: null,
+    timerId: null
+  };
+
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const stageFrame = document.getElementById('stage-frame');
+  const loopBadge = document.getElementById('loop-badge');
+
+  // ── 3D Helpers (Orthographic Isometric) ────────────────────────────
+  const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const dot = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+  const hexToRgb = hex => { const n = parseInt(hex.slice(1), 16); return [(n>>16)&255, (n>>8)&255, n&255]; };
+  const shadeHex = (hex, f) => {
+    const [r, g, b] = hexToRgb(hex);
+    const c = v => Math.max(0, Math.min(255, Math.round(v)));
+    return `rgb(${c(r*f)},${c(g*f)},${c(b*f)})`;
+  };
+  const KEY_LIGHT = norm([-0.55, 0.85, -0.35]);
+  const lightFactor = n => 0.72 + 0.32 * Math.max(0, dot(norm(n), KEY_LIGHT));
+
+  function getCam(w, h) {
+    const { yaw, pitch, zoom } = state.cam;
+    const dist = 210, target = [28, 1.0, -2]; // Frame attacking half cleanly
+    const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const eye = [target[0]+dist*cp*sy, target[1]+dist*sp, target[2]+dist*cp*cy];
+    const fwd = norm(sub(target, eye));
+    const right = norm(cross(fwd, [0, 1, 0]));
+    const up = cross(right, fwd);
+    const scale = Math.min(w / 72, h / 52) * zoom;
+    return {
+      eye, fwd, scale,
+      project(p) {
+        const d = sub(p, eye);
+        return { x: w/2 + dot(d, right)*scale, y: h/2 - dot(d, up)*scale, z: dot(d, fwd) };
+      }
+    };
+  }
+
+  function poly(cam, pts, fill, stroke, lw = 1) {
+    const pr = pts.map(p => cam.project(p));
+    ctx.beginPath();
+    pr.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+  function line3D(cam, pts, stroke, lw = 1.2, dash = null) {
+    if (pts.length < 2) return;
+    ctx.save();
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    pts.forEach((p, i) => { const pr = cam.project(p); i ? ctx.lineTo(pr.x, pr.y) : ctx.moveTo(pr.x, pr.y); });
+    ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.restore();
+  }
+  function circlePts(cx, cz, r, y = 0, seg = 24, a0 = 0, a1 = Math.PI*2) {
+    const pts = [];
+    for (let i = 0; i <= seg; i++) {
+      const a = a0 + (a1 - a0) * (i / seg);
+      pts.push([cx + Math.cos(a)*r, y, cz + Math.sin(a)*r]);
+    }
+    return pts;
+  }
+  function slab(cam, ring, yTop, yBot, topFill, sideHex, edge, shadowHex) {
+    if (shadowHex) poly(cam, ring.map(([x,,z]) => [x+1.5, yBot-0.6, z+2.0]), shadowHex, null);
+    const quads = [];
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], b = ring[(i+1)%ring.length];
+      const n = norm(cross(sub(b, a), [0,-1,0]));
+      const mid = [(a[0]+b[0])/2, (yTop+yBot)/2, (a[2]+b[2])/2];
+      if (dot(n, sub(cam.eye, mid)) > 0) {
+        quads.push({ pts: [[a[0],yTop,a[2]],[b[0],yTop,b[2]],[b[0],yBot,b[2]],[a[0],yBot,a[2]]], d: dot(sub(mid,cam.eye),cam.fwd), f: lightFactor(n) });
+      }
+    }
+    quads.sort((p, q) => q.d - p.d);
+    for (const q of quads) poly(cam, q.pts, shadeHex(sideHex, q.f*0.95), edge, 0.6);
+    poly(cam, ring.map(([x,,z]) => [x,yTop,z]), topFill, edge, 0.8);
+  }
+
+  // Smooth rounded architectural scale figure (Lathe-style mid-poly silhouette)
+  function drawScaleFigure(cam, x, z, bodyHex, rimHex, baseHex, t, opts = {}) {
+    const prBase = cam.project([x, 0.08, z]);
+    const h = opts.keeper ? 4.4 : 4.1;
+    const s = cam.scale;
+
+    // Soft radial contact shadow on turf
+    const sh = cam.project([x + 0.35, 0.05, z + 0.45]);
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(sh.x, sh.y, 1.35 * s, 0.72 * s, 0, 0, Math.PI * 2);
+    ctx.fillStyle = t.contactShadow;
+    ctx.fill();
+    ctx.restore();
+
+    // Active carrier highlight ring on turf
+    if (opts.ring) {
+      line3D(cam, circlePts(x, z, 1.85, 0.12, 24), opts.ring, 2.0);
+      ctx.save();
+      ctx.globalAlpha = 0.18;
+      poly(cam, circlePts(x, z, 1.85, 0.11, 24), opts.ring, null);
+      ctx.restore();
+    }
+
+    // Tapered cylindrical base disc (smooth 12-sided)
+    const drawBand = (y0, y1, r0, r1, col, seg = 12) => {
+      const b = circlePts(x, z, r0, y0, seg);
+      const top = circlePts(x, z, r1, y1, seg);
+      const quads = [];
+      for (let i = 0; i < seg; i++) {
+        const q = [b[i], b[i+1], top[i+1], top[i]];
+        const n = norm(cross(sub(top[i], b[i]), sub(b[i+1], b[i])));
+        const mid = [(q[0][0]+q[2][0])/2, (y0+y1)/2, (q[0][2]+q[2][2])/2];
+        if (dot(n, sub(cam.eye, mid)) > 0) {
+          quads.push({ q, d: dot(sub(mid, cam.eye), cam.fwd), f: lightFactor(n) });
+        }
+      }
+      quads.sort((p, q) => q.d - p.d);
+      for (const item of quads) poly(cam, item.q, shadeHex(col, item.f), null);
+      poly(cam, top, shadeHex(col, lightFactor([0,1,0])), null);
+    };
+
+    // Base plinth + rim collar + tapered torso + shoulders
+    drawBand(0.06, 0.36, 1.05, 0.96, baseHex, 12);
+    drawBand(0.36, 0.56, 0.90, 0.84, rimHex, 12);
+    drawBand(0.56, h * 0.62, 0.72, 0.88, bodyHex, 12);
+    drawBand(h * 0.62, h * 0.76, 0.88, 0.58, bodyHex, 12);
+
+    // Smooth sphere head with radial specular shading (porcelain maquette feel)
+    const hp = cam.project([x, h * 0.89, z]);
+    const hr = Math.max(2.6, 0.56 * s);
+    const grad = ctx.createRadialGradient(hp.x - hr*0.32, hp.y - hr*0.32, hr*0.1, hp.x, hp.y, hr);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.5, bodyHex);
+    grad.addColorStop(1, shadeHex(bodyHex, 0.70));
+    ctx.beginPath();
+    ctx.arc(hp.x, hp.y, hr, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    if (opts.keeper) {
+      ctx.beginPath();
+      ctx.arc(hp.x, hp.y - hr*0.12, hr*0.92, Math.PI*1.05, Math.PI*1.95);
+      ctx.strokeStyle = t.keeperAccent;
+      ctx.lineWidth = Math.max(1.6, hr*0.36);
+      ctx.stroke();
+    }
+
+    // Subtle crisp name label above key figures
+    if (opts.label) {
+      const lp = cam.project([x, h + 1.55, z]);
+      ctx.font = '600 10px ui-monospace, SFMono-Regular, monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const wTxt = ctx.measureText(opts.label).width + 8;
+      ctx.fillStyle = state.theme === 'daylight' ? 'rgba(255,253,248,0.88)' : 'rgba(20,19,17,0.85)';
+      ctx.fillRect(lp.x - wTxt/2, lp.y - 7, wTxt, 14);
+      ctx.strokeStyle = opts.ring || rimHex;
+      ctx.lineWidth = 0.8;
+      ctx.strokeRect(lp.x - wTxt/2, lp.y - 7, wTxt, 14);
+      ctx.fillStyle = t.ink;
+      ctx.fillText(opts.label, lp.x, lp.y + 0.5);
+    }
+  }
+
+  // Finely woven minimal goal frame + net grid mesh
+  function drawGoalNet(cam, t) {
+    const gx = 50, back = 52.8, h = 3.2, hw = 4.2;
+    // Translucent net backdrop
+    poly(cam, [[back,0,-hw],[back,0,hw],[back,h,hw],[back,h,-hw]], t.net, null);
+    poly(cam, [[gx,h,-hw],[back,h,-hw],[back,h,hw],[gx,h,hw]], t.net, null);
+    // Crisp net grid lines
+    const gridCol = state.theme === 'daylight' ? 'rgba(255,255,255,0.45)' : 'rgba(220,215,204,0.28)';
+    for (let z = -hw; z <= hw + 0.01; z += 0.7) {
+      line3D(cam, [[back,0,z],[back,h,z]], gridCol, 0.55);
+      line3D(cam, [[gx,h,z],[back,h,z]], gridCol, 0.55);
+    }
+    for (let y = 0; y <= h + 0.01; y += 0.64) {
+      line3D(cam, [[back,y,-hw],[back,y,hw]], gridCol, 0.55);
+      line3D(cam, [[gx,y,-hw],[back,y,-hw]], gridCol, 0.55);
+      line3D(cam, [[gx,y,hw],[back,y,hw]], gridCol, 0.55);
+    }
+    // Primary posts & crossbar
+    line3D(cam, [[gx,0,-hw],[gx,h,-hw],[gx,h,hw],[gx,0,hw]], t.goal, 2.5);
+    line3D(cam, [[gx,h,-hw],[back,h,-hw],[back,0,-hw]], t.goal, 1.0);
+    line3D(cam, [[gx,h,hw],[back,h,hw],[back,0,hw]], t.goal, 1.0);
+    line3D(cam, [[back,h,-hw],[back,h,hw]], t.goal, 1.0);
+  }
+
+  function sampleQuad(p0, p2, h, prog, steps = 28) {
+    const p1 = [(p0[0]+p2[0])/2, Math.max(p0[1], p2[1]) + h, (p0[2]+p2[2])/2];
+    const maxI = Math.max(1, Math.floor(steps * prog));
+    const pts = [];
+    for (let i = 0; i <= maxI; i++) {
+      const u = i / steps, iu = 1 - u;
+      pts.push([
+        iu*iu*p0[0] + 2*iu*u*p1[0] + u*u*p2[0],
+        iu*iu*p0[1] + 2*iu*u*p1[1] + u*u*p2[1],
+        iu*iu*p0[2] + 2*iu*u*p1[2] + u*u*p2[2]
+      ]);
+    }
+    return pts;
+  }
+
+  // Smooth extruded matte trajectory ribbon
+  function drawRibbonArc(cam, pts, fillCol, edgeCol, widthPx) {
+    if (pts.length < 2) return;
+    line3D(cam, pts, edgeCol, widthPx + 2.0);
+    line3D(cam, pts, fillCol, widthPx);
+    // Subtle top specular highlight thread
+    line3D(cam, pts.map(p => [p[0], p[1] + 0.14, p[2]]), 'rgba(255,255,255,0.42)', Math.max(0.8, widthPx * 0.25));
+  }
+
+  // ── Main Draw ──────────────────────────────────────────────────────
+  function draw() {
+    const rect = stageFrame.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(200, Math.round(rect.width)), h = Math.max(200, Math.round(rect.height));
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const t = THEMES[state.theme];
+    const g = GOALS[state.goalId];
+    stageFrame.style.background = `radial-gradient(circle at 50% 42%, ${t.bgInner} 0%, ${t.bg} 100%)`;
+    document.getElementById('stage-caption').style.color = t.muted;
+    document.getElementById('stage-note').style.color = t.muted;
+    ctx.clearRect(0, 0, w, h);
+
+    const cam = getCam(w, h);
+
+    // Floating bevelled tabletop plinth (Attacking half showcase: X 0..56, Z -32..32)
+    slab(cam, [[-2,0,-32],[58,0,-32],[58,0,32],[-2,0,32]], -1.2, -4.6, t.woodTop, t.woodSide, t.edge, t.shadow);
+    slab(cam, [[0,0,-30],[55,0,-30],[55,0,30],[0,0,30]], -0.25, -1.2, t.bevel, t.bevelSide, t.edge, null);
+    slab(cam, [[2,0,-27],[50,0,-27],[50,0,27],[2,0,27]], 0, -0.25, t.turfA, t.turfSide, t.edge, null);
+
+    // Mowed alternating turf bands
+    for (let i = 0; i < 6; i++) {
+      const x0 = 2 + i * 8;
+      poly(cam, [[x0,0.02,-27],[x0+8,0.02,-27],[x0+8,0.02,27],[x0,0.02,27]], i%2===0 ? t.turfA : t.turfB, null);
+    }
+
+    // Crisp pitch markings (penalty box, 6-yd box, D arc, penalty spot)
+    line3D(cam, [[2,0.05,-27],[50,0.05,-27],[50,0.05,27],[2,0.05,27],[2,0.05,-27]], t.line, 1.3);
+    line3D(cam, [[50,0.05,-20.16],[33.5,0.05,-20.16],[33.5,0.05,20.16],[50,0.05,20.16]], t.line, 1.3);
+    line3D(cam, [[50,0.05,-9.16],[44.5,0.05,-9.16],[44.5,0.05,9.16],[50,0.05,9.16]], t.line, 1.15);
+    line3D(cam, circlePts(39, 0, 9.15, 0.05, 22, Math.PI - 0.65, Math.PI + 0.65), t.line, 1.1);
+    poly(cam, circlePts(39, 0, 0.45, 0.06, 12), t.line, null);
+
+    const prog = state.animT;
+    const bu = g.buildup;
+    const buildShare = 0.64;
+    const finishProg = Math.max(0, Math.min(1, (prog - buildShare) / (1 - buildShare)));
+
+    // Subtle shot cone wedge
+    ctx.save();
+    ctx.globalAlpha = finishProg > 0 ? 0.17 : 0.06;
+    poly(cam, [[g.shot.x,0.08,g.shot.z],[50,0.08,-4.2],[50,0.08,4.2]], t.must, null);
+    ctx.restore();
+
+    // Build-up paths (translucent teal)
+    const segSpan = buildShare / bu.length;
+    const figures = [];
+    bu.forEach((step, i) => {
+      const sp = Math.max(0, Math.min(1, (prog - i * segSpan) / segSpan));
+      if (sp > 0) {
+        const pts = sampleQuad([step.x, 0.25, step.z], [step.tx, 0.25, step.tz], step.h || 0, sp, 22);
+        if (step.h && step.h > 1.5) {
+          line3D(cam, [[step.x,0.1,step.z],[step.x+(step.tx-step.x)*sp,0.1,step.z+(step.tz-step.z)*sp]], 'rgba(0,0,0,0.22)', 0.9, [3,4]);
+        }
+        line3D(cam, pts, t.teal, step.kind === 'carry' ? 2.8 : 2.1, step.kind === 'carry' ? null : [5, 4]);
+        if (sp < 1) {
+          const tip = cam.project(pts[pts.length - 1]);
+          ctx.beginPath(); ctx.arc(tip.x, tip.y, 4.2, 0, Math.PI*2); ctx.fillStyle = t.teal; ctx.fill();
+          ctx.lineWidth = 1.4; ctx.strokeStyle = t.bgInner; ctx.stroke();
+        }
+      }
+      const px = step.kind === 'carry' ? step.x + (step.tx - step.x) * sp : step.x;
+      const pz = step.kind === 'carry' ? step.z + (step.tz - step.z) * sp : step.z;
+      figures.push({
+        x: px, z: pz, body: t.palace, rim: t.palaceRim, base: t.baseAtt,
+        ring: sp > 0 && sp < 1 ? t.teal : null, label: step.who
+      });
+    });
+
+    // Extra Palace runners
+    const runP = Math.max(0, Math.min(1, prog / 0.72));
+    for (const p of g.palaceExtra) {
+      figures.push({
+        x: p.startX + (p.x - p.startX) * runP,
+        z: p.startZ + (p.z - p.startZ) * runP,
+        body: t.palace, rim: t.palaceRim, base: t.baseAtt, label: p.label
+      });
+    }
+
+    // Sunderland defenders + GK Roefs
+    for (const d of g.sunderland) {
+      figures.push({
+        x: d.x, z: d.z,
+        body: d.keeper ? t.keeper : t.sunderland,
+        rim: d.keeper ? t.keeperAccent : t.sunderlandRim,
+        base: t.baseDef,
+        keeper: !!d.keeper,
+        label: d.keeper || d.label === 'Mukiele' || d.label === 'Danso' ? d.label : ''
+      });
+    }
+
+    // Shooter Darío Osorio
+    const osorioX = g.shot.x - 1.1;
+    const osorioZ = g.shot.z + 0.6;
+    figures.push({
+      x: osorioX, z: osorioZ,
+      body: t.palace, rim: t.mustEdge, base: t.baseAtt,
+      ring: finishProg > 0 ? t.must : null, label: 'Osorio'
+    });
+
+    // Goal net + depth-sorted figures
+    drawGoalNet(cam, t);
+    figures.forEach(f => { f.d = dot(sub([f.x, 1.8, f.z], cam.eye), cam.fwd); });
+    figures.sort((a, b) => b.d - a.d);
+    for (const f of figures) drawScaleFigure(cam, f.x, f.z, f.body, f.rim, f.base, t, f);
+
+    // Shot matte-extruded golden ribbon
+    if (finishProg > 0) {
+      const arc = sampleQuad([g.shot.x, g.shot.y0, g.shot.z], [g.shot.tx, g.shot.ty, g.shot.tz], g.shot.h, finishProg, 28);
+      drawRibbonArc(cam, arc, t.must, t.mustEdge, 3.8);
+      const tip = cam.project(arc[arc.length - 1]);
+      ctx.beginPath(); ctx.arc(tip.x, tip.y, 4.8, 0, Math.PI * 2);
+      ctx.fillStyle = '#fffdf8'; ctx.fill();
+      ctx.lineWidth = 1.6; ctx.strokeStyle = t.mustEdge; ctx.stroke();
+      if (finishProg > 0.85) {
+        const tgt = cam.project([g.shot.tx, g.shot.ty, g.shot.tz]);
+        ctx.beginPath(); ctx.arc(tgt.x, tgt.y, 7 + (1 - finishProg) * 26, 0, Math.PI * 2);
+        ctx.strokeStyle = t.must; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+    }
+
+    // Sync scrubber & commentary
+    document.getElementById('timeline-scrubber').value = String(Math.round(prog * 1000));
+    document.getElementById('scrub-clock').textContent = `${(prog * g.durationSec).toFixed(1)}s / ${g.durationSec.toFixed(1)}s`;
+    document.getElementById('play-pause-btn').textContent = prog >= 1 ? 'Replay' : (state.paused ? 'Play' : 'Pause');
+
+    const commEl = document.getElementById('phase-commentary');
+    if (prog < buildShare) {
+      const idx = Math.min(bu.length - 1, Math.floor((prog / buildShare) * bu.length));
+      commEl.textContent = bu[idx].note;
+      highlightStep(idx);
+    } else {
+      commEl.textContent = g.shot.note;
+      highlightStep(bu.length);
+    }
+  }
+
+  function highlightStep(activeIdx) {
+    const t = THEMES[state.theme];
+    document.querySelectorAll('[data-step-idx]').forEach(el => {
+      const i = Number(el.dataset.stepIdx);
+      const on = i === activeIdx;
+      el.style.borderColor = on ? t.must : 'var(--border)';
+      el.style.background = on ? 'var(--accent)' : 'transparent';
+    });
+  }
+
+  // ── Resilient Animation Loop (synchronous frame 0 + rAF/45ms backup) ─
+  function setLoopBadge(running) {
+    loopBadge.textContent = running ? 'ANIMATING' : 'IDLE';
+    loopBadge.style.borderColor = running ? THEMES[state.theme].must : '';
+    loopBadge.style.color = running ? THEMES[state.theme].must : '';
+  }
+  function stopAnimation() {
+    if (state.rafId != null) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+    if (state.timerId != null) { clearTimeout(state.timerId); state.timerId = null; }
+    setLoopBadge(false);
+  }
+  function startAnimation(reset = false) {
+    if (reset) { state.animT = 0; state.paused = false; }
+    draw();
+    if (!((!state.paused && state.animT < 1) || state.targetCam)) { stopAnimation(); return; }
+    setLoopBadge(true);
+    if (state.rafId != null || state.timerId != null) return;
+    let last = Date.now(), pending = false;
+    const schedule = () => {
+      if (pending) return;
+      pending = true;
+      let fired = false;
+      const run = () => {
+        if (fired) return;
+        fired = true; pending = false;
+        if (state.rafId != null) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+        if (state.timerId != null) { clearTimeout(state.timerId); state.timerId = null; }
+        tick();
+      };
+      if (typeof requestAnimationFrame === 'function') state.rafId = requestAnimationFrame(run);
+      state.timerId = setTimeout(run, 45);
+    };
+    const tick = () => {
+      const now = Date.now();
+      const dt = Math.max(0.016, Math.min(0.06, (now - last) / 1000));
+      last = now;
+      let busy = false;
+      if (!state.paused && state.animT < 1) {
+        state.animT = Math.min(1, state.animT + dt / 3.4);
+        if (state.animT < 1) busy = true;
+      }
+      if (state.targetCam) {
+        const k = 1 - Math.pow(0.001, dt);
+        let moved = false;
+        for (const key of ['yaw', 'pitch', 'zoom']) {
+          const d = state.targetCam[key] - state.cam[key];
+          if (Math.abs(d) > 0.002) { state.cam[key] += d * k; moved = true; }
+          else state.cam[key] = state.targetCam[key];
+        }
+        if (moved) busy = true; else state.targetCam = null;
+      }
+      try { draw(); } catch (e) { console.error(e); stopAnimation(); return; }
+      if (busy) schedule(); else stopAnimation();
+    };
+    schedule();
+  }
+
+  // ── UI Sync ────────────────────────────────────────────────────────
+  function syncUI() {
+    const g = GOALS[state.goalId];
+    document.querySelectorAll('[data-theme-btn]').forEach(b => {
+      const on = b.dataset.themeBtn === state.theme;
+      b.style.background = on ? 'var(--primary)' : 'transparent';
+      b.style.color = on ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+    });
+    document.querySelectorAll('.goal-btn').forEach(b => {
+      const on = b.dataset.goal === state.goalId;
+      b.style.borderColor = on ? THEMES[state.theme].must : 'var(--border)';
+      b.style.background = on ? 'var(--accent)' : 'var(--card)';
+    });
+
+    document.getElementById('score-pill').textContent = `${g.clockLabel} · ${g.score}`;
+    document.getElementById('goal-headline').textContent = g.headline;
+    document.getElementById('context-note').textContent = g.note;
+
+    const stepList = document.getElementById('step-list');
+    stepList.innerHTML = [
+      ...g.buildup.map((s, i) => `<div data-step-idx="${i}" class="px-2 py-1.5 rounded border border-[var(--border)] font-mono transition">${i+1}. ${s.label}</div>`),
+      `<div data-step-idx="${g.buildup.length}" class="px-2 py-1.5 rounded border border-[var(--border)] font-mono font-semibold transition">${g.buildup.length+1}. ${g.shot.label}</div>`
+    ].join('');
+
+    document.getElementById('fact-grid').innerHTML = g.facts.map(([k, v]) => `
+      <div>
+        <div class="text-[var(--muted-foreground)]">${k}</div>
+        <div class="font-medium mt-0.5">${v}</div>
+      </div>
+    `).join('');
+  }
+
+  // ── Events ─────────────────────────────────────────────────────────
+  document.querySelectorAll('[data-theme-btn]').forEach(b => b.addEventListener('click', () => {
+    state.theme = b.dataset.themeBtn; syncUI(); draw();
+  }));
+  document.querySelectorAll('.goal-btn').forEach(b => b.addEventListener('click', () => {
+    state.goalId = b.dataset.goal;
+    state.targetCam = { ...GOALS[state.goalId].defaultCam };
+    syncUI(); startAnimation(true);
+  }));
+  document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', () => {
+    const mode = b.dataset.cam;
+    if (mode === 'maquette') state.targetCam = { ...GOALS[state.goalId].defaultCam };
+    else if (mode === 'top') state.targetCam = { yaw: 0, pitch: 1.48, zoom: 1.08 };
+    else if (mode === 'end') state.targetCam = { yaw: -Math.PI/2 + 0.16, pitch: 0.36, zoom: 1.28 };
+    startAnimation(false);
+  }));
+  document.getElementById('play-pause-btn').addEventListener('click', () => {
+    if (state.animT >= 1) startAnimation(true);
+    else { state.paused = !state.paused; if (!state.paused) startAnimation(false); else draw(); }
+  });
+  document.getElementById('timeline-scrubber').addEventListener('input', e => {
+    state.paused = true; state.animT = Number(e.target.value) / 1000; stopAnimation(); draw();
+  });
+
+  let drag = false, lx = 0, ly = 0;
+  canvas.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; ly = e.clientY; state.targetCam = null; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    state.cam.yaw -= (e.clientX - lx) * 0.008;
+    state.cam.pitch = Math.max(0.2, Math.min(1.5, state.cam.pitch + (e.clientY - ly) * 0.007));
+    lx = e.clientX; ly = e.clientY; draw();
+  });
+  canvas.addEventListener('pointerup', () => drag = false);
+  canvas.addEventListener('pointercancel', () => drag = false);
+  window.addEventListener('resize', draw);
+
+  if (document.documentElement.classList.contains('dark')) state.theme = 'evening';
+  syncUI();
+  startAnimation(true);
+})();
+</script>
+</body>
+</html>
