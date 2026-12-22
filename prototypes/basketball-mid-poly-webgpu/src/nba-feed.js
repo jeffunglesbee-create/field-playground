@@ -72,7 +72,7 @@ export function normalizeNbaPlayByPlay(payload, gameId) {
 
 export async function loadNbaGame(gameId) {
   const id = String(gameId ?? '').trim();
-  if (!/^\\d{10}$/.test(id)) throw new Error('Enter a 10-digit NBA game ID (for example 0022600355).');
+  if (!/^\d{10}$/.test(id)) throw new Error('Enter a 10-digit NBA game ID (for example 0022600355).');
   const url = NBA_CDN + encodeURIComponent(id) + '.json';
   try {
     return normalizeNbaPlayByPlay(await readJson(url), id);
