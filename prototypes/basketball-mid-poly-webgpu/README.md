@@ -15,7 +15,7 @@ No build step or credentials are required. Babylon.js is loaded from its public 
 
 ## Data source and limits
 
-- Default game: NBA CDN game ID `0022600355`, the real game used by FIELD's 2026-12-15 basketball source probe.
+- Default game: New York Knicks at Cleveland Cavaliers, December 21, 2026; NBA CDN game ID `0022600411`.
 - Feed: `https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_{gameId}.json`.
 - The probe observed 585 actions and 152 actions with x/y coordinates for that game. The NBA CDN can intermittently return HTTP 403 from cloud/relay egress.
 - Source loading now records each attempted path (browser-direct NBA CDN, then FIELD NBA relay), the selected source, and per-source failure details. A replay is loaded only from a real PBP payload; if both paths fail, the UI reports both failures and does not fabricate a timeline. The relay attempt is diagnostic/failover plumbing, not a claim that the Worker currently succeeds.
