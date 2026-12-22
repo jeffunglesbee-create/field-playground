@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeNbaPlayByPlay, normalizeEspnSummary, courtPoint, clockToSeconds } from '../src/nba-feed.js';
+import { inferEventCourtPosition } from '../src/spatial-inference.js';
 
 const fixture = {
   game: {
@@ -99,4 +100,33 @@ test('ESPN adapter rejects an event ID or matchup that does not match canonical 
   const wrong = structuredClone(espnFixture);
   wrong.header.competitions[0].competitors[1].team.abbreviation = 'CHA';
   assert.throws(() => normalizeEspnSummary(wrong, knicksCavsIdentity), /teams do not match FIELD identity/);
+});
+
+test('ESPN roster is a partial set of named event participants, not a full lineup claim', () => {
+  const game = normalizeEspnSummary(espnFixture, knicksCavsIdentity);
+  assert.equal(game.roster.length, 2);
+  assert.deepEqual(game.roster.map(p => p.team).sort(), ['CLE', 'NYK']);
+  assert.ok(game.roster.every(p => p.source === 'ESPN play participant'));
+});
+
+test('spatial inference assigns broad event zones and labels them inferred, never measured', () => {
+  const game = normalizeEspnSummary(espnFixture, knicksCavsIdentity);
+  const three = inferEventCourtPosition({
+    period: 1, eventType: '3pt Made', description: 'makes three point jumper',
+    team: { code: 'CLE' }
+  }, 1, game.game);
+  assert.equal(three.provenance, 'inferred');
+  assert.match(three.inferenceReason, /three-point perimeter zone/);
+  assert.ok(three.confidence < 0.6);
+  assert.ok(three.x >= 1 && three.x <= 93 && three.z >= 2 && three.z <= 48);
+  const freeThrow = inferEventCourtPosition({
+    period: 3, eventType: 'Free Throw', description: 'makes free throw',
+    team: { code: 'NYK' }
+  }, 2, game.game);
+  assert.equal(freeThrow.provenance, 'inferred');
+  assert.match(freeThrow.inferenceReason, /free-throw line/);
+  assert.equal(inferEventCourtPosition({
+    period: 1, eventType: 'Timeout', description: 'Timeout',
+    team: { code: 'CLE' }
+  }, 3, game.game), null);
 });
