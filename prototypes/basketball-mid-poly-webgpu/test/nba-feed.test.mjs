@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeNbaPlayByPlay, courtPoint, clockToSeconds } from '../src/nba-feed.js';
+import { normalizeNbaPlayByPlay, normalizeEspnSummary, courtPoint, clockToSeconds } from '../src/nba-feed.js';
 
 const fixture = {
   game: {
@@ -51,4 +51,52 @@ test('clock parser handles NBA ISO and MM:SS clocks', () => {
   assert.equal(clockToSeconds('PT11M42.00S'), 702);
   assert.equal(clockToSeconds('02:30'), 150);
   assert.equal(clockToSeconds(''), null);
+});
+
+const knicksCavsIdentity = {
+  canonicalId: 'field:nba:2026-12-21:NYK-CLE',
+  providerIds: { nba: { gameId: '0022600411' }, espn: { eventId: '401910160' } },
+  home: { code: 'CLE', name: 'Cleveland Cavaliers' },
+  away: { code: 'NYK', name: 'New York Knicks', providerTeamCodes: { espn: 'NY' } },
+  identityEvidence: {}
+};
+const espnFixture = {
+  header: {
+    id: '401910160',
+    date: '2026-12-22T00:00Z',
+    competitions: [{
+      date: '2026-12-22T00:00Z',
+      status: { type: { detail: 'Final' } },
+      competitors: [
+        { homeAway: 'home', score: '107', team: { id: '5', displayName: 'Cleveland Cavaliers', abbreviation: 'CLE' } },
+        { homeAway: 'away', score: '100', team: { id: '18', displayName: 'New York Knicks', abbreviation: 'NY' } }
+      ]
+    }]
+  },
+  plays: [
+    { id: '4019101604', period: { number: 1 }, clock: { displayValue: '12:00' }, type: { text: 'Jump Shot', abbreviation: 'JUMP_SHOT' }, text: 'Karl-Anthony Towns misses jump shot', team: { id: '18', abbreviation: 'NY' }, participants: [{ athlete: { id: '3136776', displayName: 'Karl-Anthony Towns' } }], homeScore: 0, awayScore: 0 },
+    { id: '4019101605', period: { number: 1 }, clock: { displayValue: '11:40' }, type: { text: '3pt Made', abbreviation: 'THREE_POINT_MADE' }, text: 'Donovan Mitchell makes three point jumper', team: { id: '5', abbreviation: 'CLE' }, participants: [{ athlete: { id: '3908809', displayName: 'Donovan Mitchell' } }], scoringPlay: true, scoreValue: 3, homeScore: 3, awayScore: 0 }
+  ]
+};
+
+test('ESPN adapter validates provider event and maps provider team aliases to FIELD identities', () => {
+  const game = normalizeEspnSummary(espnFixture, knicksCavsIdentity);
+  assert.equal(game.source, 'espn-summary-pbp');
+  assert.equal(game.game.homeCode, 'CLE');
+  assert.equal(game.game.awayCode, 'NYK');
+  assert.equal(game.game.homeScore, 107);
+  assert.equal(game.actions.length, 2);
+  assert.equal(game.actions[0].team.code, 'NYK');
+  assert.equal(game.actions[0].actor.name, 'Karl-Anthony Towns');
+  assert.equal(game.actions[1].team.code, 'CLE');
+  assert.equal(game.actions[1].score.home, 3);
+  assert.equal(game.measuredCount, 0);
+  assert.equal(game.actions[1].coordinates, null);
+});
+
+test('ESPN adapter rejects an event ID or matchup that does not match canonical FIELD identity', () => {
+  assert.throws(() => normalizeEspnSummary({ ...espnFixture, header: { ...espnFixture.header, id: '401910104' } }, knicksCavsIdentity), /event identity mismatch/);
+  const wrong = structuredClone(espnFixture);
+  wrong.header.competitions[0].competitors[1].team.abbreviation = 'CHA';
+  assert.throws(() => normalizeEspnSummary(wrong, knicksCavsIdentity), /teams do not match FIELD identity/);
 });
