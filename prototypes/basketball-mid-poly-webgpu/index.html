@@ -45,7 +45,7 @@ aside{display:grid;gap:12px}.panel{padding:13px}.panel h2{font-size:12px;text-tr
 <section class="layout">
  <div class="panel viewer">
   <div class="toolbar">
-   <div><div class="score" id="score">NBA · Loading game…</div><div class="sub" id="game-meta">Game 0022600355 · NBA CDN play-by-play</div></div>
+   <div><div class="score" id="score">NBA · Loading game…</div><div class="sub" id="game-meta">Game 0022600411 · NBA CDN play-by-play</div></div>
    <div class="row"><button data-camera="broadcast">Broadcast</button><button data-camera="overhead">Overhead</button><button data-camera="sideline">Sideline</button><button data-camera="follow">Follow ball</button></div>
   </div>
   <div id="stage"><canvas id="court" aria-label="Interactive three-dimensional basketball court"></canvas><div id="hint">Drag to orbit · Scroll to zoom · WebGPU first, WebGL2 fallback</div></div>
@@ -57,7 +57,7 @@ aside{display:grid;gap:12px}.panel{padding:13px}.panel h2{font-size:12px;text-tr
   </div>
  </div>
  <aside>
-  <section class="panel"><h2>Source & provenance</h2><div class="row"><input id="game-id" type="text" value="0022600355" aria-label="NBA game ID"><button id="load">Load game</button></div><p id="status">Loading real NBA play-by-play…</p><div class="meta">Source: NBA CDN liveData playbyplay. This is an experimental source path; cloud/relay egress has returned intermittent 403 responses.</div></section>
+  <section class="panel"><h2>Source & provenance</h2><div class="row"><input id="game-id" type="text" value="0022600411" aria-label="NBA game ID"><button id="load">Load game</button></div><p id="status">Loading real NBA play-by-play…</p><div class="meta">Source: NBA CDN liveData playbyplay. This is an experimental source path; cloud/relay egress has returned intermittent 403 responses.</div></section>
   <section class="panel"><h2>Movement legend</h2><div class="legend"><div class="key"><i class="dot measured"></i>Measured event / x-y coordinate</div><div class="key"><i class="dot interpolated"></i>Interpolated ball position</div><div class="key"><i class="dot inferred"></i>Inferred player positions & movement</div></div><p class="meta">No ten-player continuous tracking is claimed. Five low-poly rigs per team are reconstructed from event context and formation rules.</p></section>
   <section class="panel wide"><h2>Current event</h2><div id="event-detail"><b>—</b><div class="meta">The event record and coordinate provenance appear here after the feed loads.</div></div></section>
   <section class="panel wide"><h2>Game timeline</h2><div id="events"><div class="meta">Full-game events will appear here.</div></div></section>
