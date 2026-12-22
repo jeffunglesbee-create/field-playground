@@ -41,10 +41,13 @@ jobs:
           mkdir -p _site/data
           cp -R prototypes/basketball-mid-poly-webgpu/. _site/
           curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
-            -H "Accept: application/json" \
-            -H "User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" \
-            -H "Referer: https://www.nba.com/" \
+            -H "User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36" \
+            -H "Referer: https://www.nba.com/standings" \
             -H "Origin: https://www.nba.com" \
+            -H "Accept: application/json, text/plain, */*" \
+            -H "Accept-Language: en-US,en;q=0.9" \
+            -H "Cache-Control: no-cache" \
+            -H "Pragma: no-cache" \
             "https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_${GAME_ID}.json" \
             -o "_site/data/playbyplay_${GAME_ID}.json"
           node --input-type=module -e '
