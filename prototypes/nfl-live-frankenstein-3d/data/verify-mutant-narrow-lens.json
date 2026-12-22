@@ -1,0 +1,118 @@
+{
+ "mutant": "narrow-lens",
+ "when": "2026-12-22T05:35:36.660Z",
+ "checks": 22,
+ "failed": 6,
+ "rows": [
+  {
+   "name": "no connector: the page says it reads nothing, shows no live badge, holds no play, and does not fall back to the recording",
+   "ok": true,
+   "covered": "banner \"This view cannot reach your connectors (the page is not open\", 0 plays"
+  },
+  {
+   "name": "a reply the connector cut is named (cut-by-connector) and nothing is drawn from it",
+   "ok": true,
+   "covered": "banner \"The connector cut the reply (14695 bytes at the relay, 9707 characters\", 0 plays"
+  },
+  {
+   "name": "an HTTP 403 from the relay is named and nothing is drawn",
+   "ok": true,
+   "covered": "banner \"The relay answered HTTP 403 for x.\""
+  },
+  {
+   "name": "approval needed: the Allow button shows, one click makes one callTool (not a watch), the read is drawn and the banner clears",
+   "ok": true,
+   "covered": "before 0 plays, after 20; 2 calls, 1 one-shot"
+  },
+  {
+   "name": "the page watches FIELD Handoff probe_relay_route on /nfl/live/plays for the event, polled every 30 s",
+   "ok": true,
+   "covered": "{\"route\":\"/nfl/live/plays?event=401873139&last=12\"} {\"refetchInterval\":30000}"
+  },
+  {
+   "name": "the head shows ESPN's score, the clock, the next down and distance with the spot, and the text of the newest play",
+   "ok": true,
+   "covered": "\"NE 16  KC 20\" | \"1:49 - 4th Quarter\" | \"next: 3rd & 1 · KC ball at NE 41\""
+  },
+  {
+   "name": "the strip lists the recent plays (20), the status line says when it was read and how old the newest play is",
+   "ok": true,
+   "covered": "20 chips; \"read 3 s ago (cached 15 s) · newest play stamped 5430 s ago · relay shaped it 4943 s ago\""
+  },
+  {
+   "name": "ESPN's two named players of the newest play are on bodies, and the badges say what is measured and what is template",
+   "ok": true,
+   "covered": "labels [\"ball\",\"P. Mahomes #15 · rusher\",\"C. Woodson #4 · tackler\"]"
+  },
+  {
+   "name": "on every drawn play the ball is on the live line of scrimmage at the snap and on the live end spot at the end, and the three lines on the field are on the measured spots",
+   "ok": true,
+   "covered": "2 drawn plays of 6, 9 positions compared (ball at snap, ball at end, line, end line, catch line), 0 off by more than a millionth of a yard"
+  },
+  {
+   "name": "every drawn play shows exactly 22 bodies of at least 20,000 triangles each",
+   "ok": true,
+   "covered": "2 plays, min triangles 34890"
+  },
+  {
+   "name": "a play with no template shows no bodies, says why in a badge, and still puts the ball on its spot; the strip marks it",
+   "ok": true,
+   "covered": "4 plays without a template: Kickoff, Two-minute warning, Penalty"
+  },
+  {
+   "name": "a later read with 6 new plays moves the page to the newest play; with \"show newest play\" off, the viewer's chosen play stays",
+   "ok": true,
+   "covered": "read 1: 14 plays, showing 383500; read 2: 20, showing 396100; chosen 361000"
+  },
+  {
+   "name": "replay: the recording steps through its 20 plays, every badge and the clock say it is a recording, and the end is announced",
+   "ok": true,
+   "covered": "20 of 20 plays, newest 453500; \"Q4 0:00 · RECORDING\"; \"End of the recording (20 plays).\""
+  },
+  {
+   "name": "layout 1600x900: the canvas lies inside the viewport, the page does not scroll sideways, and the canvas is at least 240 px tall",
+   "ok": true,
+   "covered": "canvas 1600x684, right edge 1600 of 1600, page 1600x900 in 1600x900"
+  },
+  {
+   "name": "framing 1600x900 action: every promised point is inside the canvas and in front of the camera",
+   "ok": false,
+   "covered": "191334 points over 603 poses of 3 plays, 32947 outside, 0 behind, worst edge 1.607 of 1.000"
+  },
+  {
+   "name": "framing 1600x900 ball: every promised point is inside the canvas and in front of the camera",
+   "ok": false,
+   "covered": "33008 points over 603 poses of 3 plays, 10707 outside, 0 behind, worst edge 1.625 of 1.000"
+  },
+  {
+   "name": "framing 1600x900 wide: every promised point is inside the canvas and in front of the camera",
+   "ok": false,
+   "covered": "1793724 points over 603 poses of 3 plays, 746638 outside, 0 behind, worst edge 1.606 of 1.000"
+  },
+  {
+   "name": "layout 390x844 portrait: the canvas lies inside the viewport, the page does not scroll sideways, and the canvas is at least 240 px tall",
+   "ok": true,
+   "covered": "canvas 390x333, right edge 390 of 390, page 390x844 in 390x844"
+  },
+  {
+   "name": "framing 390x844 portrait action: every promised point is inside the canvas and in front of the camera",
+   "ok": false,
+   "covered": "191334 points over 603 poses of 3 plays, 36706 outside, 0 behind, worst edge 1.622 of 1.000"
+  },
+  {
+   "name": "framing 390x844 portrait ball: every promised point is inside the canvas and in front of the camera",
+   "ok": false,
+   "covered": "33008 points over 603 poses of 3 plays, 10812 outside, 0 behind, worst edge 1.691 of 1.000"
+  },
+  {
+   "name": "framing 390x844 portrait wide: every promised point is inside the canvas and in front of the camera",
+   "ok": false,
+   "covered": "1793724 points over 603 poses of 3 plays, 647636 outside, 0 behind, worst edge 1.629 of 1.000"
+  },
+  {
+   "name": "no page error and no console error across the run",
+   "ok": true,
+   "covered": "0 errors"
+  }
+ ]
+}

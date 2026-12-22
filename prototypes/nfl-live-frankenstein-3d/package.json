@@ -1,0 +1,14 @@
+{
+  "name": "nfl-live-frankenstein-3d",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "description": "field-playground prototype: an NFL game in 3D from the live play-by-play (measured ball spots, scores, names) with template bodies from the Big Data Bowl capture, labelled as such (reuses ../nfl-drive-chart-3d and ../nfl-mnf-5s-hipoly)",
+  "scripts": {
+    "donors": "node scripts/build-donors.mjs --pin 365a226062f6a38b416ab95ae7ae86d37270aa1a",
+    "record": "node scripts/record.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node test/units.mjs && node test/units.mjs --mutate",
+    "verify": "node scripts/verify.mjs"
+  }
+}
