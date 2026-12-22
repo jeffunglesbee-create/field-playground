@@ -26,6 +26,8 @@ test('normalizer preserves game identity, action order, teams and measured coord
   assert.equal(game.actions[1].measuredXY, true);
   assert.equal(game.actions[0].measuredXY, false);
   assert.equal(game.actions[2].measuredXY, false);
+  assert.equal(game.actions[0].scoreHome, null);
+  assert.equal(game.actions[0].scoreAway, null);
 });
 
 test('court transform preserves a real x/y anchor and bounds it to the display court', () => {
