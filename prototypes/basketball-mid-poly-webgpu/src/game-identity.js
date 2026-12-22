@@ -9,7 +9,7 @@ const GAMES = [
     date: '2026-12-21',
     status: 'scheduled',
     home: { providerTeamIds: { nba: '1610612739' }, code: 'CLE', name: 'Cleveland Cavaliers' },
-    away: { providerTeamIds: { nba: '1610612752' }, code: 'NYK', name: 'New York Knicks' },
+    away: { providerTeamIds: { nba: '1610612752' }, providerTeamCodes: { espn: 'NY' }, code: 'NYK', name: 'New York Knicks' },
     providerIds: {
       nba: { gameId: '0022600411', url: 'https://www.nba.com/game/0022600411' },
       espn: { eventId: '401910160', url: 'https://www.espn.com/nba/game/_/gameId/401910160/knicks-cavaliers' }
