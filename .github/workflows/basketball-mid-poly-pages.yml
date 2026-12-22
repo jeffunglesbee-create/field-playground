@@ -33,6 +33,37 @@ jobs:
         with:
           enablement: true
 
+      - name: Probe alternate replay endpoints (diagnostic only)
+        env:
+          NBA_GAME_ID: "0022600355"
+          ESPN_EVENT_ID: "401910104"
+        run: |
+          set +e
+          probe() {
+            local label="$1"
+            local url="$2"
+            local headers="$3"
+            local body
+            body="$(mktemp)"
+            local code
+            code="$(curl --silent --show-error --location --max-time 25 --connect-timeout 8 $headers -H "Accept: application/json, text/plain, */*" -H "User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36" -o "$body" -w '%{http_code}' "$url" 2>/dev/null)"
+            echo "PROBE $label HTTP=${code:-000} bytes=$(wc -c < "$body")"
+            node --input-type=module -e '
+              import fs from "node:fs";
+              try {
+                const p=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));
+                console.log("JSON keys:",Object.keys(p).slice(0,18).join(","));
+                const game=p?.game ?? p?.content?.game ?? p?.header;
+                const actions=p?.game?.actions ?? p?.plays ?? p?.content?.plays ?? p?.boxscore?.players;
+                console.log("shape:",JSON.stringify({game:!!game,actions:Array.isArray(actions)?actions.length:typeof actions}));
+              } catch(e) { console.log("Non-JSON or unrecognized body:",fs.readFileSync(process.argv[1],"utf8").slice(0,180).replace(/\\s+/g," ")); }
+            ' "$body"
+            rm -f "$body"
+          }
+          probe "ESPN CDN play-by-play" "https://cdn.espn.com/core/nba/playbyplay?xhr=1&gameId=$ESPN_EVENT_ID" ""
+          probe "ESPN site summary" "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=$ESPN_EVENT_ID" ""
+          probe "NBA stats playbyplayv3" "https://stats.nba.com/stats/playbyplayv3?GameID=$NBA_GAME_ID&StartPeriod=0&EndPeriod=10" "-H 'Origin: https://www.nba.com' -H 'Referer: https://www.nba.com/'"
+          probe "NBA CDN boxscore" "https://cdn.nba.com/static/json/liveData/boxscore/boxscore_$NBA_GAME_ID.json" "-H 'Referer: https://www.nba.com/'"
       - name: Restore last known good NBA play-by-play
         id: pbp-cache
         uses: actions/cache/restore@v4
