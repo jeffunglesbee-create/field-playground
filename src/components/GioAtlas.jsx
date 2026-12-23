@@ -1,6 +1,6 @@
 import { createMemo, createSignal, onMount, onCleanup, Show, For } from 'solid-js'
 import styles from './GioAtlas.module.css'
-import { fetchGioV1, buildEvidenceLedger, buildEvidenceBrief, DEFAULT_GIO_API_BASE } from '../gio-client.js'
+import { fetchGioV1, fetchGioSlate, buildEvidenceLedger, buildEvidenceBrief, DEFAULT_GIO_API_BASE } from '../gio-client.js'
 
 const teams = [
   {name:'Liverpool FC',sport:'Football',league:'Premier League',season:'2025–26',kind:'club'},
@@ -43,6 +43,8 @@ export default function GioAtlas() {
   const [gioDate,setGioDate]=createSignal('2026-12-22')
   const [gioEvent,setGioEvent]=createSignal('')
   const [gioBusy,setGioBusy]=createSignal(false)
+  const [gioSlateBusy,setGioSlateBusy]=createSignal(false)
+  const [gioGames,setGioGames]=createSignal([])
   const [gioError,setGioError]=createSignal('')
   const [gioResult,setGioResult]=createSignal(null)
   const [gioLedger,setGioLedger]=createSignal([])
@@ -50,6 +52,16 @@ export default function GioAtlas() {
   const [gioCopied,setGioCopied]=createSignal(false)
   let canvas,raf=0,frame=0,animateFrame
   const addLog = message => setLog(old=>[message,...old].slice(0,7))
+  async function loadGioSlate(){
+    setGioSlateBusy(true);setGioError('')
+    try {
+      const result=await fetchGioSlate({sport:gioSport(),date:gioDate()})
+      setGioGames(result.games)
+      if(result.games.length){const first=result.games[0];setGioEvent(String(first.espnEventId||first.nhleGameId||first.id||''));addLog('Loaded '+result.games.length+' games from FIELD relay slate')}
+      else addLog('Relay returned an empty slate for '+gioSport()+' · '+gioDate())
+    } catch(error){setGioError(error?.message||'Slate request failed');addLog('GIO slate read failed: '+(error?.message||'unknown error'))}
+    finally{setGioSlateBusy(false)}
+  }
   async function loadGio(){
     setGioBusy(true);setGioError('');setGioResult(null);setGioLedger([])
     try { const result=await fetchGioV1({sport:gioSport(),date:gioDate(),event:gioEvent()});const ledger=buildEvidenceLedger(result.data,{requestUrl:result.requestUrl,receivedAt:result.receivedAt});setGioResult(result.data);setGioLedger(ledger);setGioReceived(result.receivedAt);addLog('Loaded live GIO record '+result.data.id+' · '+ledger.length+' evidence rows') }
@@ -114,6 +126,7 @@ export default function GioAtlas() {
           <label>SPORT<select value={gioSport()} onChange={e=>setGioSport(e.currentTarget.value)}>{['nba','wnba','mlb','nhl','nfl','cfb','eng.1','usa.1','eng.2','eng.3','eng.fa','eng.league_cup'].map(x=><option value={x}>{x.toUpperCase()}</option>)}</select></label>
           <label>GAME DATE<input type="date" value={gioDate()} onInput={e=>setGioDate(e.currentTarget.value)}/></label>
           <label>EVENT ID<input value={gioEvent()} onInput={e=>setGioEvent(e.currentTarget.value)} placeholder="ESPN event / slate ID / NHL game ID"/></label>
+          <button class={styles.secondary} disabled={gioSlateBusy()} onClick={loadGioSlate}>{gioSlateBusy()?'Loading slate…':'Load relay slate'}</button>
           <button class={styles.primary} disabled={gioBusy()} onClick={loadGio}>{gioBusy()?'Reading relay…':'Fetch GIO ↗'}</button>
         </div>
         <div class={styles.gioEndpoint}><span>RELAY ENDPOINT</span><code>{DEFAULT_GIO_API_BASE}/v2/gio?sport={gioSport()}&date={gioDate()}&event={gioEvent()||'…'}</code><span>Read-only GET · 12-second timeout · schema validated</span></div>
