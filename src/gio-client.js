@@ -3,7 +3,7 @@ export const DEFAULT_GIO_API_BASE = import.meta.env?.VITE_GIO_API_BASE || 'https
 
 export async function fetchGioSlate({ sport, date, baseUrl = DEFAULT_GIO_API_BASE, fetchImpl = fetch }) {
   if (!sport || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) throw new Error('Enter sport and date (YYYY-MM-DD).')
-  const url = new URL(String(baseUrl).replace(/\\/+$/, '') + '/v2/games')
+  const url = new URL(String(baseUrl).replace(/\/+$/, '') + '/v2/games')
   url.searchParams.set('sport', sport)
   url.searchParams.set('date', date)
   const response = await fetchImpl(url.toString(), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12000) })
@@ -98,7 +98,7 @@ export function buildEvidenceBrief(gio, ledger) {
   const away = gio.competitors?.away || {}
   const home = gio.competitors?.home || {}
   const score = away.score != null && home.score != null ? `${away.score}–${home.score}` : 'score not supplied'
-  const evidence = ledger.map((r, i) => `${i+1}. ${r.label}: ${r.value} [${r.source || 'source not attributed'}; ${r.sourceState || 'state not supplied'}]`).join('\\n')
+  const evidence = ledger.map((r, i) => `${i+1}. ${r.label}: ${r.value} [${r.source || 'source not attributed'}; ${r.sourceState || 'state not supplied'}]`).join('\n')
   return [
     'GIO ATLAS · SOURCE-BOUND GAME NOTE',
     '',
@@ -113,5 +113,5 @@ export function buildEvidenceBrief(gio, ledger) {
     '',
     'LIMITATIONS',
     'GIO is a factual aggregation. Source-reported values are not independently corroborated here. Null or absent fields are not evidence that an event did not occur.',
-  ].join('\\n')
+  ].join('\n')
 }
