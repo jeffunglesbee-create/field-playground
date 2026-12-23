@@ -1,0 +1,53 @@
+name: GIO ATLAS prototype checks
+
+on:
+  push:
+    branches: [gio-atlas-prototype]
+    paths:
+      - 'src/gio-client.js'
+      - 'src/components/GioAtlas.jsx'
+      - 'src/components/GioAtlas.module.css'
+      - 'scripts/gio-client.test.js'
+      - 'scripts/gio-live-smoke.mjs'
+      - 'scripts/gio-atlas-browser-smoke.mjs'
+      - 'docs/EXPERIMENT-GIO-ATLAS.md'
+      - 'prototypes/GIO-ATLAS.md'
+      - 'package.json'
+      - '.github/workflows/gio-atlas-check.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/gio-client.js'
+      - 'src/components/GioAtlas.jsx'
+      - 'src/components/GioAtlas.module.css'
+      - 'scripts/gio-client.test.js'
+      - 'scripts/gio-live-smoke.mjs'
+      - 'scripts/gio-atlas-browser-smoke.mjs'
+      - 'package.json'
+      - 'docs/EXPERIMENT-GIO-ATLAS.md'
+      - 'prototypes/GIO-ATLAS.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Unit tests
+        run: npm run test:gio
+      - name: Production build
+        run: npm run build
+      - name: Read-only live GIO smoke test
+        run: node scripts/gio-live-smoke.mjs
+      - name: Install Chromium for browser smoke
+        run: npx playwright install --with-deps chromium
+      - name: Exercise ATLAS live GIO UI in Chromium
+        run: node scripts/gio-atlas-browser-smoke.mjs
