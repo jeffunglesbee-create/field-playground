@@ -1,0 +1,122 @@
+import { createMemo, createSignal, onMount, onCleanup, Show, For } from 'solid-js'
+import styles from './GioAtlas.module.css'
+
+const teams = [
+  {name:'Liverpool FC',sport:'Football',league:'Premier League',season:'2025–26',kind:'club'},
+  {name:'Manchester City',sport:'Football',league:'Premier League',season:'2025–26',kind:'club'},
+  {name:'Arsenal',sport:'Football',league:'Premier League',season:'2025–26',kind:'club'},
+  {name:'Golden State Warriors',sport:'Basketball',league:'NBA',season:'2025–26',kind:'club'},
+  {name:'Boston Celtics',sport:'Basketball',league:'NBA',season:'2025–26',kind:'club'},
+  {name:'Kansas City Chiefs',sport:'American Football',league:'NFL',season:'2025',kind:'club'},
+  {name:'New York Rangers',sport:'Hockey',league:'NHL',season:'2025–26',kind:'club'},
+  {name:'New York Yankees',sport:'Baseball',league:'MLB',season:'2025',kind:'club'}
+]
+const concepts = [
+  {name:'Space occupation',type:'Tactical pattern',sports:'Football · Basketball · Hockey',detail:'How coordinated positioning controls valuable space and limits an opponent’s options.',confidence:'Analogy to investigate'},
+  {name:'Pressure windows',type:'Temporal pattern',sports:'Football · Basketball · American Football',detail:'When teams coordinate pressure after possession changes, triggers or constrained exits.',confidence:'Comparative hypothesis'},
+  {name:'Coaching lineage',type:'Organizational',sports:'All sports',detail:'How ideas travel through coaching relationships, staff movement and institutional memory.',confidence:'Relationship research'},
+  {name:'Player development',type:'Longitudinal',sports:'All sports',detail:'How roles, opportunity, physical development and tactical demands change across seasons.',confidence:'Longitudinal research'}
+]
+const findings = [
+  {title:'Space compression',text:'Compare how a press and a defensive shell reduce viable passing or movement options.',kind:'Tactical parallel'},
+  {title:'Pressure windows',text:'Look for repeatable moments when coordinated pressure follows a transition or trigger.',kind:'Temporal pattern'},
+  {title:'System continuity',text:'Separate tactical identity from personnel, coaching and competition changes.',kind:'Season archaeology'}
+]
+export default function GioAtlas() {
+  const [tab,setTab]=createSignal('investigate')
+  const [question,setQuestion]=createSignal('What can basketball teach us about Liverpool’s pressing evolution?')
+  const [sport,setSport]=createSignal('Football')
+  const [compareSport,setCompareSport]=createSignal('Basketball')
+  const [team,setTeam]=createSignal('Liverpool FC')
+  const [compareTeam,setCompareTeam]=createSignal('Golden State Warriors')
+  const [season,setSeason]=createSignal('2025–26')
+  const [compareSeason,setCompareSeason]=createSignal('2024–25')
+  const [selected,setSelected]=createSignal('Space occupation')
+  const [scene,setScene]=createSignal('Pressing structure')
+  const [playing,setPlaying]=createSignal(true)
+  const [log,setLog]=createSignal(['Workspace initialized · illustrative research environment'])
+  const [story,setStory]=createSignal(false)
+  const [copied,setCopied]=createSignal(false)
+  const [gpu,setGpu]=createSignal(false)
+  let canvas,raf=0,frame=0
+  const addLog = message => setLog(old=>[message,...old].slice(0,7))
+  const primaryOptions=()=>teams.filter(t=>t.sport===sport()||t.name===team()).map(t=>t.name)
+  const compareOptions=()=>teams.filter(t=>t.sport===compareSport()||t.name===compareTeam()).map(t=>t.name)
+  const selectedConcept=createMemo(()=>concepts.find(c=>c.name===selected())||concepts[0])
+  const brief=()=>`GIO ATLAS · EDITORIAL INVESTIGATION BRIEF\n\nQuestion: ${question()}\nPrimary: ${team()} · ${sport()} · ${season()}\nComparison: ${compareTeam()} · ${compareSport()} · ${compareSeason()}\n\nInvestigative leads\n1. Compare tactical structures and spatial behavior, not raw cross-sport statistics.\n2. Trace changes across seasons and coaching/personnel transitions.\n3. Test alternative explanations and identify missing evidence.\n4. Visualize only measured or explicitly modeled movement.\n\nEvidence standard\nEvery published claim requires source provenance, event/season context and confidence. Label observations, associations, analogies and causal claims separately. This prototype uses illustrative fixtures; no finding here is a verified live-data claim.\n\nVisual production\nWebGPU interactive spatial exploration; Blender scene authoring and editorial render pipeline.`
+  function exportScene(){
+    const data={schema:'gio-atlas-scene-brief/v1',scene:scene(),primary:{team:team(),sport:sport(),season:season()},comparison:{team:compareTeam(),sport:compareSport(),season:compareSeason()},renderer:{interactive:'WebGPU with WebGL/2D fallback',authoring:'Blender',camera:'Tactical elevated camera'},layers:['playing surface','players','ball or puck','trajectories','pressure vectors','space-control regions'],provenance:{status:'illustrative fixture',mustReplaceWith:'validated GIO event and tracking records'},journalism:{required:true,claimsNeedEvidence:true}}
+    const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='gio-atlas-scene-brief.json';a.click();URL.revokeObjectURL(url);addLog('Exported Blender scene brief')
+  }
+  async function copyBrief(){try{await navigator.clipboard.writeText(brief());setCopied(true);addLog('Editorial brief copied')}catch{setStory(true)}}
+  onMount(()=>{
+    setGpu(!!navigator.gpu)
+    const ctx=canvas?.getContext('2d')
+    if(!ctx)return
+    const render=()=>{
+      const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#e8f1e8';ctx.fillRect(0,0,w,h)
+      ctx.strokeStyle='#9db8a4';ctx.lineWidth=3;ctx.strokeRect(28,24,w-56,h-48);ctx.beginPath();ctx.moveTo(w/2,24);ctx.lineTo(w/2,h-24);ctx.stroke();ctx.beginPath();ctx.arc(w/2,h/2,55,0,Math.PI*2);ctx.stroke()
+      ctx.strokeRect(28,h*.3,105,h*.4);ctx.strokeRect(w-133,h*.3,105,h*.4)
+      const blue=[[.18,.24],[.31,.18],[.39,.48],[.27,.76],[.49,.72],[.55,.27],[.63,.55],[.77,.24],[.82,.72],[.7,.4]]
+      const amber=[[.13,.49],[.25,.45],[.37,.2],[.45,.65],[.55,.16],[.61,.81],[.75,.5],[.84,.31],[.84,.7],[.58,.48]]
+      const moving=scene()==='Transition'||scene()==='Player movement'
+      amber.forEach((p,i)=>{const x=p[0]*w,y=p[1]*h;ctx.fillStyle='#d68a53';ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke()})
+      blue.forEach((p,i)=>{const x=p[0]*w+(moving?Math.sin(frame*.035+i)*12:0),y=p[1]*h+(moving?Math.cos(frame*.03+i)*8:0);ctx.fillStyle='#397b9a';ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke()})
+      if(scene()==='Pressing structure'||scene()==='Player movement'){ctx.strokeStyle='#c67b48';ctx.setLineDash([6,7]);for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(blue[i][0]*w,blue[i][1]*h);ctx.lineTo(amber[i][0]*w,amber[i][1]*h);ctx.stroke()}ctx.setLineDash([])}
+      frame++;if(playing())raf=requestAnimationFrame(render)
+    }
+    render()
+    onCleanup(()=>cancelAnimationFrame(raf))
+  })
+  const setMode=name=>{setScene(name);addLog('Spatial lens changed: '+name)}
+  return <main class={styles.shell}>
+    <header class={styles.header}><a class={styles.brand} href="#/"><span class={styles.mark}>G</span><span><b>GIO / ATLAS</b><small>FIELD playground · cross-sport intelligence</small></span></a><div class={styles.headerRight}><span class={styles.live}><i/> RESEARCH ENVIRONMENT</span><span class={styles.version}>PROTOTYPE 01</span></div></header>
+    <section class={styles.hero}><div><div class={styles.eyebrow}>THE INVESTIGATIVE WORKSPACE</div><h1>Find the story<br/><em>between the games.</em></h1><p>Connect teams, sports and seasons. Follow evidence into an explanation — then turn the explanation into journalism.</p></div><div class={styles.heroAside}><div class={styles.heroOrb}>ATLAS<span>GIO</span></div><div class={styles.heroCaption}>ONE SPORTING UNIVERSE.<br/>MANY WAYS TO SEE IT.</div></div></section>
+    <section class={styles.command}><div class={styles.commandTop}><div><span class={styles.eyebrow}>START WITH A QUESTION</span><strong>What are you trying to understand?</strong></div><span class={styles.smallMuted}>Cross-sport · Cross-team · Cross-season</span></div><div class={styles.ask}><input value={question()} onInput={e=>setQuestion(e.currentTarget.value)} onKeyDown={e=>e.key==='Enter'&& (addLog('Investigation scoped: '+question()),setTab('investigate'))}/><button onClick={()=>{addLog('Investigation scoped: '+question());setTab('investigate')}}>Investigate <span>↗</span></button></div><div class={styles.suggestions}><span>TRY</span><button onClick={()=>setQuestion('How do elite teams create and exploit space across sports?')}>Space and control</button><button onClick={()=>setQuestion('Which tactical identities survive coaching and personnel changes?')}>Tactical identity</button><button onClick={()=>setQuestion('How do player roles evolve over multiple seasons?')}>Player evolution</button></div></section>
+    <nav class={styles.nav}>{[['investigate','01','Investigate'],['connections','02','Connections'],['seasons','03','Season archaeology'],['spatial','04','Spatial lab'],['journalism','05','Journalism']].map(([id,n,label])=><button class={tab()===id?styles.active:''} onClick={()=>setTab(id)}><span>{n}</span>{label}</button>)}</nav>
+    <div class={styles.body}>
+      <Show when={tab()==='investigate'}>
+        <div class={styles.sectionHead}><div><span class={styles.eyebrow}>01 / RESEARCH DESIGN</span><h2>Set the comparison.</h2></div><span class={styles.status}>ILLUSTRATIVE DATASET</span></div>
+        <div class={styles.filters}>
+          <label>PRIMARY SPORT<select value={sport()} onChange={e=>{setSport(e.currentTarget.value);const t=teams.find(x=>x.sport===e.currentTarget.value);if(t)setTeam(t.name)}}>{['Football','Basketball','American Football','Baseball','Hockey'].map(x=><option>{x}</option>)}</select></label>
+          <label>COMPARISON SPORT<select value={compareSport()} onChange={e=>{setCompareSport(e.currentTarget.value);const t=teams.find(x=>x.sport===e.currentTarget.value);if(t)setCompareTeam(t.name)}}>{['Basketball','Football','American Football','Baseball','Hockey'].map(x=><option>{x}</option>)}</select></label>
+          <label>PRIMARY SEASON<select value={season()} onChange={e=>setSeason(e.currentTarget.value)}>{['2025–26','2024–25','2023–24','2022–23','2021–22'].map(x=><option>{x}</option>)}</select></label>
+          <label>COMPARE SEASON<select value={compareSeason()} onChange={e=>setCompareSeason(e.currentTarget.value)}>{['2024–25','2025–26','2023–24','2022–23','2021–22'].map(x=><option>{x}</option>)}</select></label>
+          <label>PRIMARY TEAM<select value={team()} onChange={e=>setTeam(e.currentTarget.value)}>{primaryOptions().map(x=><option>{x}</option>)}</select></label>
+          <label>COMPARISON TEAM<select value={compareTeam()} onChange={e=>setCompareTeam(e.currentTarget.value)}>{compareOptions().map(x=><option>{x}</option>)}</select></label>
+        </div>
+        <div class={styles.stats}><div><b>06</b><span>SPORTS IN SCOPE</span></div><div><b>12</b><span>SEASON WINDOWS</span></div><div><b>04</b><span>RESEARCH LEADS</span></div><div><b>100%</b><span>JOURNALISM ROUTED</span></div></div>
+        <div class={styles.sectionHead}><div><span class={styles.eyebrow}>02 / INVESTIGATIVE LEADS</span><h2>Where the story might be.</h2></div><span class={styles.smallMuted}>Hypotheses · Not verified findings</span></div>
+        <div class={styles.findings}><For each={findings}>{(f,i)=><button class={styles.finding} onClick={()=>{setSelected(f.title==='Space compression'?'Space occupation':f.title==='Pressure windows'?'Pressure windows':'Coaching lineage');addLog('Selected lead: '+f.title)}}><span class={styles.findingNo}>0{i()+1}</span><span><small>{f.kind}</small><b>{f.title}</b><p>{f.text}</p></span><span class={styles.arrow}>↗</span></button>}</For></div>
+        <div class={styles.note}><b>Evidence discipline</b><span>A cross-sport analogy is not proof of a shared mechanism. Every claim must be traceable to a source, season, observation and confidence level.</span></div>
+      </Show>
+      <Show when={tab()==='connections'}>
+        <div class={styles.sectionHead}><div><span class={styles.eyebrow}>02 / KNOWLEDGE GRAPH</span><h2>Explore the relationships.</h2></div><span class={styles.status}>SELECT A NODE</span></div>
+        <div class={styles.graphLayout}><div class={styles.graph}>{['Liverpool FC','Golden State Warriors','Kansas City Chiefs','Space occupation','Coaching lineage','Player development','New York Rangers','New York Yankees'].map((n,i)=><button class={selected()===n?styles.nodeActive:styles.node} style={{'--x':(i%4)*25+'%','--y':Math.floor(i/4)*48+'%'}} onClick={()=>{setSelected(n);addLog('Graph node selected: '+n)}}><i/>{n}<small>{i<3?'TEAM':i===6||i===7?'TEAM':'CONCEPT'}</small></button>)}</div><aside class={styles.detail}><span class={styles.eyebrow}>SELECTED ENTITY / CONCEPT</span><h3>{selected()}</h3><p>{concepts.find(c=>c.name===selected())?.detail||'Investigate this organization across tactical identity, personnel, competition, coaching and season history.'}</p><div class={styles.chips}><span>Temporal</span><span>Structural</span><span>Comparative</span></div><button class={styles.primary} onClick={()=>{setQuestion('Investigate '+selected()+' across sports, teams and seasons.');setTab('investigate');addLog('Opened investigation from graph: '+selected())}}>Investigate relationship ↗</button></aside></div>
+        <div class={styles.note}><b>Relationship semantics</b><span>Store edges as observed, inferred, analogous or causal. Each edge carries evidence, provenance, temporal validity and confidence. Never let visual proximity imply causality.</span></div>
+      </Show>
+      <Show when={tab()==='seasons'}>
+        <div class={styles.sectionHead}><div><span class={styles.eyebrow}>03 / SEASON ARCHAEOLOGY</span><h2>Find when the change happened.</h2></div><span class={styles.status}>LONGITUDINAL VIEW</span></div>
+        <div class={styles.timeline}><For each={['2021–22','2022–23','2023–24','2024–25','2025–26']} >{(yr,i)=><button class={styles.year} onClick={()=>{setSeason(yr);addLog('Primary season set to '+yr)}}><span>{yr}</span><i style={{height:(34+i*13)+'px'}}/><small>{i===4?'CURRENT':'ARCHIVE'}</small></button>}</For></div>
+        <div class={styles.seasonGrid}><article><span class={styles.eyebrow}>QUESTION A</span><h3>What changed?</h3><p>Compare style, role distribution, spatial patterns, personnel and competitive context.</p></article><article><span class={styles.eyebrow}>QUESTION B</span><h3>When did it change?</h3><p>Locate the earliest observable shift and test whether it persisted across matches and seasons.</p></article><article><span class={styles.eyebrow}>QUESTION C</span><h3>What explains it?</h3><p>Test coaching, injuries, recruitment, opponent adaptation and competition format as alternatives.</p></article></div>
+        <div class={styles.note}><b>Historical caution</b><span>Season comparisons require consistent definitions and competition context. Missing tracking or changing providers must be visible, not silently interpolated.</span></div>
+      </Show>
+      <Show when={tab()==='spatial'}>
+        <div class={styles.sectionHead}><div><span class={styles.eyebrow}>04 / SPATIAL INTELLIGENCE LAB</span><h2>See the shape of the game.</h2></div><span class={styles.status}>{gpu()?'WEBGPU AVAILABLE':'WEBGPU FALLBACK READY'}</span></div>
+        <div class={styles.sceneWrap}><div class={styles.sceneTop}><span>TACTICAL RECONSTRUCTION / {scene().toUpperCase()}</span><span>ILLUSTRATIVE · NOT MATCH FOOTAGE</span></div><canvas ref={canvas} width="900" height="420" class={styles.pitch}/><div class={styles.sceneLegend}><span><i class={styles.blueDot}/>Team A</span><span><i class={styles.orangeDot}/>Team B</span><span>Dashed vectors · pressure relationships</span></div></div>
+        <div class={styles.sceneControls}><div><span class={styles.eyebrow}>SCENE LENS</span><div class={styles.modeButtons}>{['Pressing structure','Transition','Space occupation','Player movement'].map(x=><button class={scene()===x?styles.modeActive:''} onClick={()=>setMode(x)}>{x}</button>)}</div></div><button class={styles.play} onClick={()=>{setPlaying(!playing());if(!playing()){const ctx=canvas.getContext('2d');if(ctx){};raf=requestAnimationFrame(function tick(){if(!playing())return;frame++;raf=requestAnimationFrame(tick)})}}}>{playing()?'Ⅱ Pause':'▶ Play'}</button></div>
+        <div class={styles.pipeline}><article><b>WebGPU</b><span>Interactive scene exploration, transforms, spatial zones and high-throughput rendering.</span></article><article><b>Blender</b><span>Camera choreography, materials, lighting, animation and polished editorial renders.</span></article><article><b>GIO scene adapter</b><span>Normalize event/tracking data into timestamped entities, transforms and provenance.</span></article></div>
+        <button class={styles.secondary} onClick={exportScene}>Export Blender scene brief (.json) ↗</button>
+      </Show>
+      <Show when={tab()==='journalism'}>
+        <div class={styles.sectionHead}><div><span class={styles.eyebrow}>05 / ALWAYS-ON OUTPUT</span><h2>Turn discovery into journalism.</h2></div><span class={styles.status}>EDITORIAL DESTINATION</span></div>
+        <div class={styles.storyCard}><span class={styles.eyebrow}>WORKING HEADLINE</span><h2>The geometry of pressure: what different sports reveal about controlling space</h2><p>A cross-sport investigation into how teams organize pressure, deny options and preserve identity as coaches, players and competitive environments change.</p><div class={styles.chips}><span>Analysis</span><span>Cross-sport</span><span>Historical</span><span>Visual feature</span></div></div>
+        <div class={styles.editorialSteps}>{[['01','Evidence','Source observations, statistics, tracking and provenance.'],['02','Interpretation','What the evidence supports — and what it does not.'],['03','Narrative','Lead, context, analysis, counterarguments and implications.'],['04','Publication','FIELD article, match analysis, visual explainer or research note.']].map(([n,t,d])=><div><b>{n}</b><span><strong>{t}</strong><small>{d}</small></span></div>)}</div>
+        <div class={styles.actions}><button class={styles.primary} onClick={()=>{setStory(true);addLog('Editorial brief assembled')}}>Build editorial brief ↗</button><button class={styles.secondary} onClick={copyBrief}>{copied()?'Copied ✓':'Copy brief'}</button></div>
+        <Show when={story()}><pre class={styles.brief}>{brief()}</pre></Show>
+      </Show>
+    </div>
+    <footer class={styles.footer}><div><b>GIO ATLAS</b><span>Sport is the subject. Intelligence is the connective tissue. Journalism is the output.</span></div><div class={styles.log}><b>RESEARCH TRAIL</b><For each={log()}>{x=><span>· {x}</span>}</For></div></footer>
+    <div class={styles.disclaimer}>FIELD PLAYGROUND EXPERIMENT · SAMPLE CONTENT ONLY · NOT CONNECTED TO LIVE GIO DATA OR PRODUCTION SERVICES</div>
+  </main>
+}
