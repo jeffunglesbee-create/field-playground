@@ -9,6 +9,9 @@ on:
       - 'src/components/GioAtlas.module.css'
       - 'scripts/gio-client.test.js'
       - 'scripts/gio-live-smoke.mjs'
+      - 'scripts/gio-atlas-browser-smoke.mjs'
+      - 'docs/EXPERIMENT-GIO-ATLAS.md'
+      - 'prototypes/GIO-ATLAS.md'
       - 'package.json'
       - '.github/workflows/gio-atlas-check.yml'
   workflow_dispatch:
@@ -32,3 +35,7 @@ jobs:
         run: npm run build
       - name: Read-only live GIO smoke test
         run: node scripts/gio-live-smoke.mjs
+      - name: Install Chromium for browser smoke
+        run: npx playwright install --with-deps chromium
+      - name: Exercise ATLAS live GIO UI in Chromium
+        run: node scripts/gio-atlas-browser-smoke.mjs
