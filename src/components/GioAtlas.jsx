@@ -1,5 +1,6 @@
 import { createMemo, createSignal, onMount, onCleanup, Show, For } from 'solid-js'
 import styles from './GioAtlas.module.css'
+import { fetchGioV1, buildEvidenceLedger, buildEvidenceBrief, DEFAULT_GIO_API_BASE } from '../gio-client.js'
 
 const teams = [
   {name:'Liverpool FC',sport:'Football',league:'Premier League',season:'2025–26',kind:'club'},
@@ -38,8 +39,24 @@ export default function GioAtlas() {
   const [story,setStory]=createSignal(false)
   const [copied,setCopied]=createSignal(false)
   const [gpu,setGpu]=createSignal(false)
+  const [gioSport,setGioSport]=createSignal('nba')
+  const [gioDate,setGioDate]=createSignal('2026-12-22')
+  const [gioEvent,setGioEvent]=createSignal('')
+  const [gioBusy,setGioBusy]=createSignal(false)
+  const [gioError,setGioError]=createSignal('')
+  const [gioResult,setGioResult]=createSignal(null)
+  const [gioLedger,setGioLedger]=createSignal([])
+  const [gioReceived,setGioReceived]=createSignal('')
+  const [gioCopied,setGioCopied]=createSignal(false)
   let canvas,raf=0,frame=0,animateFrame
   const addLog = message => setLog(old=>[message,...old].slice(0,7))
+  async function loadGio(){
+    setGioBusy(true);setGioError('');setGioResult(null);setGioLedger([])
+    try { const result=await fetchGioV1({sport:gioSport(),date:gioDate(),event:gioEvent()});const ledger=buildEvidenceLedger(result.data,{requestUrl:result.requestUrl,receivedAt:result.receivedAt});setGioResult(result.data);setGioLedger(ledger);setGioReceived(result.receivedAt);addLog('Loaded live GIO record '+result.data.id+' · '+ledger.length+' evidence rows') }
+    catch(error){setGioError(error?.message||'GIO request failed');addLog('GIO read failed: '+(error?.message||'unknown error'))}
+    finally{setGioBusy(false)}
+  }
+  async function copyGioBrief(){if(!gioResult())return;try{await navigator.clipboard.writeText(buildEvidenceBrief(gioResult(),gioLedger()));setGioCopied(true);addLog('Copied source-bound GIO note')}catch{setGioError('Clipboard access was blocked by this browser. The evidence remains visible below.')}}
   const primaryOptions=()=>teams.filter(t=>t.sport===sport()||t.name===team()).map(t=>t.name)
   const compareOptions=()=>teams.filter(t=>t.sport===compareSport()||t.name===compareTeam()).map(t=>t.name)
   const selectedConcept=createMemo(()=>concepts.find(c=>c.name===selected())||concepts[0])
@@ -73,7 +90,7 @@ export default function GioAtlas() {
     <header class={styles.header}><a class={styles.brand} href="#/"><span class={styles.mark}>G</span><span><b>GIO / ATLAS</b><small>FIELD playground · cross-sport intelligence</small></span></a><div class={styles.headerRight}><span class={styles.live}><i/> RESEARCH ENVIRONMENT</span><span class={styles.version}>PROTOTYPE 01</span></div></header>
     <section class={styles.hero}><div><div class={styles.eyebrow}>THE INVESTIGATIVE WORKSPACE</div><h1>Find the story<br/><em>between the games.</em></h1><p>Connect teams, sports and seasons. Follow evidence into an explanation — then turn the explanation into journalism.</p></div><div class={styles.heroAside}><div class={styles.heroOrb}>ATLAS<span>GIO</span></div><div class={styles.heroCaption}>ONE SPORTING UNIVERSE.<br/>MANY WAYS TO SEE IT.</div></div></section>
     <section class={styles.command}><div class={styles.commandTop}><div><span class={styles.eyebrow}>START WITH A QUESTION</span><strong>What are you trying to understand?</strong></div><span class={styles.smallMuted}>Cross-sport · Cross-team · Cross-season</span></div><div class={styles.ask}><input value={question()} onInput={e=>setQuestion(e.currentTarget.value)} onKeyDown={e=>e.key==='Enter'&& (addLog('Investigation scoped: '+question()),setTab('investigate'))}/><button onClick={()=>{addLog('Investigation scoped: '+question());setTab('investigate')}}>Investigate <span>↗</span></button></div><div class={styles.suggestions}><span>TRY</span><button onClick={()=>setQuestion('How do elite teams create and exploit space across sports?')}>Space and control</button><button onClick={()=>setQuestion('Which tactical identities survive coaching and personnel changes?')}>Tactical identity</button><button onClick={()=>setQuestion('How do player roles evolve over multiple seasons?')}>Player evolution</button></div></section>
-    <nav class={styles.nav}>{[['investigate','01','Investigate'],['connections','02','Connections'],['seasons','03','Season archaeology'],['spatial','04','Spatial lab'],['journalism','05','Journalism']].map(([id,n,label])=><button class={tab()===id?styles.active:''} onClick={()=>setTab(id)}><span>{n}</span>{label}</button>)}</nav>
+    <nav class={styles.nav}>{[['investigate','01','Investigate'],['gio','02','Live GIO'],['connections','03','Connections'],['seasons','04','Season archaeology'],['spatial','05','Spatial lab'],['journalism','06','Journalism']].map(([id,n,label])=><button class={tab()===id?styles.active:''} onClick={()=>setTab(id)}><span>{n}</span>{label}</button>)}</nav>
     <div class={styles.body}>
       <Show when={tab()==='investigate'}>
         <div class={styles.sectionHead}><div><span class={styles.eyebrow}>01 / RESEARCH DESIGN</span><h2>Set the comparison.</h2></div><span class={styles.status}>ILLUSTRATIVE DATASET</span></div>
@@ -89,6 +106,28 @@ export default function GioAtlas() {
         <div class={styles.sectionHead}><div><span class={styles.eyebrow}>02 / INVESTIGATIVE LEADS</span><h2>Where the story might be.</h2></div><span class={styles.smallMuted}>Hypotheses · Not verified findings</span></div>
         <div class={styles.findings}><For each={findings}>{(f,i)=><button class={styles.finding} onClick={()=>{setSelected(f.title==='Space compression'?'Space occupation':f.title==='Pressure windows'?'Pressure windows':'Coaching lineage');addLog('Selected lead: '+f.title)}}><span class={styles.findingNo}>0{i()+1}</span><span><small>{f.kind}</small><b>{f.title}</b><p>{f.text}</p></span><span class={styles.arrow}>↗</span></button>}</For></div>
         <div class={styles.note}><b>Evidence discipline</b><span>A cross-sport analogy is not proof of a shared mechanism. Every claim must be traceable to a source, season, observation and confidence level.</span></div>
+      </Show>
+      <Show when={tab()==='gio'}>
+        <div class={styles.sectionHead}><div><span class={styles.eyebrow}>02 / LIVE DATA CONNECTION</span><h2>Read the Game Intelligence Object.</h2></div><span class={styles.status}>PULL-ONLY · FIELD.GIO.V1</span></div>
+        <p class={styles.gioIntro}>Query the existing FIELD relay. ATLAS reads the canonical per-game GIO record; it does not re-ingest feeds, recompute statistics or write to production.</p>
+        <div class={styles.gioForm}>
+          <label>SPORT<select value={gioSport()} onChange={e=>setGioSport(e.currentTarget.value)}>{['nba','wnba','mlb','nhl','nfl','cfb','eng.1','usa.1','eng.2','eng.3','eng.fa','eng.league_cup'].map(x=><option value={x}>{x.toUpperCase()}</option>)}</select></label>
+          <label>GAME DATE<input type="date" value={gioDate()} onInput={e=>setGioDate(e.currentTarget.value)}/></label>
+          <label>EVENT ID<input value={gioEvent()} onInput={e=>setGioEvent(e.currentTarget.value)} placeholder="ESPN event / slate ID / NHL game ID"/></label>
+          <button class={styles.primary} disabled={gioBusy()} onClick={loadGio}>{gioBusy()?'Reading relay…':'Fetch GIO ↗'}</button>
+        </div>
+        <div class={styles.gioEndpoint}><span>RELAY ENDPOINT</span><code>{DEFAULT_GIO_API_BASE}/v2/gio?sport={gioSport()}&date={gioDate()}&event={gioEvent()||'…'}</code><span>Read-only GET · 12-second timeout · schema validated</span></div>
+        <Show when={gioError()}><div class={styles.gioError}><b>GIO read not completed</b><span>{gioError()}</span></div></Show>
+        <Show when={gioResult()} keyed>
+          <div class={styles.gioSummary}><div><span class={styles.eyebrow}>LIVE RELAY RECORD</span><h3>{gioResult().competitors?.away?.name||'Away'} <span>at</span> {gioResult().competitors?.home?.name||'Home'}</h3><p>{gioResult().league} · {gioResult().state} · {gioResult().id}</p></div><div class={styles.gioScore}>{gioResult().competitors?.away?.score??'—'} : {gioResult().competitors?.home?.score??'—'}</div></div>
+          <div class={styles.gioMeta}><span>Schema <b>{gioResult().schema}</b></span><span>Assembled <b>{gioResult().provenance?.assembledAt||'not supplied'}</b></span><span>Received <b>{gioReceived()}</b></span></div>
+          <div class={styles.sectionHead}><div><span class={styles.eyebrow}>SOURCE-BOUND OBSERVATIONS</span><h2>{gioLedger().length} evidence records.</h2></div><span class={styles.smallMuted}>No inferred facts · nulls omitted</span></div>
+          <div class={styles.evidenceList}><For each={gioLedger()}>{item=><article class={styles.evidenceRow}><div><b>{item.label}</b><small>{item.field}</small></div><div><strong>{item.value}</strong><small>{item.source||'source not attributed'} · {item.sourceState||'state not supplied'}</small></div><span class={styles.factTag}>OBSERVED</span></article>}</For></div>
+          <div class={styles.provenancePanel}><b>Provenance groups</b><div>{Object.entries(gioResult().provenance?.groups||gioResult().provenance?.sources||{}).map(([name,group])=><span><i/>{name}: {typeof group==='object'?(group.state||'recorded'):group}</span>)}</div></div>
+          <div class={styles.actions}><button class={styles.primary} onClick={copyGioBrief}>{gioCopied()?'Copied ✓':'Copy evidence-backed game note'}</button><button class={styles.secondary} onClick={()=>{setTab('journalism');setStory(true);addLog('Opened editorial workflow with live GIO record')}}>Open journalism workspace ↗</button></div>
+          <pre class={styles.brief}>{buildEvidenceBrief(gioResult(),gioLedger())}</pre>
+        </Show>
+        <div class={styles.note}><b>Important</b><span>GIO v1 is factual aggregation, not a tracking feed. It can substantiate game state, score, venue, market and available leaders. It does not provide player coordinates or continuous tracking. Spatial reconstructions remain illustrative until a separate event/tracking source is joined.</span></div>
       </Show>
       <Show when={tab()==='connections'}>
         <div class={styles.sectionHead}><div><span class={styles.eyebrow}>02 / KNOWLEDGE GRAPH</span><h2>Explore the relationships.</h2></div><span class={styles.status}>SELECT A NODE</span></div>
