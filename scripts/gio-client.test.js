@@ -65,7 +65,7 @@ test('withholds cross-sport numeric comparisons and does not turn missing scores
   const result=buildGioComparison([{data:sample},{data:crossSport}])
   assert.equal(result.pairs[0].metrics.length,0)
   assert.match(result.pairs[0].limitation,/Different sports or leagues/)
-  const missing={...sample,id:'espn:999',competitors:{away:{name:'A'},home:{name:'B'}}}
+  const missing={...sample,id:'espn:999',competitors:{away:{name:'A'},home:{name:'B'}},leaders:[]}
   const noScores=buildGioComparison([{data:sample},{data:missing}])
   assert.equal(noScores.pairs[0].metrics.length,0)
   assert.match(noScores.pairs[0].limitation,/No identical/)
