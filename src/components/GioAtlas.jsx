@@ -170,6 +170,6 @@ export default function GioAtlas() {
       </Show>
     </div>
     <footer class={styles.footer}><div><b>GIO ATLAS</b><span>Sport is the subject. Intelligence is the connective tissue. Journalism is the output.</span></div><div class={styles.log}><b>RESEARCH TRAIL</b><For each={log()}>{x=><span>· {x}</span>}</For></div></footer>
-    <div class={styles.disclaimer}>FIELD PLAYGROUND EXPERIMENT · SAMPLE CONTENT ONLY · NOT CONNECTED TO LIVE GIO DATA OR PRODUCTION SERVICES</div>
+    <div class={styles.disclaimer}>FIELD PLAYGROUND EXPERIMENT · LIVE READ-ONLY GIO CONNECTION · SPATIAL SAMPLE DATA REMAINS ILLUSTRATIVE</div>
   </main>
 }
