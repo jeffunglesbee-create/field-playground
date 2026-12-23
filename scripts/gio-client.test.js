@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validateGioV1, fetchGioV1, buildEvidenceLedger, buildEvidenceBrief } from './gio-client.js'
+import { validateGioV1, fetchGioV1, buildEvidenceLedger, buildEvidenceBrief } from '../src/gio-client.js'
 
 const sample = {
   schema:'field.gio.v1', id:'espn:123', sport:'nba', league:'NBA', state:'final',
