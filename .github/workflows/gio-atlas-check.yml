@@ -1,0 +1,34 @@
+name: GIO ATLAS prototype checks
+
+on:
+  push:
+    branches: [gio-atlas-prototype]
+    paths:
+      - 'src/gio-client.js'
+      - 'src/components/GioAtlas.jsx'
+      - 'src/components/GioAtlas.module.css'
+      - 'scripts/gio-client.test.js'
+      - 'scripts/gio-live-smoke.mjs'
+      - 'package.json'
+      - '.github/workflows/gio-atlas-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Unit tests
+        run: npm run test:gio
+      - name: Production build
+        run: npm run build
+      - name: Read-only live GIO smoke test
+        run: node scripts/gio-live-smoke.mjs
