@@ -14,6 +14,18 @@ on:
       - 'prototypes/GIO-ATLAS.md'
       - 'package.json'
       - '.github/workflows/gio-atlas-check.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/gio-client.js'
+      - 'src/components/GioAtlas.jsx'
+      - 'src/components/GioAtlas.module.css'
+      - 'scripts/gio-client.test.js'
+      - 'scripts/gio-live-smoke.mjs'
+      - 'scripts/gio-atlas-browser-smoke.mjs'
+      - 'package.json'
+      - 'docs/EXPERIMENT-GIO-ATLAS.md'
+      - 'prototypes/GIO-ATLAS.md'
   workflow_dispatch:
 
 permissions:
