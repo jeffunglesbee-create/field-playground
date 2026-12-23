@@ -45,5 +45,5 @@ test('reports relay errors and rejects malformed query',async()=>{
   await assert.rejects(()=>fetchGioV1({sport:'nba',date:'2026-12-22',event:'123',baseUrl:'https://relay.test',fetchImpl:async()=>new Response(JSON.stringify({error:'not on slate'}),{status:404})}),/not on slate/)
 })
 
-test('fetches a relay slate and validates the games collection',async()=>{ const result=await fetchGioSlate({sport:'nba',date:'2026-12-22',baseUrl:'https://relay.test/',fetchImpl:async url=>{assert.match(url,/\\/v2\\/games\\?/);return new Response(JSON.stringify({games:[{id:'espn:123'}]}),{status:200})}});assert.equal(result.games.length,1);assert.equal(result.games[0].id,'espn:123') })
+test('fetches a relay slate and validates the games collection',async()=>{ const result=await fetchGioSlate({sport:'nba',date:'2026-12-22',baseUrl:'https://relay.test/',fetchImpl:async url=>{assert.ok(url.includes('/v2/games?'));return new Response(JSON.stringify({games:[{id:'espn:123'}]}),{status:200})}});assert.equal(result.games.length,1);assert.equal(result.games[0].id,'espn:123') })
 test('rejects an invalid relay slate shape',async()=>{await assert.rejects(()=>fetchGioSlate({sport:'nba',date:'2026-12-22',baseUrl:'https://relay.test',fetchImpl:async()=>new Response(JSON.stringify({events:[]}),{status:200})}),/no games array/)})
