@@ -2,7 +2,7 @@ export const DEFAULT_GIO_API_BASE = import.meta.env?.VITE_GIO_API_BASE || 'https
 
 
 export async function fetchGioSlate({ sport, date, baseUrl = DEFAULT_GIO_API_BASE, fetchImpl = fetch }) {
-  if (!sport || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date || '')) throw new Error('Enter sport and date (YYYY-MM-DD).')
+  if (!sport || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) throw new Error('Enter sport and date (YYYY-MM-DD).')
   const url = new URL(String(baseUrl).replace(/\\/+$/, '') + '/v2/games')
   url.searchParams.set('sport', sport)
   url.searchParams.set('date', date)
