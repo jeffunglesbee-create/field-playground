@@ -77,7 +77,7 @@ export default function GioAtlas() {
     const data={schema:'gio-atlas-scene-brief/v1',scene:scene(),primary:{team:team(),sport:sport(),season:season()},comparison:{team:compareTeam(),sport:compareSport(),season:compareSeason()},renderer:{interactive:'WebGPU with WebGL/2D fallback',authoring:'Blender',camera:'Tactical elevated camera'},layers:['playing surface','players','ball or puck','trajectories','pressure vectors','space-control regions'],provenance:{status:'illustrative fixture',mustReplaceWith:'validated GIO event and tracking records'},journalism:{required:true,claimsNeedEvidence:true}}
     const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='gio-atlas-scene-brief.json';a.click();URL.revokeObjectURL(url);addLog('Exported Blender scene brief')
   }
-  async function copyBrief(){try{await navigator.clipboard.writeText(brief());setCopied(true);addLog('Editorial brief copied')}catch{setStory(true)}}
+  async function copyBrief(){try{await navigator.clipboard.writeText(gioResult()?buildEvidenceBrief(gioResult(),gioLedger()):brief());setCopied(true);addLog('Editorial brief copied')}catch{setStory(true)}}
   onMount(()=>{
     setGpu(!!navigator.gpu)
     const ctx=canvas?.getContext('2d')
@@ -126,6 +126,7 @@ export default function GioAtlas() {
           <label>SPORT<select value={gioSport()} onChange={e=>setGioSport(e.currentTarget.value)}>{['nba','wnba','mlb','nhl','nfl','cfb','eng.1','usa.1','eng.2','eng.3','eng.fa','eng.league_cup'].map(x=><option value={x}>{x.toUpperCase()}</option>)}</select></label>
           <label>GAME DATE<input type="date" value={gioDate()} onInput={e=>setGioDate(e.currentTarget.value)}/></label>
           <label>EVENT ID<input value={gioEvent()} onInput={e=>setGioEvent(e.currentTarget.value)} placeholder="ESPN event / slate ID / NHL game ID"/></label>
+          <label>SELECT FROM LOADED SLATE<select value={gioEvent()} onChange={e=>setGioEvent(e.currentTarget.value)}><option value="">Choose a game</option><For each={gioGames()}>{g=>{const id=String(g.espnEventId||g.nhleGameId||g.id||'');return <option value={id}>{g.away||g.awayTeam||'Away'} at {g.home||g.homeTeam||'Home'} · {g.score||g.status||id}</option>}}</For></select></label>
           <button class={styles.secondary} disabled={gioSlateBusy()} onClick={loadGioSlate}>{gioSlateBusy()?'Loading slate…':'Load relay slate'}</button>
           <button class={styles.primary} disabled={gioBusy()} onClick={loadGio}>{gioBusy()?'Reading relay…':'Fetch GIO ↗'}</button>
         </div>
@@ -165,7 +166,7 @@ export default function GioAtlas() {
         <div class={styles.storyCard}><span class={styles.eyebrow}>WORKING HEADLINE</span><h2>The geometry of pressure: what different sports reveal about controlling space</h2><p>A cross-sport investigation into how teams organize pressure, deny options and preserve identity as coaches, players and competitive environments change.</p><div class={styles.chips}><span>Analysis</span><span>Cross-sport</span><span>Historical</span><span>Visual feature</span></div></div>
         <div class={styles.editorialSteps}>{[['01','Evidence','Source observations, statistics, tracking and provenance.'],['02','Interpretation','What the evidence supports — and what it does not.'],['03','Narrative','Lead, context, analysis, counterarguments and implications.'],['04','Publication','FIELD article, match analysis, visual explainer or research note.']].map(([n,t,d])=><div><b>{n}</b><span><strong>{t}</strong><small>{d}</small></span></div>)}</div>
         <div class={styles.actions}><button class={styles.primary} onClick={()=>{setStory(true);addLog('Editorial brief assembled')}}>Build editorial brief ↗</button><button class={styles.secondary} onClick={copyBrief}>{copied()?'Copied ✓':'Copy brief'}</button></div>
-        <Show when={story()}><pre class={styles.brief}>{brief()}</pre></Show>
+        <Show when={story()}><pre class={styles.brief}>{gioResult()?buildEvidenceBrief(gioResult(),gioLedger()):brief()}</pre></Show>
       </Show>
     </div>
     <footer class={styles.footer}><div><b>GIO ATLAS</b><span>Sport is the subject. Intelligence is the connective tissue. Journalism is the output.</span></div><div class={styles.log}><b>RESEARCH TRAIL</b><For each={log()}>{x=><span>· {x}</span>}</For></div></footer>
