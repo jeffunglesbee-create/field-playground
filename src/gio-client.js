@@ -1,5 +1,20 @@
 export const DEFAULT_GIO_API_BASE = import.meta.env?.VITE_GIO_API_BASE || 'https://field-relay-nba.jeffunglesbee.workers.dev'
 
+
+export async function fetchGioSlate({ sport, date, baseUrl = DEFAULT_GIO_API_BASE, fetchImpl = fetch }) {
+  if (!sport || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date || '')) throw new Error('Enter sport and date (YYYY-MM-DD).')
+  const url = new URL(String(baseUrl).replace(/\\/+$/, '') + '/v2/games')
+  url.searchParams.set('sport', sport)
+  url.searchParams.set('date', date)
+  const response = await fetchImpl(url.toString(), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12000) })
+  const raw = await response.text()
+  let payload
+  try { payload = JSON.parse(raw) } catch { throw new Error(`Slate request returned non-JSON content (HTTP ${response.status}).`) }
+  if (!response.ok) throw new Error(`Slate request failed: ${payload?.error || `HTTP ${response.status}`}`)
+  if (!Array.isArray(payload?.games)) throw new Error('Relay slate response has no games array.')
+  return { games: payload.games, requestUrl: url.toString(), receivedAt: new Date().toISOString(), httpStatus: response.status }
+}
+
 export function validateGioV1(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('GIO response is not a JSON object')
   if (value.schema !== 'field.gio.v1') throw new Error(`Unsupported GIO schema: ${value.schema ?? 'missing'}`)
