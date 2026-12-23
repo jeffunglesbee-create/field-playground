@@ -23,7 +23,7 @@ const findings = [
   {title:'System continuity',text:'Separate tactical identity from personnel, coaching and competition changes.',kind:'Season archaeology'}
 ]
 export default function GioAtlas() {
-  const [tab,setTab]=createSignal('investigate')
+  const [tab,setTab]=createSignal('spatial')
   const [question,setQuestion]=createSignal('What can basketball teach us about Liverpool’s pressing evolution?')
   const [sport,setSport]=createSignal('Football')
   const [compareSport,setCompareSport]=createSignal('Basketball')
