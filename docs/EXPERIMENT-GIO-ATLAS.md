@@ -42,3 +42,22 @@ The ATLAS route now reads the existing production relay, without writes:
 - `npm run build`: Vite production build.
 - `node scripts/gio-live-smoke.mjs`: read-only live slate request; when the slate contains a game, fetches and validates the first GIO record.
 - GitHub Actions runs these checks on the prototype branch.
+
+
+## Multi-game comparison vertical slice (2026-12-23)
+
+A new isolated branch, `gio-atlas-multigame`, adds the first real comparison workflow on top of the live GIO integration.
+
+- The existing session-scoped investigation set (maximum four records) now feeds a dedicated **Compare games** workspace.
+- `buildGioComparison` compares score margin and combined score only when both records share the same sport and league and all four score values are present and numeric.
+- Leader comparisons require the same named player, the same leader category, numeric display values, and the same sport/league.
+- Shared team names are surfaced as identity intersections; no provider ID is invented or inferred.
+- Cross-sport/cross-league numeric comparisons are withheld, and absent scores remain unknown rather than becoming zero.
+- Every comparison carries its basis and an explicit limitation when no semantically valid measure is available.
+- The UI reports the saved record count, all pair counts, comparable pair counts, shared team identities, metric deltas and comparison limitations.
+
+This is descriptive comparison only. It does not claim tactical causation, normalize unlike statistics, or persist the investigation beyond the browser session.
+
+### Verification added
+
+Unit tests cover same-league score and leader comparisons, shared-team detection, cross-sport withholding, missing-score handling and the single-record case. GitHub Actions browser/build verification is pending the pull request check.
