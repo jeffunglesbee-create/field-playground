@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validateGioV1, fetchGioV1, fetchGioSlate, buildEvidenceLedger, buildEvidenceBrief } from '../src/gio-client.js'
+import { validateGioV1, fetchGioV1, fetchGioSlate, buildEvidenceLedger, buildEvidenceBrief, buildGioComparison } from '../src/gio-client.js'
 
 const sample = {
   schema:'field.gio.v1', id:'espn:123', sport:'nba', league:'NBA', state:'final',
@@ -49,3 +49,29 @@ test('reports relay errors and rejects malformed query',async()=>{
 
 test('fetches a relay slate and validates the games collection',async()=>{ const result=await fetchGioSlate({sport:'nba',date:'2026-12-22',baseUrl:'https://relay.test/',fetchImpl:async url=>{assert.ok(url.includes('/v2/games?'));return new Response(JSON.stringify({games:[{id:'espn:123'}]}),{status:200})}});assert.equal(result.games.length,1);assert.equal(result.games[0].id,'espn:123') })
 test('rejects an invalid relay slate shape',async()=>{await assert.rejects(()=>fetchGioSlate({sport:'nba',date:'2026-12-22',baseUrl:'https://relay.test',fetchImpl:async()=>new Response(JSON.stringify({events:[]}),{status:200})}),/no games array/)})
+
+
+test('compares only same-league records and preserves explicit metric basis',()=>{
+  const second={...sample,id:'espn:456',competitors:{away:{name:'Miami Heat',score:91},home:{name:'Boston Celtics',score:108}},leaders:[{category:'points',player:'Player A',displayValue:'31'}]}
+  const result=buildGioComparison([{data:sample},{data:second}])
+  assert.equal(result.recordCount,2)
+  assert.equal(result.comparablePairCount,1)
+  assert.equal(result.pairs[0].metrics.find(x=>x.key==='home_score_margin').delta,22)
+  assert.equal(result.pairs[0].metrics.find(x=>x.label==='Player A · points').delta,6)
+  assert.deepEqual(result.pairs[0].sharedTeams,['Boston Celtics'])
+})
+test('withholds cross-sport numeric comparisons and does not turn missing scores into zero',()=>{
+  const crossSport={...sample,id:'nhl:789',sport:'nhl',league:'NHL'}
+  const result=buildGioComparison([{data:sample},{data:crossSport}])
+  assert.equal(result.pairs[0].metrics.length,0)
+  assert.match(result.pairs[0].limitation,/Different sports or leagues/)
+  const missing={...sample,id:'espn:999',competitors:{away:{name:'A'},home:{name:'B'}},leaders:[]}
+  const noScores=buildGioComparison([{data:sample},{data:missing}])
+  assert.equal(noScores.pairs[0].metrics.length,0)
+  assert.match(noScores.pairs[0].limitation,/No identical/)
+})
+test('returns no pair comparisons for a single record',()=>{
+  const result=buildGioComparison([{data:sample}])
+  assert.equal(result.recordCount,1)
+  assert.equal(result.pairs.length,0)
+})

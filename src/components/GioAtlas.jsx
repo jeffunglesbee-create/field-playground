@@ -1,6 +1,6 @@
 import { createMemo, createSignal, onMount, onCleanup, Show, For } from 'solid-js'
 import styles from './GioAtlas.module.css'
-import { fetchGioV1, fetchGioSlate, buildEvidenceLedger, buildEvidenceBrief, DEFAULT_GIO_API_BASE } from '../gio-client.js'
+import { fetchGioV1, fetchGioSlate, buildEvidenceLedger, buildEvidenceBrief, buildGioComparison, DEFAULT_GIO_API_BASE } from '../gio-client.js'
 
 const teams = [
   {name:'Liverpool FC',sport:'Football',league:'Premier League',season:'2025–26',kind:'club'},
@@ -78,6 +78,7 @@ export default function GioAtlas() {
   const primaryOptions=()=>teams.filter(t=>t.sport===sport()||t.name===team()).map(t=>t.name)
   const compareOptions=()=>teams.filter(t=>t.sport===compareSport()||t.name===compareTeam()).map(t=>t.name)
   const selectedConcept=createMemo(()=>concepts.find(c=>c.name===selected())||concepts[0])
+  const gioComparison=createMemo(()=>buildGioComparison(gioSaved()))
   const brief=()=>`GIO ATLAS · EDITORIAL INVESTIGATION BRIEF\n\nQuestion: ${question()}\nPrimary: ${team()} · ${sport()} · ${season()}\nComparison: ${compareTeam()} · ${compareSport()} · ${compareSeason()}\n\nInvestigative leads\n1. Compare tactical structures and spatial behavior, not raw cross-sport statistics.\n2. Trace changes across seasons and coaching/personnel transitions.\n3. Test alternative explanations and identify missing evidence.\n4. Visualize only measured or explicitly modeled movement.\n\nEvidence standard\nEvery published claim requires source provenance, event/season context and confidence. Label observations, associations, analogies and causal claims separately. This prototype uses illustrative fixtures; no finding here is a verified live-data claim.\n\nVisual production\nWebGPU interactive spatial exploration; Blender scene authoring and editorial render pipeline.`
   function exportScene(){
     const data={schema:'gio-atlas-scene-brief/v1',scene:scene(),primary:{team:team(),sport:sport(),season:season()},comparison:{team:compareTeam(),sport:compareSport(),season:compareSeason()},renderer:{interactive:'WebGPU with WebGL/2D fallback',authoring:'Blender',camera:'Tactical elevated camera'},layers:['playing surface','players','ball or puck','trajectories','pressure vectors','space-control regions'],provenance:{status:'illustrative fixture',mustReplaceWith:'validated GIO event and tracking records'},journalism:{required:true,claimsNeedEvidence:true}}
@@ -108,7 +109,7 @@ export default function GioAtlas() {
     <header class={styles.header}><a class={styles.brand} href="#/"><span class={styles.mark}>G</span><span><b>GIO / ATLAS</b><small>FIELD playground · cross-sport intelligence</small></span></a><div class={styles.headerRight}><span class={styles.live}><i/> RESEARCH ENVIRONMENT</span><span class={styles.version}>PROTOTYPE 01</span></div></header>
     <section class={styles.hero}><div><div class={styles.eyebrow}>THE INVESTIGATIVE WORKSPACE</div><h1>Find the story<br/><em>between the games.</em></h1><p>Connect teams, sports and seasons. Follow evidence into an explanation — then turn the explanation into journalism.</p></div><div class={styles.heroAside}><div class={styles.heroOrb}>ATLAS<span>GIO</span></div><div class={styles.heroCaption}>ONE SPORTING UNIVERSE.<br/>MANY WAYS TO SEE IT.</div></div></section>
     <section class={styles.command}><div class={styles.commandTop}><div><span class={styles.eyebrow}>START WITH A QUESTION</span><strong>What are you trying to understand?</strong></div><span class={styles.smallMuted}>Cross-sport · Cross-team · Cross-season</span></div><div class={styles.ask}><input value={question()} onInput={e=>setQuestion(e.currentTarget.value)} onKeyDown={e=>e.key==='Enter'&& (addLog('Investigation scoped: '+question()),setTab('investigate'))}/><button onClick={()=>{addLog('Investigation scoped: '+question());setTab('investigate')}}>Investigate <span>↗</span></button></div><div class={styles.suggestions}><span>TRY</span><button onClick={()=>setQuestion('How do elite teams create and exploit space across sports?')}>Space and control</button><button onClick={()=>setQuestion('Which tactical identities survive coaching and personnel changes?')}>Tactical identity</button><button onClick={()=>setQuestion('How do player roles evolve over multiple seasons?')}>Player evolution</button></div></section>
-    <nav class={styles.nav}>{[['investigate','01','Investigate'],['gio','02','Live GIO'],['connections','03','Connections'],['seasons','04','Season archaeology'],['spatial','05','Spatial lab'],['journalism','06','Journalism']].map(([id,n,label])=><button class={tab()===id?styles.active:''} onClick={()=>setTab(id)}><span>{n}</span>{label}</button>)}</nav>
+    <nav class={styles.nav}>{[['investigate','01','Investigate'],['gio','02','Live GIO'],['compare','03','Compare games'],['connections','04','Connections'],['seasons','05','Season archaeology'],['spatial','06','Spatial lab'],['journalism','07','Journalism']].map(([id,n,label])=><button class={tab()===id?styles.active:''} onClick={()=>setTab(id)}><span>{n}</span>{label}</button>)}</nav>
     <div class={styles.body}>
       <Show when={tab()==='investigate'}>
         <div class={styles.sectionHead}><div><span class={styles.eyebrow}>01 / RESEARCH DESIGN</span><h2>Set the comparison.</h2></div><span class={styles.status}>ILLUSTRATIVE DATASET</span></div>
@@ -155,6 +156,31 @@ export default function GioAtlas() {
           <pre class={styles.brief}>{buildEvidenceBrief(gioResult(),gioLedger())}</pre>
         </Show>
         <div class={styles.note}><b>Important</b><span>GIO v1 is factual aggregation, not a tracking feed. It can substantiate game state, score, venue, market and available leaders. It does not provide player coordinates or continuous tracking. Spatial reconstructions remain illustrative until a separate event/tracking source is joined.</span></div>
+      </Show>
+      <Show when={tab()==='compare'}>
+        <div class={styles.sectionHead}><div><span class={styles.eyebrow}>03 / MULTI-GAME INTELLIGENCE</span><h2>Compare actual game records.</h2></div><span class={styles.status}>SOURCE-BOUND · SESSION SET</span></div>
+        <p class={styles.gioIntro}>Build a comparison from records you have fetched and saved in Live GIO. The first pass deliberately compares only same-sport, same-league score measures and identical player/category leader observations. It does not infer tactical causes from scorelines.</p>
+        <div class={styles.compareSummary}>
+          <div><b>{gioComparison().recordCount}</b><span>SAVED GIO RECORDS</span></div>
+          <div><b>{gioComparison().pairs.length}</b><span>RECORD PAIRS</span></div>
+          <div><b>{gioComparison().comparablePairCount}</b><span>PAIRS WITH COMPARABLE MEASURES</span></div>
+        </div>
+        <Show when={gioSaved().length<2}>
+          <div class={styles.compareEmpty}><b>Two records are needed to begin.</b><p>Go to Live GIO, load a game, fetch its GIO record and select “Add to investigation set”. Repeat for another game. The set holds up to four records in this browser session.</p><button class={styles.primary} onClick={()=>setTab('gio')}>Open Live GIO ↗</button></div>
+        </Show>
+        <Show when={gioSaved().length>=2}>
+          <div class={styles.compareRecords}><For each={gioSaved()}>{record=><article><span>{record.data.sport?.toUpperCase()} · {record.data.league}</span><b>{record.data.competitors?.away?.name||'Away'} at {record.data.competitors?.home?.name||'Home'}</b><strong>{record.data.competitors?.away?.score??'—'} : {record.data.competitors?.home?.score??'—'}</strong><small>{record.data.id} · {record.ledger.length} source-bound observations</small></article>}</For></div>
+          <div class={styles.comparePairs}><For each={gioComparison().pairs}>{pair=><article class={styles.comparePair}>
+            <div class={styles.comparePairHead}><div><span class={styles.eyebrow}>{pair.sport?.toUpperCase()} · {pair.league}</span><h3>Record comparison</h3></div><span class={pair.metrics.length?styles.factTag:styles.compareTag}>{pair.metrics.length?pair.metrics.length+' COMPARABLE MEASURES':'NO VALID MATCH'}</span></div>
+            <div class={styles.compareVersus}><div><b>{pair.leftLabel}</b><small>{pair.leftId}</small></div><span>VS</span><div><b>{pair.rightLabel}</b><small>{pair.rightId}</small></div></div>
+            <Show when={pair.sharedTeams.length>0}><p class={styles.compareShared}>Shared team identity: {pair.sharedTeams.join(', ')}</p></Show>
+            <Show when={pair.metrics.length>0}>
+              <div class={styles.compareMetrics}><For each={pair.metrics}>{metric=><div><span>{metric.label}</span><b>{metric.left} → {metric.right}</b><strong>{metric.delta>0?'+':''}{metric.delta} {metric.unit}</strong><small>{metric.basis}</small></div>}</For></div>
+            </Show>
+            <Show when={pair.limitation}><p class={styles.compareLimit}>{pair.limitation}</p></Show>
+          </article>}</For></div>
+        </Show>
+        <div class={styles.note}><b>Comparison standard</b><span>These are descriptive comparisons, not explanations. Score margin is measured from each game's home-team perspective. Leader comparisons require the same player and category. Different competitions and missing values are not silently normalized.</span></div>
       </Show>
       <Show when={tab()==='connections'}>
         <div class={styles.sectionHead}><div><span class={styles.eyebrow}>02 / KNOWLEDGE GRAPH</span><h2>Explore the relationships.</h2></div><span class={styles.status}>SELECT A NODE</span></div>
