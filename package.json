@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:gio": "node --test scripts/gio-client.test.js"
   },
   "dependencies": {
     "solid-js": "^1.9.0",
