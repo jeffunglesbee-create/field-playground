@@ -25,6 +25,8 @@ test('builds ledger with provenance and does not invent null facts',()=>{
   const rows=buildEvidenceLedger(sample,{requestUrl:'https://relay.test/v2/gio',receivedAt:'2026-12-22T23:01:00Z'})
   assert.equal(rows.find(x=>x.field==='competitors.away.score').source,'espn_scoreboard')
   assert.equal(rows.find(x=>x.field==='competitors.away.score').sourceState,'ok')
+  assert.equal(rows.find(x=>x.field==='competitors.away.score').fetchedAt,null)
+  assert.equal(rows.find(x=>x.field==='competitors.away.score').receivedAt,'2026-12-22T23:01:00Z')
   assert.equal(rows.some(x=>x.field==='venue.indoor'),false)
   assert.equal(rows.find(x=>x.field==='leaders[0]').value,JSON.stringify(sample.leaders[0]))
 })
