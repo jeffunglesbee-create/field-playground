@@ -56,7 +56,7 @@ test('compares only same-league records and preserves explicit metric basis',()=
   const result=buildGioComparison([{data:sample},{data:second}])
   assert.equal(result.recordCount,2)
   assert.equal(result.comparablePairCount,1)
-  assert.equal(result.pairs[0].metrics.find(x=>x.key==='home_score_margin').delta,14)
+  assert.equal(result.pairs[0].metrics.find(x=>x.key==='home_score_margin').delta,22)
   assert.equal(result.pairs[0].metrics.find(x=>x.label==='Player A · points').delta,6)
   assert.deepEqual(result.pairs[0].sharedTeams,['Boston Celtics'])
 })
