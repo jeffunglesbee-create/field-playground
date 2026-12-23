@@ -24,3 +24,9 @@ This is an isolated playground experiment. It does not connect to live GIO servi
 2. Replace illustrative fixtures with verified GIO-backed research queries.
 3. Implement a real WebGPU scene adapter and Blender interchange pipeline.
 4. Route evidence-backed editorial artifacts into the FIELD journalism workflow.
+
+## Live GIO mode
+
+Open `/atlas` → **Live GIO**. Choose sport/date, load the relay slate, select or enter an event ID, and fetch the canonical GIO v1 record. The page shows the returned game facts, provenance groups and a source-bound evidence note that can be copied into the journalism workflow.
+
+The connector is read-only. It uses the existing relay routes; it does not ingest feeds or calculate new statistics. The live GIO record does not include tracking coordinates, so the spatial lab remains an illustrative preview.
