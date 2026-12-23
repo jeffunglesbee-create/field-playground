@@ -38,7 +38,7 @@ export default function GioAtlas() {
   const [story,setStory]=createSignal(false)
   const [copied,setCopied]=createSignal(false)
   const [gpu,setGpu]=createSignal(false)
-  let canvas,raf=0,frame=0
+  let canvas,raf=0,frame=0,animateFrame
   const addLog = message => setLog(old=>[message,...old].slice(0,7))
   const primaryOptions=()=>teams.filter(t=>t.sport===sport()||t.name===team()).map(t=>t.name)
   const compareOptions=()=>teams.filter(t=>t.sport===compareSport()||t.name===compareTeam()).map(t=>t.name)
@@ -104,7 +104,7 @@ export default function GioAtlas() {
       <Show when={tab()==='spatial'}>
         <div class={styles.sectionHead}><div><span class={styles.eyebrow}>04 / SPATIAL INTELLIGENCE LAB</span><h2>See the shape of the game.</h2></div><span class={styles.status}>{gpu()?'WEBGPU AVAILABLE':'WEBGPU FALLBACK READY'}</span></div>
         <div class={styles.sceneWrap}><div class={styles.sceneTop}><span>TACTICAL RECONSTRUCTION / {scene().toUpperCase()}</span><span>ILLUSTRATIVE · NOT MATCH FOOTAGE</span></div><canvas ref={canvas} width="900" height="420" class={styles.pitch}/><div class={styles.sceneLegend}><span><i class={styles.blueDot}/>Team A</span><span><i class={styles.orangeDot}/>Team B</span><span>Dashed vectors · pressure relationships</span></div></div>
-        <div class={styles.sceneControls}><div><span class={styles.eyebrow}>SCENE LENS</span><div class={styles.modeButtons}>{['Pressing structure','Transition','Space occupation','Player movement'].map(x=><button class={scene()===x?styles.modeActive:''} onClick={()=>setMode(x)}>{x}</button>)}</div></div><button class={styles.play} onClick={()=>{setPlaying(!playing());if(!playing()){const ctx=canvas.getContext('2d');if(ctx){};raf=requestAnimationFrame(function tick(){if(!playing())return;frame++;raf=requestAnimationFrame(tick)})}}}>{playing()?'Ⅱ Pause':'▶ Play'}</button></div>
+        <div class={styles.sceneControls}><div><span class={styles.eyebrow}>SCENE LENS</span><div class={styles.modeButtons}>{['Pressing structure','Transition','Space occupation','Player movement'].map(x=><button class={scene()===x?styles.modeActive:''} onClick={()=>setMode(x)}>{x}</button>)}</div></div><button class={styles.play} onClick={()=>{const next=!playing();setPlaying(next);if(next&&animateFrame)raf=requestAnimationFrame(animateFrame);else cancelAnimationFrame(raf)}}>{playing()?'Ⅱ Pause':'▶ Play'}</button></div>
         <div class={styles.pipeline}><article><b>WebGPU</b><span>Interactive scene exploration, transforms, spatial zones and high-throughput rendering.</span></article><article><b>Blender</b><span>Camera choreography, materials, lighting, animation and polished editorial renders.</span></article><article><b>GIO scene adapter</b><span>Normalize event/tracking data into timestamped entities, transforms and provenance.</span></article></div>
         <button class={styles.secondary} onClick={exportScene}>Export Blender scene brief (.json) ↗</button>
       </Show>
