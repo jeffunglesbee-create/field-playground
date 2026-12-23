@@ -50,6 +50,7 @@ export default function GioAtlas() {
   const [gioLedger,setGioLedger]=createSignal([])
   const [gioReceived,setGioReceived]=createSignal('')
   const [gioCopied,setGioCopied]=createSignal(false)
+  const [gioSaved,setGioSaved]=createSignal([])
   let canvas,raf=0,frame=0,animateFrame
   const addLog = message => setLog(old=>[message,...old].slice(0,7))
   async function loadGioSlate(){
@@ -67,6 +68,11 @@ export default function GioAtlas() {
     try { const result=await fetchGioV1({sport:gioSport(),date:gioDate(),event:gioEvent()});const ledger=buildEvidenceLedger(result.data,{requestUrl:result.requestUrl,receivedAt:result.receivedAt});setGioResult(result.data);setGioLedger(ledger);setGioReceived(result.receivedAt);addLog('Loaded live GIO record '+result.data.id+' · '+ledger.length+' evidence rows') }
     catch(error){setGioError(error?.message||'GIO request failed');addLog('GIO read failed: '+(error?.message||'unknown error'))}
     finally{setGioBusy(false)}
+  }
+  function saveGioRecord(){
+    if(!gioResult())return
+    setGioSaved(old=>[...old.filter(item=>item.data.id!==gioResult().id),{data:gioResult(),ledger:gioLedger()}].slice(-4))
+    addLog('Saved GIO record '+gioResult().id+' to the investigation set')
   }
   async function copyGioBrief(){if(!gioResult())return;try{await navigator.clipboard.writeText(buildEvidenceBrief(gioResult(),gioLedger()));setGioCopied(true);addLog('Copied source-bound GIO note')}catch{setGioError('Clipboard access was blocked by this browser. The evidence remains visible below.')}}
   const primaryOptions=()=>teams.filter(t=>t.sport===sport()||t.name===team()).map(t=>t.name)
@@ -137,8 +143,15 @@ export default function GioAtlas() {
           <div class={styles.gioMeta}><span>Schema <b>{gioResult().schema}</b></span><span>Assembled <b>{gioResult().provenance?.assembledAt||'not supplied'}</b></span><span>Received <b>{gioReceived()}</b></span></div>
           <div class={styles.sectionHead}><div><span class={styles.eyebrow}>SOURCE-BOUND OBSERVATIONS</span><h2>{gioLedger().length} evidence records.</h2></div><span class={styles.smallMuted}>No inferred facts · nulls omitted</span></div>
           <div class={styles.evidenceList}><For each={gioLedger()}>{item=><article class={styles.evidenceRow}><div><b>{item.label}</b><small>{item.field}</small></div><div><strong>{item.value}</strong><small>{item.source||'source not attributed'} · {item.sourceState||'state not supplied'}</small></div><span class={styles.factTag}>OBSERVED</span></article>}</For></div>
+          <Show when={gioSaved().length>0}>
+            <div class={styles.gioSaved}>
+              <div class={styles.gioSavedHead}><b>Investigation evidence set</b><span>{gioSaved().length} of 4 records · held in this browser session</span></div>
+              <div class={styles.gioSavedGrid}><For each={gioSaved()}>{record=><article><small>{record.data.sport} · {record.data.league} · {record.data.state}</small><strong>{record.data.competitors?.away?.name||'Away'} at {record.data.competitors?.home?.name||'Home'}</strong><b>{record.data.competitors?.away?.score??'—'} : {record.data.competitors?.home?.score??'—'}</b><small>{record.data.id} · {record.ledger.length} evidence rows</small></article>}</For></div>
+              <p>Scores and statistical categories are not treated as equivalent across different sports. This set preserves the source records for later, semantically valid comparisons.</p>
+            </div>
+          </Show>
           <div class={styles.provenancePanel}><b>Provenance groups</b><div>{Object.entries(gioResult().provenance?.groups||gioResult().provenance?.sources||{}).map(([name,group])=><span><i/>{name}: {typeof group==='object'?(group.state||'recorded'):group}</span>)}</div></div>
-          <div class={styles.actions}><button class={styles.primary} onClick={copyGioBrief}>{gioCopied()?'Copied ✓':'Copy evidence-backed game note'}</button><button class={styles.secondary} onClick={()=>{setTab('journalism');setStory(true);addLog('Opened editorial workflow with live GIO record')}}>Open journalism workspace ↗</button></div>
+          <div class={styles.actions}><button class={styles.primary} onClick={saveGioRecord}>Add to investigation set ({gioSaved().length}/4)</button><button class={styles.secondary} onClick={copyGioBrief}>{gioCopied()?'Copied ✓':'Copy evidence-backed game note'}</button><button class={styles.secondary} onClick={()=>{setTab('journalism');setStory(true);addLog('Opened editorial workflow with live GIO record')}}>Open journalism workspace ↗</button></div>
           <pre class={styles.brief}>{buildEvidenceBrief(gioResult(),gioLedger())}</pre>
         </Show>
         <div class={styles.note}><b>Important</b><span>GIO v1 is factual aggregation, not a tracking feed. It can substantiate game state, score, venue, market and available leaders. It does not provide player coordinates or continuous tracking. Spatial reconstructions remain illustrative until a separate event/tracking source is joined.</span></div>
