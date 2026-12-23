@@ -117,11 +117,11 @@ export function buildEvidenceBrief(gio, ledger) {
   ].join('\n')
 }
 
-const normalizeEntityName = value => String(value || '').trim().toLowerCase().replace(/\\s+/g, ' ')
+const normalizeEntityName = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ')
 const numericLeaderValue = value => {
   if (typeof value === 'number' && Number.isFinite(value)) return value
   if (typeof value !== 'string') return null
-  const match = value.trim().match(/^(-?\\d+(?:\\.\\d+)?)\\s*(?:[A-Za-z%]*)$/)
+  const match = value.trim().match(/^(-?\d+(?:\.\d+)?)\s*(?:[A-Za-z%]*)$/)
   return match ? Number(match[1]) : null
 }
 const gameLabel = data => (data.competitors?.away?.name || 'Away') + ' at ' + (data.competitors?.home?.name || 'Home')
