@@ -116,3 +116,61 @@ export function buildEvidenceBrief(gio, ledger) {
     'GIO is a factual aggregation. Source-reported values are not independently corroborated here. Null or absent fields are not evidence that an event did not occur.',
   ].join('\n')
 }
+
+const normalizeEntityName = value => String(value || '').trim().toLowerCase().replace(/\\s+/g, ' ')
+const numericLeaderValue = value => {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value !== 'string') return null
+  const match = value.trim().match(/^(-?\\d+(?:\\.\\d+)?)\\s*(?:[A-Za-z%]*)$/)
+  return match ? Number(match[1]) : null
+}
+const gameLabel = data => (data.competitors?.away?.name || 'Away') + ' at ' + (data.competitors?.home?.name || 'Home')
+
+// Compare only measures with an explicit semantic basis. Scores/margins are
+// comparable within the same sport and league; leader values additionally
+// require the same player and category. Unknowns are never coerced to zero.
+export function buildGioComparison(records) {
+  const valid = (Array.isArray(records) ? records : []).filter(r => r?.data && r.data.schema === 'field.gio.v1')
+  const pairs = []
+  for (let i = 0; i < valid.length; i++) {
+    for (let j = i + 1; j < valid.length; j++) {
+      const left = valid[i].data
+      const right = valid[j].data
+      const sameCompetition = normalizeEntityName(left.sport) === normalizeEntityName(right.sport)
+        && normalizeEntityName(left.league) === normalizeEntityName(right.league)
+      const leftTeams = [left.competitors?.away?.name, left.competitors?.home?.name].filter(Boolean)
+      const rightTeams = [right.competitors?.away?.name, right.competitors?.home?.name].filter(Boolean)
+      const sharedTeams = leftTeams.filter(name => rightTeams.some(other => normalizeEntityName(name) === normalizeEntityName(other)))
+      const metrics = []
+      if (sameCompetition) {
+        const scoreOf = side => typeof side?.score === 'number' && Number.isFinite(side.score) ? side.score : null
+        const leftAway = scoreOf(left.competitors?.away)
+        const leftHome = scoreOf(left.competitors?.home)
+        const rightAway = scoreOf(right.competitors?.away)
+        const rightHome = scoreOf(right.competitors?.home)
+        if ([leftAway,leftHome,rightAway,rightHome].every(v => v !== null)) {
+          const leftMargin = leftHome - leftAway
+          const rightMargin = rightHome - rightAway
+          metrics.push({ key:'home_score_margin', label:'Home-team score margin', left:leftMargin, right:rightMargin, delta:rightMargin-leftMargin, unit:'points', basis:'Same sport and league; home perspective for each game.' })
+          metrics.push({ key:'combined_score', label:'Combined score', left:leftHome+leftAway, right:rightHome+rightAway, delta:(rightHome+rightAway)-(leftHome+leftAway), unit:'points', basis:'Same sport and league.' })
+        }
+        const leaders = data => Array.isArray(data.leaders) ? data.leaders : []
+        for (const a of leaders(left)) {
+          const av = numericLeaderValue(a?.displayValue)
+          if (av === null || !a?.player || !a?.category) continue
+          const match = leaders(right).find(b => normalizeEntityName(b?.player) === normalizeEntityName(a.player)
+            && normalizeEntityName(b?.category) === normalizeEntityName(a.category))
+          const bv = numericLeaderValue(match?.displayValue)
+          if (bv === null) continue
+          metrics.push({ key:'leader:'+normalizeEntityName(a.player)+':'+normalizeEntityName(a.category), label:a.player+' · '+a.category, left:av, right:bv, delta:bv-av, unit:'source display units', basis:'Same named player and leader category in the same sport and league.' })
+        }
+      }
+      pairs.push({
+        leftId:left.id, rightId:right.id, leftLabel:gameLabel(left), rightLabel:gameLabel(right),
+        sport:left.sport, league:left.league, sameCompetition, sharedTeams, metrics,
+        limitation:sameCompetition ? (metrics.length ? null : 'No identical, numeric measures were present in both records.') : 'Different sports or leagues: numeric score and leader comparisons are withheld.',
+      })
+    }
+  }
+  return { recordCount:valid.length, pairs, comparablePairCount:pairs.filter(p=>p.metrics.length>0).length }
+}
