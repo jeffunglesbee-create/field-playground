@@ -94,7 +94,7 @@ const lampMat=new THREE.MeshStandardMaterial({color:0xfff1d0,emissive:0xffe3a1,e
 for(let x of [-135,135])for(let z of [-105,105]){
  beam(stadium,[x,55,z],[x,104,z],1.3,mats.steel);
  box(stadium,16,5,4,x,105,z,lampMat);
- const flood=new THREE.SpotLight(0xffe9c4,night?0:950,330,Math.PI/3.1,.55,1.4);
+ const flood=new THREE.SpotLight(0xffe9c4,0,330,Math.PI/3.1,.55,1.4);
  flood.position.set(x,103,z);flood.target.position.set(x*.28,8,z*.28);
  stadium.add(flood);stadium.add(flood.target);flood.castShadow=false;
  if(!window.__fieldFloods)window.__fieldFloods=[];window.__fieldFloods.push(flood);
