@@ -1,0 +1,50 @@
+name: 3D Renders Review Gallery Preview
+
+on:
+  push:
+    branches:
+      - review/3d-renders
+    paths:
+      - "prototypes/**"
+      - ".github/workflows/review-3d-renders-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: review-3d-renders-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout review branch
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Assemble review gallery site
+        run: |
+          mkdir -p _site
+          cp prototypes/*.html _site/
+          cp prototypes/*.md _site/ || true
+          touch _site/.nojekyll
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy review preview
+        id: deployment
+        uses: actions/deploy-pages@v4

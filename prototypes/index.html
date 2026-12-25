@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FIELD 3D Renders — Review Gallery</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #121826;
+      --card-hover: #172033;
+      --border: #243044;
+      --text: #e5ecf4;
+      --muted: #8ea0b8;
+      --accent: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 56px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px;
+      padding-bottom: 18px; border-bottom: 1px solid var(--border);
+    }
+    .eyebrow {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+    }
+    h1 { margin: 4px 0 0; font-size: 24px; font-weight: 650; letter-spacing: -0.02em; }
+    .sub { margin: 6px 0 0; font-size: 13px; color: var(--muted); max-width: 68ch; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 22px; }
+    .pill {
+      appearance: none; border: 1px solid var(--border); background: var(--card); color: var(--muted);
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-family: ui-monospace, monospace;
+      cursor: pointer; transition: 140ms ease;
+    }
+    .pill:hover { color: var(--text); border-color: #3a4c6b; }
+    .pill.active { background: var(--accent); border-color: var(--accent); color: #06131f; font-weight: 700; }
+    .section-title {
+      font-size: 12px; font-family: ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); margin: 26px 0 12px; display: flex; align-items: center; gap: 8px;
+    }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; display: flex; flex-direction: column; gap: 10px;
+      text-decoration: none; color: inherit; transition: 150ms ease;
+    }
+    .card:hover { background: var(--card-hover); border-color: #3b5070; transform: translateY(-1px); }
+    .card-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .badge {
+      font-family: ui-monospace, monospace; font-size: 10px; font-weight: 600;
+      padding: 2px 7px; border-radius: 5px; border: 1px solid transparent; letter-spacing: 0.03em;
+    }
+    .b-sport { background: rgba(56,189,248,0.12); color: var(--accent); border-color: rgba(56,189,248,0.3); }
+    .b-measured { background: rgba(52,211,153,0.12); color: var(--emerald); border-color: rgba(52,211,153,0.3); }
+    .b-hybrid { background: rgba(251,191,36,0.12); color: var(--amber); border-color: rgba(251,191,36,0.3); }
+    .b-early { background: rgba(142,160,184,0.12); color: var(--muted); border-color: rgba(142,160,184,0.25); }
+    .card h3 { margin: 0; font-size: 15px; font-weight: 600; }
+    .card p { margin: 0; font-size: 12.5px; color: var(--muted); flex: 1; }
+    .meta {
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted);
+      padding-top: 8px; border-top: 1px solid var(--border);
+    }
+    .open { color: var(--accent); font-weight: 600; }
+    details { margin-top: 28px; border: 1px solid var(--border); border-radius: 12px; background: rgba(18,24,38,0.55); padding: 12px 16px; }
+    summary { cursor: pointer; font-family: ui-monospace, monospace; font-size: 12px; color: var(--muted); user-select: none; }
+    details[open] summary { margin-bottom: 14px; color: var(--text); }
+    footer {
+      margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border);
+      font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="eyebrow">field-playground · review/3d-renders · Babylon.js 9.40 WebGPU + Three.js</div>
+        <h1>FIELD 3D Replay Renders — Review Gallery</h1>
+        <p class="sub">Curated set leaning toward the latest WebGPU builds (smoothed pooled rigs, Catmull-Rom 10 Hz splines, kit palettes, honest-absence provenance badges). Click any card to open the standalone HTML replay directly.</p>
+      </div>
+      <div class="eyebrow">Docs: <a href="REVIEW.md" style="color:var(--accent);text-decoration:none;">REVIEW.md</a> · <a href="HANDOFF-FRANKENSTEIN-CLAUDE-CODE.md" style="color:var(--accent);text-decoration:none;">Handoff</a></div>
+    </header>
+
+    <div class="filters" role="group" aria-label="Filter by sport">
+      <button class="pill active" data-filter="all">All</button>
+      <button class="pill" data-filter="soccer">Soccer</button>
+      <button class="pill" data-filter="nhl">NHL</button>
+      <button class="pill" data-filter="nba">NBA</button>
+      <button class="pill" data-filter="nfl">NFL</button>
+    </div>
+
+    <div class="section-title">Featured — Most Recent WebGPU Renders</div>
+    <div id="featured" class="grid"></div>
+
+    <details>
+      <summary>Earlier &amp; comparison iterations (toggle to browse all)</summary>
+      <div id="archive" class="grid"></div>
+    </details>
+
+    <footer>
+      <span>Each standalone HTML file bundles its own engine (no build step needed). Open locally via <code>file://</code> or static HTTP.</span>
+      <span><a href="README.md">README.md</a> · <a href="builders/">builders/</a></span>
+    </footer>
+  </div>
+
+  <script>
+    const FEATURED = [
+      {
+        file: 'liverpool_tottenham_frankenstein_90.html',
+        sport: 'soccer',
+        badge: 'HYBRID GRAFT',
+        badgeCls: 'b-hybrid',
+        title: 'Liverpool 2–1 Tottenham — Whole 90 (Smoothed)',
+        desc: 'Latest Anfield build. Persistent 22-player rig pool, Catmull-Rom 10 Hz SkillCorner graft, continuous stridePhase, shortest-angle yaw, FXAA, and live A/B toggle.',
+        engine: 'WebGPU · 8.9 MB'
+      },
+      {
+        file: 'knicks_cavs_nba_webgpu.html',
+        sport: 'nba',
+        badge: 'SHOTS: MEASURED',
+        badgeCls: 'b-measured',
+        title: 'Knicks @ Cavaliers — Live Crunch Time',
+        desc: 'Full 94×50 ft hardwood court (Rocket Arena), real ESPN shot (x,y) coords (16 curated plays), 30-team NBA palette, 10-player rig pool, shot-chart mode & Slow-Mo 0.35×.',
+        engine: 'WebGPU · 8.8 MB'
+      },
+      {
+        file: 'nhl_live_tracked_webgpu_30s.html',
+        sport: 'nhl',
+        badge: 'MEASURED 10 Hz',
+        badgeCls: 'b-measured',
+        title: 'Rangers–Islanders — 30s Tracked Recap',
+        desc: 'Real 10 Hz NHL pptReplayUrl tracking across all 7 goals, 32-team palette, verified NYI Fisherman 3rd kit, puck-aware stick work, goal lamp bloom & ice spray.',
+        engine: 'WebGPU · 9.0 MB'
+      },
+      {
+        file: 'parma_udinese_frankenstein_webgpu.html',
+        sport: 'soccer',
+        badge: 'HYBRID GRAFT',
+        badgeCls: 'b-hybrid',
+        title: 'Parma vs Udinese — BSD Ball + SkillCorner Graft',
+        desc: 'Live captured Serie A BSD WS ball & rolling trail (19:36–29:31) grafted onto SkillCorner 10 Hz off-ball motion with live blend meter and Solver-only A/B toggle.',
+        engine: 'WebGPU · 8.9 MB'
+      },
+      {
+        file: 'auckland_jets_skillcorner_webgpu.html',
+        sport: 'soccer',
+        badge: 'MEASURED 10 Hz',
+        badgeCls: 'b-measured',
+        title: 'Auckland FC 2–0 Newcastle Jets — 83\' Goal Chain',
+        desc: 'Pure ground-truth 10 Hz SkillCorner Open Data (161 frames, all 22 named players + 3D ball x/y/z) used as the donor motion template for our Frankenstein hybrids.',
+        engine: 'WebGPU · 8.9 MB'
+      },
+      {
+        file: 'parma_udinese_bsd_hybrid_webgpu.html',
+        sport: 'soccer',
+        badge: 'BALL + SOLVER',
+        badgeCls: 'b-hybrid',
+        title: 'Parma vs Udinese — BSD Live Ball + Solver',
+        desc: 'Zero-donor baseline: measured BSD WS ball coordinates & restarts paired with a 4-3-3 / 3-5-2 tactical formation solver and honest role-code labels.',
+        engine: 'WebGPU · 8.8 MB'
+      }
+    ];
+
+    const ARCHIVE = [
+      { file: 'liverpool_tottenham_webgpu_90.html', sport: 'soccer', badge: 'BASELINE', badgeCls: 'b-early', title: 'Liverpool–Tottenham WebGPU 90 (pre-graft)', desc: 'Original WebGPU whole-90 baseline before SkillCorner motion grafting & rig pooling.', engine: 'WebGPU · 8.8 MB' },
+      { file: 'liverpool_tottenham_babylon_90.html', sport: 'soccer', badge: 'WEBGL', badgeCls: 'b-early', title: 'Liverpool–Tottenham Babylon.js 90', desc: 'Earlier Babylon.js 4.x WebGL version.', engine: 'Babylon 4 · 3.3 MB' },
+      { file: 'nhl_live_tracked_rig_30s.html', sport: 'nhl', badge: 'THREE.JS', badgeCls: 'b-measured', title: 'NHL Tracked Rig 30s (Three.js)', desc: 'Real 10 Hz pptReplayUrl tracking rendered with Three.js 0.160.', engine: 'Three.js · 849 KB' },
+      { file: 'nhl_live_frame_rig_30s.html', sport: 'nhl', badge: 'THREE.JS', badgeCls: 'b-early', title: 'NHL Frame Rig 30s (Three.js)', desc: 'Three.js ice-markings, goal-light, and AR switcher baseline.', engine: 'Three.js · 730 KB' },
+      { file: 'nhl_live_webgpu_30s.html', sport: 'nhl', badge: 'DRAFT', badgeCls: 'b-early', title: 'NHL Live WebGPU 30s (draft)', desc: 'Early WebGPU NHL iteration.', engine: 'WebGPU · 201 KB' },
+      { file: 'rangers_islanders_babylon_30s_coords.html', sport: 'nhl', badge: 'BABYLON', badgeCls: 'b-early', title: 'Rangers–Islanders Babylon Coords', desc: 'Earlier Babylon.js coords prototype.', engine: 'Babylon · 3.3 MB' },
+      { file: 'rangers_islanders_threejs_30s_coords.html', sport: 'nhl', badge: 'THREE.JS', badgeCls: 'b-early', title: 'Rangers–Islanders Three.js Coords', desc: 'Three.js coords prototype.', engine: 'Three.js · 709 KB' },
+      { file: 'falcons_commanders_live_midpoly.html', sport: 'nfl', badge: 'MID-POLY', badgeCls: 'b-early', title: 'Falcons–Commanders Live Mid-Poly', desc: 'Live NFL mid-poly play-by-play render (no live all-22 tracking).', engine: 'HTML · 50 KB' },
+      { file: 'commanders_td_highpoly_10s.html', sport: 'nfl', badge: 'HIGH-POLY', badgeCls: 'b-early', title: 'Commanders TD Drive 10s', desc: '10-second NFL high-poly touchdown drive prototype.', engine: 'HTML · 41 KB' },
+      { file: 'whole90_composite_midpoly.html', sport: 'soccer', badge: 'EARLY', badgeCls: 'b-early', title: 'Whole-90 Composite Mid-Poly', desc: 'Early multi-match composite concept.', engine: 'HTML · 53 KB' }
+    ];
+
+    const renderCard = item => `
+      <a class="card" data-sport="${item.sport}" href="${item.file}">
+        <div class="card-top">
+          <span class="badge b-sport">${item.sport.toUpperCase()}</span>
+          <span class="badge ${item.badgeCls}">${item.badge}</span>
+        </div>
+        <h3>${item.title}</h3>
+        <p>${item.desc}</p>
+        <div class="meta">
+          <span>${item.engine}</span>
+          <span class="open">Open render →</span>
+        </div>
+      </a>`;
+
+    document.getElementById('featured').innerHTML = FEATURED.map(renderCard).join('');
+    document.getElementById('archive').innerHTML = ARCHIVE.map(renderCard).join('');
+
+    document.querySelectorAll('.pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const f = btn.dataset.filter;
+        document.querySelectorAll('.pill').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.card').forEach(c => {
+          c.classList.toggle('hidden', f !== 'all' && c.dataset.sport !== f);
+        });
+      });
+    });
+  </script>
+</body>
+</html>

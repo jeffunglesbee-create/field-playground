@@ -11,12 +11,63 @@ const html = `<!DOCTYPE html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>FIELD WebGPU — Knicks @ Cavaliers (Babylon.js 9.40 · NBA Shot Coords)</title>
-  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <link rel="icon" href="data:," />
   <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #121826;
+      --border: #253247;
+      --fg: #e5ecf4;
+      --muted: #93a4bc;
+      --accent: #1d283d;
+      --primary: #f59e0b;
+      --primary-fg: #090d16;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --sky: #38bdf8;
+    }
+    body.theme-day {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --fg: #0f172a;
+      --muted: #475569;
+      --accent: #e2e8f0;
+      --primary: #0f172a;
+      --primary-fg: #f8fafc;
+      --emerald: #059669;
+      --amber: #d97706;
+      --sky: #0284c7;
+    }
     * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
     canvas { touch-action: none; display: block; outline: none; width: 100%; height: 100%; }
+    button { font-family: inherit; font-size: 12px; color: var(--fg); background: transparent; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; cursor: pointer; transition: opacity 120ms ease, background 120ms ease; line-height: 1.25; }
+    button:hover { opacity: 0.9; }
+    button:active { transform: scale(0.97); }
+    code, .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
     .mono-num { font-variant-numeric: tabular-nums; }
-    #stage-frame { aspect-ratio: 16 / 10; min-height: 270px; max-height: 68vh; width: 100%; transition: aspect-ratio 160ms ease; }
+    #page-shell { max-width: 1280px; margin: 0 auto; padding: 12px 16px 24px; }
+    .hdr { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .hdr-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .eyebrow { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    .badge { font-family: ui-monospace, monospace; font-size: 10.5px; padding: 2px 7px; border-radius: 5px; border: 1px solid var(--border); color: var(--muted); }
+    .badge-em { border-color: rgba(52,211,153,0.45); color: var(--emerald); }
+    .badge-am { border-color: rgba(251,191,36,0.45); color: var(--amber); }
+    h1 { margin: 4px 0 0; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+    .hdr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .seg { display: flex; align-items: center; gap: 3px; padding: 3px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); }
+    #main-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
+    #main-grid.theater { grid-template-columns: minmax(0, 1fr); }
+    #main-grid.theater #side-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 960px) {
+      #main-grid, #main-grid.theater #side-col { grid-template-columns: minmax(0, 1fr); }
+    }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+    .toolbar-left, .toolbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    #score-pill { font-family: ui-monospace, monospace; font-weight: 700; font-size: 12px; padding: 2px 8px; border-radius: 5px; border: 1px solid var(--border); }
+    #stage-frame { position: relative; overflow: hidden; aspect-ratio: 16 / 10; min-height: 290px; max-height: 68vh; width: 100%; background: #070b14; transition: aspect-ratio 160ms ease; }
     #stage-frame.ar-21-9 { aspect-ratio: 21 / 9; }
     #stage-frame.ar-16-9 { aspect-ratio: 16 / 9; }
     #stage-frame.ar-16-10 { aspect-ratio: 16 / 10; }
@@ -26,131 +77,160 @@ const html = `<!DOCTYPE html>
       width: 100vw !important; height: 100vh !important; max-height: none !important; aspect-ratio: auto !important; border-radius: 0;
     }
     @media (max-width: 640px) {
-      #stage-frame { aspect-ratio: 4 / 3; min-height: 250px; max-height: 56vh; }
+      #page-shell { padding: 8px 10px 20px; }
+      h1 { font-size: 15px; }
+      #stage-frame { aspect-ratio: 4 / 3; min-height: 250px; max-height: 58vh; }
     }
+    #gl-canvas { cursor: grab; width: 100%; height: 100%; }
+    #gl-canvas:active { cursor: grabbing; }
+    #label-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .pname { position: absolute; transform: translate(-50%, -100%); padding: 2px 5px; border-radius: 4px; font-family: ui-monospace, monospace; font-size: 9px; font-weight: 600; line-height: 1.05; white-space: nowrap; border: 1px solid transparent; pointer-events: none; }
+    .zoom-pad { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 4px; z-index: 40; }
+    .zoom-btn { width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; font-family: ui-monospace, monospace; font-weight: 700; font-size: 13px; border-radius: 6px; }
+    #slowmo-badge { position: absolute; left: 10px; top: 10px; padding: 3px 8px; border-radius: 5px; font-family: ui-monospace, monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; border: 1px solid rgba(251,191,36,0.6); background: rgba(15,23,42,0.86); color: #fcd34d; pointer-events: none; z-index: 30; opacity: 0; transition: opacity 150ms ease; }
+    #shot-banner { position: absolute; inset: 12px 48px auto 48px; display: flex; justify-content: center; pointer-events: none; z-index: 30; opacity: 0; transition: opacity 150ms ease; }
+    #shot-banner-text { padding: 4px 12px; border-radius: 6px; font-family: ui-monospace, monospace; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; border: 1px solid #f59e0b; text-align: center; box-shadow: 0 4px 14px rgba(0,0,0,0.4); }
+    #webgl-fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; font-family: ui-monospace, monospace; font-size: 12px; color: var(--muted); background: rgba(7,11,20,0.92); z-index: 50; }
+    .hidden { display: none !important; }
+    .cap-left { position: absolute; left: 10px; bottom: 8px; padding: 2px 6px; border-radius: 4px; font-family: ui-monospace, monospace; font-size: 10px; pointer-events: none; z-index: 20; }
+    .cap-right { position: absolute; right: 10px; bottom: 8px; padding: 2px 6px; border-radius: 4px; font-family: ui-monospace, monospace; font-size: 10px; pointer-events: none; z-index: 20; }
+    @media (max-width: 640px) { .cap-right { display: none; } }
+    .subbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--border); }
+    .sep-group { display: flex; align-items: center; gap: 4px; padding-left: 8px; border-left: 1px solid var(--border); }
+    .scrubber-bar { padding: 10px 14px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .scrubber-row { display: flex; align-items: center; gap: 10px; }
+    #timeline-pins { position: relative; height: 24px; background: var(--bg); border-radius: 6px; border: 1px solid var(--border); }
+    .pin-btn { position: absolute; transform: translateX(-50%); border-radius: 999px; padding: 0; min-width: 0; }
+    .pin-labels { display: flex; justify-content: space-between; font-family: ui-monospace, monospace; font-size: 10px; color: var(--muted); margin-top: 3px; }
+    #side-col { display: flex; flex-direction: column; gap: 12px; }
+    .side-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; font-size: 12px; }
+    .side-card-tight { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .side-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    #event-list { max-height: 260px; overflow-y: auto; }
+    .ev-btn { width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 14px; border: 0; border-top: 1px solid var(--border); border-radius: 0; }
+    .muted { color: var(--muted); }
+    .em { color: var(--emerald); }
+    .am { color: var(--amber); }
+    .sk { color: var(--sky); }
   </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0">
-  <div id="page-shell" class="max-w-7xl mx-auto p-3 sm:p-5 space-y-3">
-    <div class="flex flex-wrap items-end justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
-      <div class="min-w-0">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="text-[11px] font-mono tracking-wider uppercase text-[var(--muted-foreground)]">Babylon.js 9.40 · Rocket Arena · 21 Dec 2026</span>
-          <span id="gpu-badge" class="text-[11px] font-mono px-1.5 py-0.5 rounded border border-amber-500/40 text-amber-600 dark:text-amber-400">INIT...</span>
-          <span class="text-[11px] font-mono px-1.5 py-0.5 rounded border border-emerald-500/40 text-emerald-600 dark:text-emerald-400">SHOTS: MEASURED (ESPN)</span>
-          <span class="text-[11px] font-mono px-1.5 py-0.5 rounded border border-amber-500/40 text-amber-600 dark:text-amber-400">OFF-BALL 8: TACTICAL SOLVER</span>
-          <span id="loop-badge" class="text-[11px] font-mono px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">IDLE</span>
+<body>
+  <div id="page-shell">
+    <div class="hdr">
+      <div>
+        <div class="hdr-badges">
+          <span class="eyebrow font-mono">Babylon.js 9.40 · Rocket Arena · 21 Dec 2026</span>
+          <span id="gpu-badge" class="badge badge-am">INIT...</span>
+          <span class="badge badge-em">SHOTS: MEASURED (ESPN)</span>
+          <span class="badge badge-am">OFF-BALL 8: TACTICAL SOLVER</span>
+          <span id="loop-badge" class="badge">IDLE</span>
         </div>
-        <h1 class="text-base sm:text-xl font-semibold tracking-tight mt-0.5">New York Knicks @ Cleveland Cavaliers — Live Crunch-Time Replay</h1>
+        <h1>New York Knicks @ Cleveland Cavaliers — Live Crunch-Time Replay</h1>
       </div>
-      <div class="flex flex-wrap items-center gap-1.5 text-xs">
-        <button id="theater-btn" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-mono transition hover:opacity-90">Theater</button>
-        <button id="fs-btn" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-mono transition hover:opacity-90">Fullscreen</button>
-        <div class="flex items-center gap-1 p-1 rounded-lg bg-[var(--card)] border border-[var(--border)]">
-          <button data-theme-btn="evening" class="px-2 py-1 rounded font-medium transition">Arena Night</button>
-          <button data-theme-btn="daylight" class="px-2 py-1 rounded font-medium transition">Daylight</button>
+      <div class="hdr-actions">
+        <button id="theater-btn" class="font-mono" style="background:var(--card);">Theater</button>
+        <button id="fs-btn" class="font-mono" style="background:var(--card);">Fullscreen</button>
+        <div class="seg">
+          <button data-theme-btn="evening">Arena Night</button>
+          <button data-theme-btn="daylight">Daylight</button>
         </div>
       </div>
     </div>
 
-    <div id="main-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
-      <div id="viewer-col" class="lg:col-span-8 rounded-xl border border-[var(--border)] overflow-hidden bg-[var(--card)]">
-        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border)] text-xs">
-          <div class="flex items-center gap-2 min-w-0">
-            <span id="score-pill" class="font-mono font-semibold px-2 py-0.5 rounded border border-[var(--border)] shrink-0">NYK 0 – CLE 0</span>
-            <span id="clock-pill" class="font-mono mono-num text-[var(--muted-foreground)] shrink-0">Q1 11:26</span>
-            <span id="kind-pill" class="font-mono px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)] shrink-0">3PT</span>
+    <div id="main-grid">
+      <div id="viewer-col" class="panel">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <span id="score-pill">NYK 0 – CLE 0</span>
+            <span id="clock-pill" class="font-mono mono-num muted">Q1 11:26</span>
+            <span id="kind-pill" class="badge">3PT</span>
           </div>
-          <div class="flex flex-wrap items-center gap-1">
-            <button data-cam="full" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">Full</button>
-            <button data-cam="broadcast" class="cam-btn px-2 py-1 rounded border border-[var(--border)] font-medium transition">Broadcast</button>
-            <button data-cam="ball" class="cam-btn px-2 py-1 rounded border border-[var(--border)] font-medium transition">Follow Ball</button>
-            <button data-cam="left" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">← NYK Rim</button>
-            <button data-cam="right" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">CLE Rim →</button>
-            <button data-cam="top" class="cam-btn px-2 py-1 rounded border border-[var(--border)] transition">Top</button>
-          </div>
-        </div>
-
-        <div id="stage-frame" class="relative overflow-hidden">
-          <canvas id="gl-canvas" class="cursor-grab active:cursor-grabbing" style="touch-action:none;"></canvas>
-          <div id="label-layer" class="pointer-events-none absolute inset-0 overflow-hidden"></div>
-
-          <div class="absolute right-2.5 top-2.5 flex flex-col gap-1 z-40">
-            <button id="zoom-in" title="Zoom in" class="zoom-btn w-8 h-8 rounded-md border font-mono text-sm font-bold shadow hover:opacity-90 active:scale-95 transition">+</button>
-            <button id="zoom-out" title="Zoom out" class="zoom-btn w-8 h-8 rounded-md border font-mono text-sm font-bold shadow hover:opacity-90 active:scale-95 transition">−</button>
-            <button id="cam-reset" title="Reset view" class="zoom-btn w-8 h-8 rounded-md border font-mono text-[10px] font-bold shadow hover:opacity-90 active:scale-95 transition">RST</button>
-            <button id="stage-fs-btn" title="Toggle fullscreen" class="zoom-btn w-8 h-8 rounded-md border font-mono text-[10px] font-bold shadow hover:opacity-90 active:scale-95 transition">FS</button>
-          </div>
-
-          <div id="slowmo-badge" class="pointer-events-none absolute left-2.5 top-2.5 px-2 py-0.5 rounded font-mono text-[10px] font-bold tracking-widest border border-amber-400/60 bg-slate-900/80 text-amber-300 opacity-0 transition-opacity duration-150 z-30">SLOW-MO · 0.35×</div>
-          <div id="shot-banner" class="pointer-events-none absolute inset-x-0 top-3 flex justify-center opacity-0 transition-opacity duration-150 px-12">
-            <div id="shot-banner-text" class="px-3 py-1 rounded-md font-mono text-[11px] sm:text-xs font-bold tracking-wider border shadow-md text-center"></div>
-          </div>
-          <div id="webgl-fallback" class="hidden absolute inset-0 flex items-center justify-center p-6 text-center text-xs font-mono text-[var(--muted-foreground)]">WebGPU and WebGL2 unavailable in this preview context.</div>
-          <div id="stage-caption" class="pointer-events-none absolute left-2.5 bottom-2 px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-mono">Drag to orbit · Pinch / +/− to zoom</div>
-          <div id="stage-note" class="pointer-events-none absolute right-2.5 bottom-2 px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-mono hidden sm:block">Rocket Arena · 94×50 ft Hardwood WebGPU</div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-1.5 px-3 py-2 border-t border-[var(--border)] text-xs">
-          <button id="mode-btn" class="px-2 py-1 rounded border border-[var(--border)] font-mono transition">Arcs: Play</button>
-          <button id="labels-btn" class="px-2 py-1 rounded border border-[var(--border)] font-mono transition">Names: On</button>
-          <button id="slowmo-btn" class="px-2 py-1 rounded border border-[var(--border)] font-mono transition">Slow-Mo: On</button>
-          <button id="loop-btn" class="px-2 py-1 rounded border border-[var(--border)] font-mono transition">Loop: On</button>
-          <div class="flex items-center gap-1 pl-1 sm:pl-2 sm:border-l border-[var(--border)] font-mono text-[10px] sm:text-[11px]">
-            <button id="cle-kit-btn" title="Cycle Cleveland kit" class="px-1.5 py-0.5 rounded border border-[var(--border)] transition">CLE: Home</button>
-            <button id="nyk-kit-btn" title="Cycle New York kit" class="px-1.5 py-0.5 rounded border border-[var(--border)] transition">NYK: Away</button>
-          </div>
-          <div class="flex items-center gap-1 pl-1 sm:pl-2 sm:border-l border-[var(--border)] font-mono text-[10px] sm:text-[11px]">
-            <span class="text-[var(--muted-foreground)] mr-0.5 hidden sm:inline">AR</span>
-            <button data-ar="auto" class="ar-btn px-1.5 py-0.5 rounded border border-[var(--border)] transition">Auto</button>
-            <button data-ar="21-9" class="ar-btn px-1.5 py-0.5 rounded border border-[var(--border)] transition">21:9</button>
-            <button data-ar="16-9" class="ar-btn px-1.5 py-0.5 rounded border border-[var(--border)] transition">16:9</button>
-            <button data-ar="16-10" class="ar-btn px-1.5 py-0.5 rounded border border-[var(--border)] transition">16:10</button>
-            <button data-ar="4-3" class="ar-btn px-1.5 py-0.5 rounded border border-[var(--border)] transition">4:3</button>
-            <button data-ar="1-1" class="ar-btn px-1.5 py-0.5 rounded border border-[var(--border)] transition">1:1</button>
+          <div class="toolbar-right">
+            <button data-cam="full" class="cam-btn">Full</button>
+            <button data-cam="broadcast" class="cam-btn">Broadcast</button>
+            <button data-cam="ball" class="cam-btn">Follow Ball</button>
+            <button data-cam="left" class="cam-btn">← NYK Rim</button>
+            <button data-cam="right" class="cam-btn">CLE Rim →</button>
+            <button data-cam="top" class="cam-btn">Top</button>
           </div>
         </div>
 
-        <div class="px-3.5 py-3 border-t border-[var(--border)] space-y-2 text-xs">
-          <div class="flex items-center gap-2.5">
-            <button id="play-btn" class="px-3 py-1.5 rounded border border-[var(--border)] font-mono font-semibold shrink-0 hover:opacity-90 transition min-w-[78px]">Pause</button>
-            <div class="flex-1 min-w-0">
-              <div id="timeline-pins" class="relative h-6 bg-[var(--background)]/40 rounded border border-[var(--border)]"></div>
-              <div class="flex justify-between text-[10px] font-mono text-[var(--muted-foreground)] mt-0.5">
-                <span>Q1</span><span>Q2</span><span>Q3</span><span>Q4 Crunch (4:39 → 2:26)</span>
-              </div>
+        <div id="stage-frame">
+          <canvas id="gl-canvas"></canvas>
+          <div id="label-layer"></div>
+
+          <div class="zoom-pad">
+            <button id="zoom-in" title="Zoom in" class="zoom-btn">+</button>
+            <button id="zoom-out" title="Zoom out" class="zoom-btn">−</button>
+            <button id="cam-reset" title="Reset view" class="zoom-btn" style="font-size:10px;">RST</button>
+            <button id="stage-fs-btn" title="Toggle fullscreen" class="zoom-btn" style="font-size:10px;">FS</button>
+          </div>
+
+          <div id="slowmo-badge">SLOW-MO · 0.35×</div>
+          <div id="shot-banner"><div id="shot-banner-text"></div></div>
+          <div id="webgl-fallback" class="hidden">WebGPU and WebGL2 unavailable in this preview context.</div>
+          <div id="stage-caption" class="cap-left">Drag to orbit · Pinch / +/− to zoom</div>
+          <div id="stage-note" class="cap-right">Rocket Arena · 94×50 ft Hardwood WebGPU</div>
+        </div>
+
+        <div class="subbar">
+          <button id="mode-btn" class="font-mono">Arcs: Play</button>
+          <button id="labels-btn" class="font-mono">Names: On</button>
+          <button id="slowmo-btn" class="font-mono">Slow-Mo: On</button>
+          <button id="loop-btn" class="font-mono">Loop: On</button>
+          <div class="sep-group font-mono">
+            <button id="cle-kit-btn" title="Cycle Cleveland kit" style="font-size:11px;">CLE: Home</button>
+            <button id="nyk-kit-btn" title="Cycle New York kit" style="font-size:11px;">NYK: Away</button>
+          </div>
+          <div class="sep-group font-mono">
+            <span class="muted" style="font-size:11px;margin-right:2px;">AR</span>
+            <button data-ar="auto" class="ar-btn" style="font-size:11px;padding:3px 6px;">Auto</button>
+            <button data-ar="21-9" class="ar-btn" style="font-size:11px;padding:3px 6px;">21:9</button>
+            <button data-ar="16-9" class="ar-btn" style="font-size:11px;padding:3px 6px;">16:9</button>
+            <button data-ar="16-10" class="ar-btn" style="font-size:11px;padding:3px 6px;">16:10</button>
+            <button data-ar="4-3" class="ar-btn" style="font-size:11px;padding:3px 6px;">4:3</button>
+            <button data-ar="1-1" class="ar-btn" style="font-size:11px;padding:3px 6px;">1:1</button>
+          </div>
+        </div>
+
+        <div class="scrubber-bar">
+          <div class="scrubber-row">
+            <button id="play-btn" class="font-mono" style="font-weight:700;min-width:74px;padding:6px 10px;">Pause</button>
+            <div style="flex:1;min-width:0;">
+              <div id="timeline-pins"></div>
+              <div class="pin-labels"><span>Q1</span><span>Q2</span><span>Q3</span><span>Q4 Crunch (4:39 → 2:26)</span></div>
             </div>
-            <span id="time-readout" class="font-mono mono-num font-semibold w-12 text-right shrink-0">1/16</span>
+            <span id="time-readout" class="font-mono mono-num" style="font-weight:700;width:44px;text-align:right;">1/16</span>
           </div>
-          <div id="commentary" class="text-[var(--muted-foreground)] leading-relaxed min-h-[2rem]"></div>
+          <div id="commentary" class="muted" style="font-size:12px;line-height:1.45;min-height:1.8em;"></div>
         </div>
       </div>
 
-      <div id="side-col" class="lg:col-span-4 space-y-3">
-        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 space-y-2 text-xs">
-          <div class="flex items-center justify-between">
-            <span class="font-mono uppercase tracking-wider text-[var(--muted-foreground)]">Engine &amp; Provenance</span>
-            <span class="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">Babylon.js 9.40</span>
+      <div id="side-col">
+        <div class="side-card">
+          <div class="side-hdr">
+            <span class="eyebrow font-mono">Engine &amp; Provenance</span>
+            <span class="font-mono em" style="font-size:11px;">Babylon.js 9.40</span>
           </div>
-          <div class="space-y-1 text-[11px] leading-relaxed">
-            <div><span class="font-mono font-semibold text-emerald-600 dark:text-emerald-400">MEASURED (ESPN LIVE):</span> Tonight's <code class="font-mono">NY @ CLE</code> (<code class="font-mono">event 401910160</code>) — exact shot <code class="font-mono">(x, y)</code> feet from rim, shooter/assister, distance, clock, score, and starters (16 curated of 165 shots/steals).</div>
-            <div><span class="font-mono font-semibold text-amber-600 dark:text-amber-400">SYNTHESIZED:</span> Off-ball 5v5 spacing (corner spacers, dunker spot, help defenders, closeouts), jump-shot / dunk / dribble poses, and ball parabola height.</div>
-            <div><span class="font-mono font-semibold text-sky-600 dark:text-sky-400">SMOOTHING:</span> Persistent 10-player rig pool, fractional <code class="font-mono">Vector3.Lerp</code> ball flight, continuous <code class="font-mono">stridePhase</code>, shortest-angle yaw, and FXAA.</div>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:11.5px;line-height:1.45;">
+            <div><span class="font-mono em" style="font-weight:700;">MEASURED (ESPN LIVE):</span> Tonight's <code class="font-mono">NY @ CLE</code> (<code class="font-mono">event 401910160</code>) — exact shot <code class="font-mono">(x, y)</code> feet from rim, shooter/assister, distance, clock, score, and starters (16 curated of 165 shots/steals).</div>
+            <div><span class="font-mono am" style="font-weight:700;">SYNTHESIZED:</span> Off-ball 5v5 spacing (corner spacers, dunker spot, help defenders, closeouts), jump-shot / dunk / dribble poses, and ball parabola height.</div>
+            <div><span class="font-mono sk" style="font-weight:700;">SMOOTHING:</span> Persistent 10-player rig pool, fractional <code class="font-mono">Vector3.Lerp</code> ball flight, continuous <code class="font-mono">stridePhase</code>, shortest-angle yaw, and FXAA.</div>
           </div>
-          <div id="telemetry" class="pt-2 border-t border-[var(--border)] space-y-0.5 text-[11px] font-mono text-[var(--muted-foreground)]"></div>
+          <div id="telemetry" class="font-mono muted" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;"></div>
         </div>
 
-        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden">
-          <div class="px-3.5 py-2 border-b border-[var(--border)] flex items-center justify-between text-xs">
-            <span class="font-semibold">16 Curated Plays (Q1–Q4 Crunch)</span>
-            <span class="font-mono text-[var(--muted-foreground)]">Click to jump</span>
+        <div class="side-card-tight">
+          <div style="padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-size:12px;">
+            <strong style="font-weight:600;">16 Curated Plays (Q1–Q4 Crunch)</strong>
+            <span class="font-mono muted" style="font-size:11px;">Click to jump</span>
           </div>
-          <div id="event-list" class="divide-y divide-[var(--border)] max-h-[250px] overflow-y-auto"></div>
+          <div id="event-list"></div>
         </div>
 
-        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-1 text-[11px] font-mono">
-          <div class="uppercase tracking-wider text-[var(--muted-foreground)] mb-1">Starters (5v5 on court)</div>
-          <div id="roster-readout" class="space-y-1 leading-relaxed text-[var(--muted-foreground)]"></div>
+        <div class="side-card font-mono" style="font-size:11px;">
+          <div class="eyebrow" style="margin-bottom:6px;">Starters (5v5 on court)</div>
+          <div id="roster-readout" class="muted" style="display:flex;flex-direction:column;gap:4px;line-height:1.45;"></div>
         </div>
       </div>
     </div>
@@ -176,13 +256,14 @@ const NBA = /*__NBA_DATA__*/;
   canvas.width = Math.max(320, Math.round(initRect.width || 800));
   canvas.height = Math.max(200, Math.round(initRect.height || 500));
   let engine = null, rendererMode = 'WebGL2';
+  const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('WebGPU init timeout')), ms))]);
   try {
-    if (BABYLON.WebGPUEngine && await BABYLON.WebGPUEngine.IsSupportedAsync) {
+    if (BABYLON.WebGPUEngine && await withTimeout(BABYLON.WebGPUEngine.IsSupportedAsync, 1200)) {
       const wg = new BABYLON.WebGPUEngine(canvas, { antialias: true, adaptToDeviceRatio: true });
-      await wg.initAsync();
+      await withTimeout(wg.initAsync(), 2500);
       engine = wg; rendererMode = 'WebGPU';
     }
-  } catch (e) { console.warn('WebGPU fallback to WebGL2:', e); }
+  } catch (e) { console.warn('WebGPU fallback to WebGL2:', e && e.message); }
   if (!engine) {
     try {
       engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, adaptToDeviceRatio: true });
@@ -194,7 +275,7 @@ const NBA = /*__NBA_DATA__*/;
     }
   }
   gpuBadge.textContent = rendererMode;
-  gpuBadge.className = 'text-[11px] font-mono px-1.5 py-0.5 rounded border ' + (rendererMode === 'WebGPU' ? 'border-emerald-500/40 text-emerald-600 dark:text-emerald-400' : 'border-amber-500/40 text-amber-600 dark:text-amber-400');
+  gpuBadge.className = 'badge ' + (rendererMode === 'WebGPU' ? 'badge-em' : 'badge-am');
 
   const scene = new BABYLON.Scene(engine);
   const c3 = hex => BABYLON.Color3.FromHexString(hex);
@@ -320,11 +401,12 @@ const NBA = /*__NBA_DATA__*/;
     // Half court line & center circle
     g.beginPath(); g.moveTo(sx(0), 4); g.lineTo(sx(0), H - 4); g.stroke();
     g.beginPath(); g.arc(sx(0), sz(0), sr(6), 0, Math.PI * 2); g.stroke();
-    // Center Cavaliers "C" badge
+    // Center Cavaliers "C" badge (rotated 180° for Broadcast camera facing -Z)
     g.save();
     g.fillStyle = '#860038'; g.beginPath(); g.arc(sx(0), sz(0), sr(5.4), 0, Math.PI * 2); g.fill();
+    g.translate(sx(0), sz(0)); g.rotate(Math.PI);
     g.fillStyle = '#bc945c'; g.font = '900 138px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('C', sx(0), sz(0) + 6);
+    g.fillText('C', 0, 6);
     g.restore();
 
     // Keys, FT circles, restricted area, & NBA 3pt arcs
@@ -347,9 +429,12 @@ const NBA = /*__NBA_DATA__*/;
       else g.arc(sx(xHoop), sz(0), sr(23.75), Math.PI - ang, Math.PI + ang);
       g.stroke();
     }
-    // Baseline text
-    g.fillStyle = 'rgba(255,255,255,0.45)'; g.font = '800 32px ui-monospace, monospace'; g.textAlign = 'center';
-    g.fillText('CLEVELAND CAVALIERS  ·  ROCKET ARENA', sx(0), sz(23.4));
+    // Sideline text right-side-up on the near side facing Broadcast camera
+    g.save();
+    g.translate(sx(0), sz(-23.4)); g.rotate(Math.PI);
+    g.fillStyle = 'rgba(255,255,255,0.52)'; g.font = '800 32px ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('CLEVELAND CAVALIERS  ·  ROCKET ARENA', 0, 0);
+    g.restore();
     tex.update();
   }
 
@@ -677,17 +762,27 @@ const NBA = /*__NBA_DATA__*/;
     if (!state.showNames) return;
     const mat = scene.getTransformMatrix();
     const vp = camera.viewport.toGlobal(w, h);
+    const placed = [];
     for (const item of labels) {
       const lift = item.p.pose.lift || 0;
       const pos = new BABYLON.Vector3(item.p.cx, 5.2 + lift, item.p.cz);
       const proj = BABYLON.Vector3.Project(pos, BABYLON.Matrix.Identity(), mat, vp);
-      if (proj.z < 0 || proj.z > 1) item.el.style.display = 'none';
-      else { item.el.style.display = 'block'; item.el.style.left = proj.x.toFixed(1) + 'px'; item.el.style.top = proj.y.toFixed(1) + 'px'; }
+      if (proj.z < 0 || proj.z > 1) { item.el.style.display = 'none'; continue; }
+      let px = proj.x, py = proj.y;
+      for (const prev of placed) {
+        if (Math.abs(px - prev.x) < 58 && Math.abs(py - prev.y) < 16) py = prev.y - 16;
+      }
+      placed.push({ x: px, y: py });
+      item.el.className = 'pname';
+      item.el.style.display = 'block';
+      item.el.style.left = px.toFixed(1) + 'px';
+      item.el.style.top = py.toFixed(1) + 'px';
     }
   }
 
   function applyTheme() {
     const th = THEMES[state.theme];
+    document.body.classList.toggle('theme-day', state.theme === 'daylight');
     scene.clearColor = c4(th.bg, 1);
     apronMat.diffuseColor = c3(th.apron); bowlMat.diffuseColor = c3(th.bowl); bowlRimMat.diffuseColor = c3(th.bowlRim);
     if (glowLayer) glowLayer.intensity = th.glow;
@@ -872,8 +967,8 @@ const NBA = /*__NBA_DATA__*/;
 
   function syncUI() {
     const th = THEMES[state.theme];
-    document.querySelectorAll('[data-theme-btn]').forEach(b => { const on = b.dataset.themeBtn === state.theme; b.style.background = on ? 'var(--primary)' : 'transparent'; b.style.color = on ? 'var(--primary-foreground)' : 'var(--muted-foreground)'; });
-    document.querySelectorAll('.ar-btn').forEach(b => { const on = b.dataset.ar === state.aspectMode; b.style.background = on ? 'var(--primary)' : 'transparent'; b.style.color = on ? 'var(--primary-foreground)' : 'var(--muted-foreground)'; });
+    document.querySelectorAll('[data-theme-btn]').forEach(b => { const on = b.dataset.themeBtn === state.theme; b.style.background = on ? 'var(--primary)' : 'transparent'; b.style.color = on ? 'var(--primary-fg)' : 'var(--muted)'; b.style.borderColor = on ? 'var(--primary)' : 'transparent'; });
+    document.querySelectorAll('.ar-btn').forEach(b => { const on = b.dataset.ar === state.aspectMode; b.style.background = on ? 'var(--primary)' : 'transparent'; b.style.color = on ? 'var(--primary-fg)' : 'var(--muted)'; });
     document.querySelectorAll('.cam-btn').forEach(b => {
       const on = (b.dataset.cam === 'broadcast' && state.camMode === 'broadcast') || (b.dataset.cam === 'ball' && state.camMode === 'ball');
       b.style.background = on ? '#d97706' : 'transparent'; b.style.color = on ? '#fff' : ''; b.style.borderColor = on ? '#d97706' : '';
@@ -889,21 +984,21 @@ const NBA = /*__NBA_DATA__*/;
     pins.innerHTML = NBA.events.map((ev, i) => {
       const left = 4 + (i / Math.max(1, NBA.events.length - 1)) * 92;
       const on = i === state.playIdx, col = ev.made ? (ev.is3 ? th.gold : '#22c55e') : '#64748b', sz = on ? 12 : 9;
-      return '<button data-pin="' + i + '" title="Q' + ev.per + ' ' + ev.clk + ' ' + ev.shooter + '" class="absolute -translate-x-1/2 rounded-full border transition hover:scale-125" style="left:' + left + '%;top:' + (12 - sz/2) + 'px;width:' + sz + 'px;height:' + sz + 'px;background:' + col + ';border-color:' + (on ? '#fff' : 'transparent') + ';"></button>';
+      return '<button data-pin="' + i + '" title="Q' + ev.per + ' ' + ev.clk + ' ' + ev.shooter + '" class="pin-btn" style="left:' + left + '%;top:' + (11 - sz/2) + 'px;width:' + sz + 'px;height:' + sz + 'px;background:' + col + ';border-color:' + (on ? '#fff' : 'transparent') + ';"></button>';
     }).join('');
     pins.querySelectorAll('[data-pin]').forEach(btn => btn.addEventListener('click', () => { state.playIdx = Number(btn.dataset.pin); state.eventT = 0; state.playing = true; syncUI(); startLoop(); }));
   }
 
   document.getElementById('event-list').innerHTML = NBA.events.map((ev, i) =>
-    '<button data-ev="' + i + '" class="ev-btn w-full text-left px-3.5 py-2 flex items-center justify-between gap-2 hover:opacity-90 transition">' +
-    '<div class="min-w-0"><div class="text-xs font-medium truncate">Q' + ev.per + ' ' + ev.clk + ' · ' + ev.shooter + '</div><div class="text-[11px] font-mono text-[var(--muted-foreground)]">' + ev.score + ' · ' + (ev.side === 'home' ? 'CLE' : 'NYK') + ' · ' + ev.distFt + ' ft</div></div>' +
-    '<span class="text-[10px] font-mono font-semibold shrink-0" style="color:' + (ev.made ? (ev.is3 ? '#d97706' : '#16a34a') : '#64748b') + '">' + (ev.isDunk ? 'DUNK' : ev.made ? (ev.is3 ? '3PT' : '2PT') : 'MISS') + '</span></button>'
+    '<button data-ev="' + i + '" class="ev-btn">' +
+    '<div style="min-width:0;"><div style="font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Q' + ev.per + ' ' + ev.clk + ' · ' + ev.shooter + '</div><div class="font-mono muted" style="font-size:11px;">' + ev.score + ' · ' + (ev.side === 'home' ? 'CLE' : 'NYK') + ' · ' + ev.distFt + ' ft</div></div>' +
+    '<span class="font-mono" style="font-size:10px;font-weight:700;flex-shrink:0;color:' + (ev.made ? (ev.is3 ? '#d97706' : '#16a34a') : '#64748b') + '">' + (ev.isDunk ? 'DUNK' : ev.made ? (ev.is3 ? '3PT' : '2PT') : 'MISS') + '</span></button>'
   ).join('');
   document.querySelectorAll('.ev-btn').forEach(b => b.addEventListener('click', () => { state.playIdx = Number(b.dataset.ev); state.eventT = 0; state.playing = true; syncUI(); startLoop(); }));
 
   document.getElementById('roster-readout').innerHTML =
-    '<div><span class="text-rose-400 font-semibold">CLE:</span> ' + NBA.home.roster.map(r => '#' + r.num + ' ' + r.short).join(', ') + '</div>' +
-    '<div><span class="text-blue-400 font-semibold">NYK:</span> ' + NBA.away.roster.map(r => '#' + r.num + ' ' + r.short).join(', ') + '</div>';
+    '<div><span style="color:#fb7185;font-weight:700;">CLE:</span> ' + NBA.home.roster.map(r => '#' + r.num + ' ' + r.short).join(', ') + '</div>' +
+    '<div><span style="color:#60a5fa;font-weight:700;">NYK:</span> ' + NBA.away.roster.map(r => '#' + r.num + ' ' + r.short).join(', ') + '</div>';
 
   document.getElementById('play-btn').addEventListener('click', () => { state.playing = !state.playing; if (state.playing) startLoop(); else { stopAnimation(); draw(0.016, 0.016); } });
   document.getElementById('mode-btn').addEventListener('click', () => { state.mode = state.mode === 'play' ? 'all' : 'play'; builtArcKey = null; syncUI(); draw(0.016, 0.016); });
@@ -950,17 +1045,16 @@ const NBA = /*__NBA_DATA__*/;
   canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
   canvas.addEventListener('wheel', e => { e.preventDefault(); if (state.camMode !== 'manual') { state.camMode = 'manual'; syncUI(); } state.radius = clamp(state.radius + e.deltaY*0.08, 18, 240); state.targetCam = null; draw(0.016, 0.016); }, { passive: false });
 
-  const pageShell = document.getElementById('page-shell'), viewerCol = document.getElementById('viewer-col'), sideCol = document.getElementById('side-col');
+  const pageShell = document.getElementById('page-shell'), mainGrid = document.getElementById('main-grid');
   const theaterBtn = document.getElementById('theater-btn'), fsBtn = document.getElementById('fs-btn'), stageFsBtn = document.getElementById('stage-fs-btn');
   function applyTheater() {
+    mainGrid.classList.toggle('theater', state.theater);
     if (state.theater) {
-      pageShell.classList.replace('max-w-7xl', 'max-w-none'); viewerCol.classList.replace('lg:col-span-8', 'lg:col-span-12');
-      sideCol.classList.remove('lg:col-span-4', 'space-y-3'); sideCol.classList.add('lg:col-span-12', 'grid', 'grid-cols-1', 'md:grid-cols-3', 'gap-3');
-      stageFrame.style.maxHeight = '78vh'; theaterBtn.textContent = 'Exit Theater'; theaterBtn.style.background = '#d97706'; theaterBtn.style.color = '#fff'; theaterBtn.style.borderColor = '#d97706';
+      pageShell.style.maxWidth = 'none'; stageFrame.style.maxHeight = '78vh';
+      theaterBtn.textContent = 'Exit Theater'; theaterBtn.style.background = '#d97706'; theaterBtn.style.color = '#fff'; theaterBtn.style.borderColor = '#d97706';
     } else {
-      pageShell.classList.replace('max-w-none', 'max-w-7xl'); viewerCol.classList.replace('lg:col-span-12', 'lg:col-span-8');
-      sideCol.classList.add('lg:col-span-4', 'space-y-3'); sideCol.classList.remove('lg:col-span-12', 'grid', 'grid-cols-1', 'md:grid-cols-3', 'gap-3');
-      stageFrame.style.maxHeight = ''; theaterBtn.textContent = 'Theater'; theaterBtn.style.background = ''; theaterBtn.style.color = ''; theaterBtn.style.borderColor = '';
+      pageShell.style.maxWidth = '1280px'; stageFrame.style.maxHeight = '';
+      theaterBtn.textContent = 'Theater'; theaterBtn.style.background = 'var(--card)'; theaterBtn.style.color = ''; theaterBtn.style.borderColor = '';
     }
     draw(0.016, 0.016); setTimeout(() => draw(0.016, 0.016), 190);
   }
