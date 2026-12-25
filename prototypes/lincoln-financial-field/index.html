@@ -102,6 +102,7 @@ for(let ri=0;ri<bowlRows.length;ri++){
  const row=bowlRows[ri],sectionMat=seatSectionMats[Math.floor(ri/3)%3];
  const pitch=1.18,path=roundedBowlPath(row.rx,row.rz,pitch);
  const im=new THREE.InstancedMesh(seatGeo,sectionMat,path.length);im.castShadow=false;im.receiveShadow=false;
+ const risers=new THREE.InstancedMesh(new THREE.BoxGeometry(1.16,.56,2.25),riserMats[ri%2],path.length);risers.castShadow=false;risers.receiveShadow=false;
  const dummy=new THREE.Object3D();let k=0;
  for(let j=0;j<path.length;j++){
   const p=path[j],prev=path[(j-1+path.length)%path.length],next=path[(j+1)%path.length];
@@ -109,15 +110,12 @@ for(let ri=0;ri<bowlRows.length;ri++){
   // On straight runs, leave broad radial gaps for vomitories and stairs.
   if(p.side<4&&aisleCuts.some(c=>Math.abs(p.t-c)<.012))continue;
   const yaw=Math.atan2(-tz,tx);
-  dummy.position.set(p.x,row.y,p.z);dummy.rotation.set(0,yaw,0);dummy.updateMatrix();im.setMatrixAt(k++,dummy.matrix);
-  // Row tread/riser follows the curve instead of using square continuous slabs.
-  const tread=box(stadium,1.16,.56,2.25,p.x,row.y-.55,p.z,riserMats[ri%2]);
-  tread.rotation.y=yaw;tread.castShadow=false;
+  dummy.position.set(p.x,row.y,p.z);dummy.rotation.set(0,yaw,0);dummy.updateMatrix();im.setMatrixAt(k,dummy.matrix);
+  dummy.position.set(p.x,row.y-.55,p.z);dummy.updateMatrix();risers.setMatrixAt(k,dummy.matrix);k++;
  }
- im.count=k;stadium.add(im);seatN+=k;
+ im.count=k;risers.count=k;stadium.add(im,risers);seatN+=k;
  // Deck fascia follows the same rounded perimeter, creating a continuous tier break.
  if(ri===11||ri===15){
-  const fascia=new THREE.Mesh(new THREE.BufferGeometry(),mats.dark);
   const points=roundedBowlPath(row.rx+2.1,row.rz+2.1,2.2).map(p=>new THREE.Vector3(p.x,row.y+1.0,p.z));
   const curve=new THREE.CatmullRomCurve3(points,true);
   const ring=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(160,points.length),.85,8,true),mats.dark);
