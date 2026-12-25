@@ -33,7 +33,9 @@ for(let z of [-160,160])box(stadium,400,.5,18,0,-1.5,z,roadMat);
 for(let x of [-190,190])box(stadium,18,.5,320,x,-1.5,0,roadMat);
 // Rectangular rounded stadium massing: lower bowl and upper deck arranged around field
 box(stadium,230,9,126,0,3,0,mats.dark);box(stadium,252,5,148,0,8,0,mats.concrete);
-const field=box(stadium,120,1,53.3,0,10,0,mats.grass);field.castShadow=false;field.receiveShadow=false;\n// A clean, shadow-free playing surface prevents roof-truss shadow-map artifacts on the turf.\nconst turfTop=new THREE.Mesh(new THREE.PlaneGeometry(120,53.3),mats.grass);turfTop.rotation.x=-Math.PI/2;turfTop.position.set(0,10.515,0);turfTop.castShadow=false;turfTop.receiveShadow=false;stadium.add(turfTop);
+const field=box(stadium,120,1,53.3,0,10,0,mats.grass);field.castShadow=false;field.receiveShadow=false;
+// A clean, shadow-free playing surface prevents roof-truss shadow-map artifacts on the turf.
+const turfTop=new THREE.Mesh(new THREE.PlaneGeometry(120,53.3),mats.grass);turfTop.rotation.x=-Math.PI/2;turfTop.position.set(0,10.515,0);turfTop.castShadow=false;turfTop.receiveShadow=false;stadium.add(turfTop);
 // Field lines and endzones
 for(let x=-60;x<=60;x+=5)box(stadium,.38,.12,53.3,x,10.58,0,mats.white);
 for(let z of [-26.65,26.65])box(stadium,120,.12,.38,0,10.58,z,mats.white);
