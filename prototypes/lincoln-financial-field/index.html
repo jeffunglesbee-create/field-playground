@@ -318,32 +318,6 @@ for(let side of [-1,1]){
  box(stadium,206,1.2,5,0,77,side*82,mats.dark);
  for(let x=-96;x<=96;x+=12)beam(stadium,[x,77,side*82],[x,85,side*82],.16,mats.steel);
 }
-// MILESTONE 5 · Field presentation and venue camera presets.
-const fieldCanvas=document.createElement('canvas');fieldCanvas.width=1024;fieldCanvas.height=512;
-const fieldCtx=fieldCanvas.getContext('2d');fieldCtx.clearRect(0,0,1024,512);
-fieldCtx.fillStyle='#f5f4ec';fieldCtx.font='900 92px Arial';fieldCtx.textAlign='center';fieldCtx.textBaseline='middle';
-fieldCtx.save();fieldCtx.translate(512,256);fieldCtx.rotate(-Math.PI/2);fieldCtx.fillText('EAGLES',0,0);fieldCtx.restore();
-const fieldTexture=new THREE.CanvasTexture(fieldCanvas);fieldTexture.colorSpace=THREE.SRGBColorSpace;
-const fieldMark=new THREE.Mesh(new THREE.PlaneGeometry(44,22),new THREE.MeshBasicMaterial({map:fieldTexture,transparent:true,depthWrite:false}));
-fieldMark.rotation.x=-Math.PI/2;fieldMark.position.set(0,10.59,0);stadium.add(fieldMark);
-const endTextCanvas=document.createElement('canvas');endTextCanvas.width=1024;endTextCanvas.height=256;
-const endTextCtx=endTextCanvas.getContext('2d');endTextCtx.fillStyle='#f5f4ec';endTextCtx.font='900 120px Arial';endTextCtx.textAlign='center';endTextCtx.textBaseline='middle';endTextCtx.fillText('EAGLES',512,128,900);
-const endTextTexture=new THREE.CanvasTexture(endTextCanvas);endTextTexture.colorSpace=THREE.SRGBColorSpace;
-for(let x of [-55,55]){
- const mark=new THREE.Mesh(new THREE.PlaneGeometry(34,8),new THREE.MeshBasicMaterial({map:endTextTexture,transparent:true,depthWrite:false}));
- mark.rotation.x=-Math.PI/2;mark.rotation.z=Math.PI/2;mark.position.set(x,10.61,0);stadium.add(mark);
-}
-// Field detail: hash marks, short yard ticks and sideline boundaries.
-for(let x=-55;x<=55;x+=5){
- for(let z of [-4.45,4.45])box(stadium,.28,.08,.85,x,10.62,z,mats.white);
-}
-for(let z of [-27.1,27.1])box(stadium,120,.08,.28,0,10.62,z,mats.white);
-for(let x=-55;x<=55;x+=10){
- for(let z of [-1.8,1.8])box(stadium,.22,.08,.42,x,10.62,z,mats.white);
-}
-// Subtle midfield stripe and coaching-box boundaries.
-box(stadium,.22,.08,53.3,0,10.62,0,mats.white);
-for(let x of [-60,60])for(let z of [-8,8])box(stadium,.22,.08,.22,x,10.62,z,mats.white);
 // Goal posts
 for(let x of [-61,61]){beam(stadium,[x,11,0],[x,20,0],.35,new THREE.MeshStandardMaterial({color:0xe9c52a,metalness:.3}));beam(stadium,[x,20,-3],[x,20,3],.25,new THREE.MeshStandardMaterial({color:0xe9c52a}));beam(stadium,[x,20,-3],[x,31,-3],.2,new THREE.MeshStandardMaterial({color:0xe9c52a}));beam(stadium,[x,20,3],[x,31,3],.2,new THREE.MeshStandardMaterial({color:0xe9c52a}));}
 // Scoreboards
