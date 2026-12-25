@@ -67,22 +67,25 @@ function roundedBowlPath(rx,rz,radius,spacing){
  return pts;
 }
 function buildSeatGeometry(){
+ // One detailed seat assembled into a single reusable geometry for efficient instancing.
  const parts=[
   {g:new THREE.BoxGeometry(.94,.13,.72),y:0,z:.02},
   {g:new THREE.BoxGeometry(.94,.55,.105),y:.31,z:-.30},
-  {g:new THREE.BoxGeometry(.09,.10,.58),y:.16,z:.02},
-  {g:new THREE.BoxGeometry(.09,.10,.58),y:.16,z:.02},
-  {g:new THREE.BoxGeometry(.10,.22,.10),y:-.11,z:.08},
-  {g:new THREE.BoxGeometry(.10,.22,.10),y:-.11,z:-.22}
+  {g:new THREE.BoxGeometry(.09,.10,.58),y:.16,z:.02,x:-.47},
+  {g:new THREE.BoxGeometry(.09,.10,.58),y:.16,z:.02,x:.47},
+  {g:new THREE.BoxGeometry(.10,.22,.10),y:-.11,z:.08,x:-.40},
+  {g:new THREE.BoxGeometry(.10,.22,.10),y:-.11,z:-.22,x:.40},
+  // Separate padded seat cushion and inset back pad give the seat a readable profile.
+  {g:new THREE.BoxGeometry(.78,.075,.56),y:.105,z:.045},
+  {g:new THREE.BoxGeometry(.78,.36,.045),y:.34,z:-.225},
+  // Cup-holder wells are part of the shared seat mesh, not separate scene objects.
+  {g:new THREE.CylinderGeometry(.072,.072,.045,10),y:.235,z:.035,x:-.47},
+  {g:new THREE.CylinderGeometry(.072,.072,.045,10),y:.235,z:.035,x:.47}
  ];
  const positions=[],indices=[];let offset=0;
- for(let i=0;i<parts.length;i++){
-  const p=parts[i],a=p.g.getAttribute('position');
-  for(let j=0;j<a.count;j++){
-   let x=a.getX(j),y=a.getY(j)+p.y,z=a.getZ(j)+p.z;
-   if(i===2)x-=.47;if(i===3)x+=.47;
-   positions.push(x,y,z);
-  }
+ for(const p of parts){
+  const a=p.g.getAttribute('position'),px=p.x||0;
+  for(let j=0;j<a.count;j++)positions.push(a.getX(j)+px,a.getY(j)+p.y,a.getZ(j)+p.z);
   const idx=p.g.index.array;for(let j=0;j<idx.length;j++)indices.push(idx[j]+offset);
   offset+=a.count;p.g.dispose();
  }
@@ -110,6 +113,7 @@ const bowlRows=[
  ...Array.from({length:13},(_,i)=>({deck:'upper',y:47+i*1.68,rx:102+i*2.45,rz:69+i*1.92}))
 ];
 const aisleCuts=[.105,.29,.50,.71,.895];
+const railMat=new THREE.MeshStandardMaterial({color:0x9aa7ad,metalness:.75,roughness:.28});
 const seatSectionMats=[
  new THREE.MeshStandardMaterial({color:0x123b60,roughness:.72,metalness:.03}),
  new THREE.MeshStandardMaterial({color:0x17476b,roughness:.72,metalness:.03}),
@@ -208,7 +212,6 @@ for(let x of [-135,135])for(let z of [-105,105]){
 // MILESTONE 2 · Premium club and suite architecture.
 const suiteGlass=new THREE.MeshStandardMaterial({color:0x254b60,metalness:.22,roughness:.2,emissive:0x0b1b25,emissiveIntensity:.22});
 const suiteWarm=new THREE.MeshStandardMaterial({color:0x8a7560,roughness:.8});
-const railMat=new THREE.MeshStandardMaterial({color:0x9aa7ad,metalness:.75,roughness:.28});
 for(const side of [-1,1]){
  const z=side*88;
  box(stadium,214,7,13,0,43,z,mats.dark);
