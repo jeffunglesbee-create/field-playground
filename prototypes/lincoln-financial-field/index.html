@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const canvas=document.querySelector('#view'),stage=document.querySelector('#stage');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb5c8);scene.fog=new THREE.Fog(0x9bb5c8,500,1300);
 const camera=new THREE.PerspectiveCamera(42,1,.5,2500);const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.055;controls.maxPolarAngle=Math.PI*.49;controls.minDistance=65;controls.maxDistance=1200;controls.target.set(0,45,0);
 const mats={brick:new THREE.MeshStandardMaterial({color:0x874b3d,roughness:.92}),concrete:new THREE.MeshStandardMaterial({color:0x777d80,roughness:.9}),dark:new THREE.MeshStandardMaterial({color:0x202a32,roughness:.8}),steel:new THREE.MeshStandardMaterial({color:0x87949b,metalness:.78,roughness:.34}),seat:new THREE.MeshStandardMaterial({color:0x173d62,roughness:.8}),seatAlt:new THREE.MeshStandardMaterial({color:0x254f72,roughness:.8}),grass:new THREE.MeshStandardMaterial({color:0x397d43,roughness:1}),white:new THREE.MeshStandardMaterial({color:0xf0f0e8,roughness:.7}),glass:new THREE.MeshStandardMaterial({color:0x315467,metalness:.35,roughness:.18}),red:new THREE.MeshStandardMaterial({color:0x9f292c,roughness:.8})};
@@ -89,8 +89,27 @@ function canopy(side){
 }
 canopy(-1);canopy(1);
 // No continuous circular roof truss: the real venue reads as two separate wing canopies.
-// Four corner light standards and lamp banks
-for(let x of [-135,135])for(let z of [-105,105]){beam(stadium,[x,55,z],[x,104,z],1.3,mats.steel);box(stadium,16,5,4,x,105,z,new THREE.MeshStandardMaterial({color:0xf3f0dc,emissive:0xffe9bc,emissiveIntensity:2}));}
+// Four corner light standards and lamp banks with real stadium-facing floodlights.
+const lampMat=new THREE.MeshStandardMaterial({color:0xfff1d0,emissive:0xffe3a1,emissiveIntensity:3.2});
+for(let x of [-135,135])for(let z of [-105,105]){
+ beam(stadium,[x,55,z],[x,104,z],1.3,mats.steel);
+ box(stadium,16,5,4,x,105,z,lampMat);
+ const flood=new THREE.SpotLight(0xffe9c4,0,330,Math.PI/3.1,.55,1.4);
+ flood.position.set(x,103,z);flood.target.position.set(x*.28,8,z*.28);
+ stadium.add(flood);stadium.add(flood.target);flood.castShadow=false;
+ if(!window.__fieldFloods)window.__fieldFloods=[];window.__fieldFloods.push(flood);
+}
+// Field detail: hash marks, short yard ticks and sideline boundaries.
+for(let x=-55;x<=55;x+=5){
+ for(let z of [-4.45,4.45])box(stadium,.28,.08,.85,x,10.62,z,mats.white);
+}
+for(let z of [-27.1,27.1])box(stadium,120,.08,.28,0,10.62,z,mats.white);
+for(let x=-55;x<=55;x+=10){
+ for(let z of [-1.8,1.8])box(stadium,.22,.08,.42,x,10.62,z,mats.white);
+}
+// Subtle midfield stripe and coaching-box boundaries.
+box(stadium,.22,.08,53.3,0,10.62,0,mats.white);
+for(let x of [-60,60])for(let z of [-8,8])box(stadium,.22,.08,.22,x,10.62,z,mats.white);
 // Goal posts
 for(let x of [-61,61]){beam(stadium,[x,11,0],[x,20,0],.35,new THREE.MeshStandardMaterial({color:0xe9c52a,metalness:.3}));beam(stadium,[x,20,-3],[x,20,3],.25,new THREE.MeshStandardMaterial({color:0xe9c52a}));beam(stadium,[x,20,-3],[x,31,-3],.2,new THREE.MeshStandardMaterial({color:0xe9c52a}));beam(stadium,[x,20,3],[x,31,3],.2,new THREE.MeshStandardMaterial({color:0xe9c52a}));}
 // Scoreboards
@@ -102,10 +121,10 @@ for(let side of [-1,1])for(let i=0;i<45;i++){let x=(i-22)*10;box(stadium,6,.08,2
 // lighting
 const hemi=new THREE.HemisphereLight(0xe3f0ff,0x34402e,2.0);scene.add(hemi);const sun=new THREE.DirectionalLight(0xfff0d8,3.4);sun.position.set(-180,280,150);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-300;sun.shadow.camera.right=300;sun.shadow.camera.top=300;sun.shadow.camera.bottom=-300;scene.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshStandardMaterial({color:0x52614f,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-7;ground.receiveShadow=true;scene.add(ground);
-const cams={aerial:{p:[240,230,270],t:[0,40,0],label:'Aerial overview · orbit to explore'},interior:{p:[15,92,155],t:[0,38,0],label:'Interior bowl · seating and roof geometry'},roof:{p:[-175,140,75],t:[0,83,0],label:'Roof structure · steel trusses and canopies'},field:{p:[8,24,78],t:[0,25,0],label:'Field level · playing surface and lower bowl'}};
+const cams={aerial:{p:[240,230,270],t:[0,40,0],label:'Aerial overview · orbit to explore'},interior:{p:[15,92,155],t:[0,38,0],label:'Interior bowl · seating and roof geometry'},roof:{p:[-175,140,75],t:[0,83,0],label:'Roof structure · steel trusses and canopies'},field:{p:[0,42,118],t:[0,18,0],label:'Field level · playing surface and lower bowl'}};
 function setCam(k){let c=cams[k];camera.position.set(...c.p);controls.target.set(...c.t);controls.update();document.querySelector('#viewlabel').textContent=c.label;document.querySelectorAll('[data-cam]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cam===k)))}
 document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>setCam(b.dataset.cam));
-let night=false,showLabels=true;function setLighting(n){night=n;scene.background.set(n?0x050b16:0x9bb5c8);scene.fog.color.copy(scene.background);hemi.intensity=n?.35:2;sun.intensity=n?.18:3.4;renderer.toneMappingExposure=n?1.35:1.08;document.querySelector('#day').setAttribute('aria-pressed',String(!n));document.querySelector('#night').setAttribute('aria-pressed',String(n));}
+let night=false,showLabels=true;function setLighting(n){night=n;scene.background.set(n?0x050b16:0x9bb5c8);scene.fog.color.copy(scene.background);hemi.intensity=n?.82:2;sun.intensity=n?0:3.4;renderer.toneMappingExposure=n?1.65:1.08;for(const flood of (window.__fieldFloods||[]))flood.intensity=n?950:0;document.querySelector('#day').setAttribute('aria-pressed',String(!n));document.querySelector('#night').setAttribute('aria-pressed',String(n));}
 document.querySelector('#day').onclick=()=>setLighting(false);document.querySelector('#night').onclick=()=>setLighting(true);document.querySelector('#reset').onclick=()=>setCam('aerial');document.querySelector('#labels').onclick=()=>{showLabels=!showLabels;document.querySelector('#labels').textContent='Labels: '+(showLabels?'on':'off')};
 const ro=new ResizeObserver(()=>{let w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()});ro.observe(stage);
 document.querySelector('#status').textContent='PROCEDURAL MESH · '+seatN.toLocaleString()+' INSTANCED SEATS · ORBIT ENABLED';
