@@ -65,7 +65,7 @@ const seatSectionMats=[
  new THREE.MeshStandardMaterial({color:0x2c5b7b,roughness:.82})
 ];
 const aisleFractions=[-.68,-.34,0,.34,.68];
-function isAisle(t){return aisleFractions.some(a=>Math.abs(t-a)<.038)}
+function isAisle(t){return aisleFractions.some(a=>Math.abs(t-a)<.012)}
 for(let ri=0;ri<bowlRows.length;ri++){
  const row=bowlRows[ri],sectionMat=seatSectionMats[Math.floor(ri/3)%3];
  const pitch=1.22;
@@ -86,7 +86,7 @@ for(let ri=0;ri<bowlRows.length;ri++){
   }
   im.count=k;stadium.add(im);seatN+=k;
   // Continuous concrete tread/riser under each row, broken at the five aisle cuts.
-  const segments=[[-1,-.72],[-.64,-.38],[-.30,-.04],[.04,.30],[.38,.64],[.72,1]];
+  const segments=[[-1,-.692],[-.668,-.352],[-.328,-.012],[.012,.328],[.352,.668],[.692,1]];
   for(const [lo,hi] of segments){
    let x,z,w,d;
    if(side===0||side===2){x=((lo+hi)/2)*row.rx;w=(hi-lo)*row.rx*2;z=side===0?-row.rz+1.0:row.rz-1.0;d=2.35}
