@@ -43,70 +43,110 @@ for(let x of [-60,-50,50,60])box(stadium,10,.14,53.3,x,10.58,0,mats.red);
 for(let x of [-50,50])for(let z of [-22,22])box(stadium,1,.15,1,x,10.65,z,mats.white);
 
 // Rounded-rectangle seating bowl: continuous swept perimeter with clipped, radiused corners.
+// Seating bowl: evenly sampled rounded-rectangle paths, individually detailed seats,
+// continuous curved tread ribbons and genuinely open radial aisle corridors.
 function roundedBowlPath(rx,rz,radius,spacing){
- const pts=[],r=Math.min(radius,rx*.45,rz*.7),corners=[
-  {cx:rx-r,cz:-rz+r,start:-Math.PI/2,end:0},
-  {cx:rx-r,cz:rz-r,start:0,end:Math.PI/2},
-  {cx:-rx+r,cz:rz-r,start:Math.PI/2,end:Math.PI},
-  {cx:-rx+r,cz:-rz+r,start:Math.PI,end:Math.PI*1.5}
- ];
- // Clockwise path: upper straight, right rounded end, lower straight, left rounded end.
- const add=(x,z,tx,tz)=>pts.push({x,z,tx,tz});
- const topZ=-rz,botZ=rz;
- const steps=Math.max(8,Math.ceil((2*(rx-r)+Math.PI*r)/spacing));
- for(let i=0;i<=steps;i++){const x=-rx+r+(2*(rx-r))*i/steps;add(x,topZ,1,0)}
- for(let i=0;i<=12;i++){const q=-Math.PI/2+(Math.PI/2)*i/12;add(rx-r+r*Math.cos(q),-rz+r+r*Math.sin(q),-Math.sin(q),Math.cos(q))}
- for(let i=0;i<=Math.max(8,Math.ceil(2*(rz-r)/spacing));i++){const z=-rz+r+(2*(rz-r))*i/Math.max(8,Math.ceil(2*(rz-r)/spacing));add(rx,z,0,1)}
- for(let i=0;i<=12;i++){const q=(Math.PI/2)*i/12;add(rx-r+r*Math.cos(q),rz-r+r*Math.sin(q),-Math.sin(q),Math.cos(q))}
- for(let i=0;i<=steps;i++){const x=rx-r-(2*(rx-r))*i/steps;add(x,rz,-1,0)}
- for(let i=0;i<=12;i++){const q=Math.PI/2+(Math.PI/2)*i/12;add(-rx+r+r*Math.cos(q),rz-r+r*Math.sin(q),-Math.sin(q),Math.cos(q))}
- for(let i=0;i<=Math.max(8,Math.ceil(2*(rz-r)/spacing));i++){const z=rz-r-(2*(rz-r))*i/Math.max(8,Math.ceil(2*(rz-r)/spacing));add(-rx,z,0,-1)}
- for(let i=0;i<=12;i++){const q=Math.PI+(Math.PI/2)*i/12;add(-rx+r+r*Math.cos(q),-rz+r+r*Math.sin(q),-Math.sin(q),Math.cos(q))}
+ const r=Math.min(radius,rx*.42,rz*.55),segments=[];
+ const line=(ax,az,bx,bz)=>{const len=Math.hypot(bx-ax,bz-az);segments.push({len,at:t=>({x:ax+(bx-ax)*t,z:az+(bz-az)*t,tx:(bx-ax)/len,tz:(bz-az)/len})});};
+ const arc=(cx,cz,a0,a1)=>{const len=Math.abs(a1-a0)*r;segments.push({len,at:t=>{const a=a0+(a1-a0)*t;return{x:cx+r*Math.cos(a),z:cz+r*Math.sin(a),tx:-Math.sin(a)*Math.sign(a1-a0),tz:Math.cos(a)*Math.sign(a1-a0)}}});};
+ // Start at the middle of the near long side and travel clockwise.
+ line(-rx+r,-rz,rx-r,-rz);
+ arc(rx-r,-rz+r,-Math.PI/2,0);
+ line(rx,-rz+r,rx,rz-r);
+ arc(rx-r,rz-r,0,Math.PI/2);
+ line(rx-r,rz,-rx+r,rz);
+ arc(-rx+r,rz-r,Math.PI/2,Math.PI);
+ line(-rx,rz-r,-rx,-rz+r);
+ arc(-rx+r,-rz+r,Math.PI,Math.PI*1.5);
+ const total=segments.reduce((a,b)=>a+b.len,0),count=Math.ceil(total/spacing),pts=[];
+ for(let i=0;i<count;i++){
+  let d=i*total/count,seg=segments[0];
+  for(const candidate of segments){if(d<=candidate.len){seg=candidate;break;}d-=candidate.len;}
+  pts.push(seg.at(Math.max(0,Math.min(1,d/seg.len))));
+ }
  return pts;
 }
 function buildSeatGeometry(){
- const parts=[{g:new THREE.BoxGeometry(1.08,.14,.76),y:0,z:.02},{g:new THREE.BoxGeometry(1.08,.58,.12),y:.32,z:-.30}],positions=[],indices=[];let offset=0;
- for(const p of parts){const a=p.g.getAttribute('position');for(let i=0;i<a.count;i++)positions.push(a.getX(i),a.getY(i)+p.y,a.getZ(i)+p.z);const idx=p.g.index.array;for(let i=0;i<idx.length;i++)indices.push(idx[i]+offset);offset+=a.count;p.g.dispose();}
+ const parts=[
+  {g:new THREE.BoxGeometry(.94,.13,.72),y:0,z:.02},
+  {g:new THREE.BoxGeometry(.94,.55,.105),y:.31,z:-.30},
+  {g:new THREE.BoxGeometry(.09,.10,.58),y:.16,z:.02},
+  {g:new THREE.BoxGeometry(.09,.10,.58),y:.16,z:.02},
+  {g:new THREE.BoxGeometry(.10,.22,.10),y:-.11,z:.08},
+  {g:new THREE.BoxGeometry(.10,.22,.10),y:-.11,z:-.22}
+ ];
+ const positions=[],indices=[];let offset=0;
+ for(let i=0;i<parts.length;i++){
+  const p=parts[i],a=p.g.getAttribute('position');
+  for(let j=0;j<a.count;j++){
+   let x=a.getX(j),y=a.getY(j)+p.y,z=a.getZ(j)+p.z;
+   if(i===2)x-=.47;if(i===3)x+=.47;
+   positions.push(x,y,z);
+  }
+  const idx=p.g.index.array;for(let j=0;j<idx.length;j++)indices.push(idx[j]+offset);
+  offset+=a.count;p.g.dispose();
+ }
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();return g;
+}
+function makeCurvedTread(path,y,depth,material,skipAisles=true){
+ const verts=[],indices=[];
+ for(let j=0;j<path.length;j++){
+  const t=j/path.length;if(skipAisles&&aisleCuts.some(c=>Math.abs(t-c)<.018))continue;
+  const a=path[j],b=path[(j+1)%path.length];
+  const ar=Math.hypot(a.x,a.z),br=Math.hypot(b.x,b.z);
+  const anx=a.x/ar,anz=a.z/ar,bnx=b.x/br,bnz=b.z/br;
+  const base=verts.length/3;
+  verts.push(a.x-anx*depth/2,y,a.z-anz*depth/2,a.x+anx*depth/2,y,a.z+anz*depth/2,
+             b.x+bnx*depth/2,y,b.z+bnz*depth/2,b.x-bnx*depth/2,y,b.z-bnz*depth/2);
+  indices.push(base,base+1,base+2,base,base+2,base+3);
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();
+ const mesh=new THREE.Mesh(g,material);mesh.material.side=THREE.DoubleSide;mesh.receiveShadow=true;stadium.add(mesh);return mesh;
 }
 const seatGeo=buildSeatGeometry();let seatN=0;
 const bowlRows=[
- ...Array.from({length:13},(_,i)=>({deck:'lower',y:14+i*1.85,rx:78+i*2.55,rz:50+i*2.05})),
- ...Array.from({length:5},(_,i)=>({deck:'club',y:40+i*1.65,rx:91+i*2.4,rz:61+i*1.9})),
- ...Array.from({length:13},(_,i)=>({deck:'upper',y:49+i*1.75,rx:103+i*2.6,rz:71+i*2.05}))
+ ...Array.from({length:13},(_,i)=>({deck:'lower',y:14+i*1.78,rx:78+i*2.45,rz:50+i*1.92})),
+ ...Array.from({length:5},(_,i)=>({deck:'club',y:38+i*1.72,rx:91+i*2.3,rz:60+i*1.82})),
+ ...Array.from({length:13},(_,i)=>({deck:'upper',y:47+i*1.68,rx:102+i*2.45,rz:69+i*1.92}))
 ];
-const riserMats=[new THREE.MeshStandardMaterial({color:0x858b8e,roughness:.95}),new THREE.MeshStandardMaterial({color:0x68747b,roughness:.95})];
-const aisleMat=new THREE.MeshStandardMaterial({color:0xaab1b3,roughness:.9});
-const seatSectionMats=[new THREE.MeshStandardMaterial({color:0x123657,roughness:.82}),new THREE.MeshStandardMaterial({color:0x1d4c70,roughness:.82}),new THREE.MeshStandardMaterial({color:0x2c5b7b,roughness:.82})];
 const aisleCuts=[.105,.29,.50,.71,.895];
+const seatSectionMats=[
+ new THREE.MeshStandardMaterial({color:0x123b60,roughness:.72,metalness:.03}),
+ new THREE.MeshStandardMaterial({color:0x17476b,roughness:.72,metalness:.03}),
+ new THREE.MeshStandardMaterial({color:0x205477,roughness:.72,metalness:.03})
+];
+const treadMats=[new THREE.MeshStandardMaterial({color:0x747e84,roughness:.94}),new THREE.MeshStandardMaterial({color:0x626e75,roughness:.94})];
+const aisleMat=new THREE.MeshStandardMaterial({color:0xadb5b8,roughness:.92});
 for(let ri=0;ri<bowlRows.length;ri++){
- const row=bowlRows[ri],path=roundedBowlPath(row.rx,row.rz,Math.min(38,row.rz*.48),1.22);
+ const row=bowlRows[ri],path=roundedBowlPath(row.rx,row.rz,Math.min(32,row.rz*.42),1.12);
  const im=new THREE.InstancedMesh(seatGeo,seatSectionMats[Math.floor(ri/3)%3],path.length);
  im.castShadow=false;im.receiveShadow=false;const dummy=new THREE.Object3D();let k=0;
  for(let j=0;j<path.length;j++){
-  const t=j/path.length;if(aisleCuts.some(c=>Math.abs(t-c)<.009))continue;
+  const t=j/path.length;if(aisleCuts.some(c=>Math.abs(t-c)<.019))continue;
   const p=path[j],angle=Math.atan2(-p.tz,p.tx);
-  dummy.position.set(p.x,row.y,p.z);dummy.rotation.y=angle;dummy.updateMatrix();im.setMatrixAt(k++,dummy.matrix);
+  dummy.position.set(p.x,row.y+.17,p.z);dummy.rotation.y=angle;dummy.updateMatrix();im.setMatrixAt(k++,dummy.matrix);
  }
- im.count=k;stadium.add(im);seatN+=k;
- // Curved concrete row risers, split only at aisle corridors.
- for(let j=0;j<path.length;j+=3){
-  const t=j/path.length;if(aisleCuts.some(c=>Math.abs(t-c)<.012))continue;
-  const p=path[j],angle=Math.atan2(p.tz,p.tx);
-  const tread=box(stadium,3.8,.62,2.25,p.x,row.y-.55,p.z,riserMats[ri%2]);tread.rotation.y=angle;
- }
- // Broad curved fascia bands mark the deck breaks without square corners.
- if(ri===12||ri===17){
-  for(let j=0;j<path.length;j+=4){const p=path[j],angle=Math.atan2(p.tz,p.tx);const fascia=box(stadium,5.2,1.8,2.8,p.x,row.y+1.0,p.z,mats.dark);fascia.rotation.y=angle;}
+ im.count=k;im.instanceMatrix.needsUpdate=true;stadium.add(im);seatN+=k;
+ // One continuous, curved concrete tread under each row; no oversized rectangular planks.
+ makeCurvedTread(path,row.y-.34,1.05,treadMats[ri%2],true);
+ // Fine front nosing follows the same curved row line.
+ makeCurvedTread(path,row.y-.48,.10,mats.white,true);
+}
+// Radial aisles: stepped flights with consistent width and a continuous landing at each deck.
+for(const rowIndex of [1,5,9,13,17,21,25,30]){
+ const row=bowlRows[rowIndex],path=roundedBowlPath(row.rx+1.0,row.rz+1.0,Math.min(32,row.rz*.42),1.2);
+ for(const cut of aisleCuts){
+  const p=path[Math.floor(cut*path.length)],angle=Math.atan2(-p.tz,p.tx);
+  for(let step=0;step<9;step++){
+   const tread=box(stadium,2.8,.22,1.05,p.x,row.y-1.0+step*.28,p.z,aisleMat);
+   tread.rotation.y=angle;
+  }
  }
 }
-// Five continuous radial aisle ribbons follow the curved seating perimeter.
-for(const rowIndex of [1,5,9,12,15,19,23,29]){
- const row=bowlRows[rowIndex],path=roundedBowlPath(row.rx+1.4,row.rz+1.4,Math.min(38,row.rz*.48),1.5);
- for(const cut of aisleCuts){const idx=Math.floor(cut*path.length),p=path[idx];for(let step=0;step<8;step++){
-  const tread=box(stadium,3.4,.28,1.35,p.x,row.y-1.1+step*.34,p.z,aisleMat);
-  tread.rotation.y=Math.atan2(p.tz,p.tx);
- }}
+// Deck fascia and concourse lips are continuous curved bands, not repeated boxes.
+for(const ri of [12,17,30]){
+ const row=bowlRows[ri],path=roundedBowlPath(row.rx+1.1,row.rz+1.1,Math.min(32,row.rz*.42),1.0);
+ makeCurvedTread(path,row.y+.72,1.55,mats.dark,false);
 }
 // Vomitory portals and concourse openings behind the seating decks.
 for(let side of [-1,1])for(let x of [-96,-48,0,48,96]){
