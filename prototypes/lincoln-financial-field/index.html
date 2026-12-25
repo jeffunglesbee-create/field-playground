@@ -9,7 +9,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 </head>
 <body><div id="app">
-<header class="top"><div><div class="eyebrow">FIELD / VENUE LAB · PROCEDURAL ARCHITECTURE</div><div class="title">Lincoln Financial Field <span style="color:#8fa4b4;font-weight:450">— Philadelphia</span></div></div><div class="actions"><button data-cam="aerial" aria-pressed="true">Aerial</button><button data-cam="interior">Interior</button><button data-cam="roof">Roof structure</button><button data-cam="field">Field level</button><button data-cam="campus">Campus</button></div></header>
+<header class="top"><div><div class="eyebrow">FIELD / VENUE LAB · PROCEDURAL ARCHITECTURE</div><div class="title">Lincoln Financial Field <span style="color:#8fa4b4;font-weight:450">— Philadelphia</span></div></div><div class="actions"><button data-cam="aerial" aria-pressed="true">Aerial</button><button data-cam="interior">Interior</button><button data-cam="roof">Roof structure</button><button data-cam="field">Field level</button><button data-cam="endzone">End zone</button><button data-cam="suite">Club / suites</button><button data-cam="campus">Campus</button></div></header>
 <main id="stage"><canvas id="view" aria-label="Interactive 3D procedural model of Lincoln Financial Field"></canvas><div class="hud"><strong>LINCOLN FINANCIAL FIELD</strong><span>Procedural architectural study · 1 unit = 1 metre</span><span id="viewlabel">Aerial overview · orbit to explore</span></div></main>
 <footer class="bottom"><button id="day">Daylight</button><button id="night">Night</button><button id="labels">Labels: on</button><span class="spacer"></span><span class="status" id="status">WEBGL · INITIALIZING</span><button id="reset">Reset view</button></footer>
 </div>
@@ -151,6 +151,68 @@ for(let x of [-135,135])for(let z of [-105,105]){
  flood.position.set(x,103,z);flood.target.position.set(x*.28,8,z*.28);
  stadium.add(flood);stadium.add(flood.target);flood.castShadow=false;
  if(!window.__fieldFloods)window.__fieldFloods=[];window.__fieldFloods.push(flood);
+}
+// MILESTONE 2 · Premium club and suite architecture.
+const suiteGlass=new THREE.MeshStandardMaterial({color:0x254b60,metalness:.22,roughness:.2,emissive:0x0b1b25,emissiveIntensity:.22});
+const suiteWarm=new THREE.MeshStandardMaterial({color:0x8a7560,roughness:.8});
+const railMat=new THREE.MeshStandardMaterial({color:0x9aa7ad,metalness:.75,roughness:.28});
+for(const side of [-1,1]){
+ const z=side*88;
+ box(stadium,214,7,13,0,43,z,mats.dark);
+ box(stadium,208,5,1.1,0,44.2,z+side*6.2,suiteGlass);
+ box(stadium,216,1.1,16,0,47.2,z+side*2,suiteWarm);
+ box(stadium,220,1.1,18,0,39.4,z+side*1,mats.concrete);
+ for(let x=-101;x<=101;x+=12){box(stadium,.65,6,1.6,x,44,z+side*6.8,railMat);box(stadium,1.2,5,8,x,44,z+side*2,mats.dark);}
+ for(let x=-108;x<=108;x+=4)beam(stadium,[x,48,side*70],[x,51,side*70],.10,railMat);
+ beam(stadium,[-110,51,side*70],[110,51,side*70],.16,railMat);
+ for(let x=-96;x<=96;x+=24){
+  box(stadium,21,7,11,x,56,side*82,suiteGlass);
+  box(stadium,22,1.2,12,x,52.2,side*82,suiteWarm);
+  box(stadium,22,.7,12,x,60,side*82,mats.dark);
+  box(stadium,18,.55,.45,x,57.2,side*76.2,lampMat);
+ }
+}
+// MILESTONE 3 · Section identity, safety rails and circulation detail.
+for(let side of [-1,1])for(let i=0;i<8;i++){
+ const x=-105+i*30,sectionCanvas=document.createElement('canvas');sectionCanvas.width=256;sectionCanvas.height=128;
+ const sectionCtx=sectionCanvas.getContext('2d');sectionCtx.fillStyle='#09243a';sectionCtx.fillRect(0,0,256,128);
+ sectionCtx.fillStyle='#f5f6f3';sectionCtx.font='bold 54px Arial';sectionCtx.textAlign='center';sectionCtx.textBaseline='middle';sectionCtx.fillText(String(101+i*2),128,65);
+ const tex=new THREE.CanvasTexture(sectionCanvas);tex.colorSpace=THREE.SRGBColorSpace;
+ const signMatLocal=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide});
+ const sign=box(stadium,8,4.5,.5,x,36,side*83,signMatLocal);sign.castShadow=false;
+}
+for(let side of [-1,1]){
+ for(let z of [-1,1])for(let x=-104;x<=104;x+=4)beam(stadium,[x,38,side*z*74],[x,41,side*z*74],.075,railMat);
+ for(let x of [-86,-43,0,43,86])for(let y of [36,58]){
+  box(stadium,9,8,2.4,x,y,side*87,mats.dark);
+  box(stadium,6.4,5.4,2.6,x,y,side*85.7,suiteGlass);
+  box(stadium,10,.5,3,x,y-4,side*87,railMat);
+ }
+}
+// MILESTONE 4 · Roof truss depth, cantilever ribs and underside catwalks.
+for(let side of [-1,1]){
+ for(let x=-96;x<=96;x+=16){
+  const u=x/220+.5,wing=Math.pow(Math.sin(Math.PI*u),.55),y=79+12*Math.sin(Math.PI*u);
+  beam(stadium,[x,y+1,side*72],[x,y+8+4*wing,side*(72+48*wing)],.42,mats.steel);
+  beam(stadium,[x,y+8+4*wing,side*(72+48*wing)],[x+7,y+8+4*wing,side*(72+48*wing)],.3,mats.steel);
+ }
+ box(stadium,206,1.2,5,0,77,side*82,mats.dark);
+ for(let x=-96;x<=96;x+=12)beam(stadium,[x,77,side*82],[x,85,side*82],.16,mats.steel);
+}
+// MILESTONE 5 · Field presentation and venue camera presets.
+const fieldCanvas=document.createElement('canvas');fieldCanvas.width=1024;fieldCanvas.height=512;
+const fieldCtx=fieldCanvas.getContext('2d');fieldCtx.clearRect(0,0,1024,512);
+fieldCtx.fillStyle='#f5f4ec';fieldCtx.font='900 92px Arial';fieldCtx.textAlign='center';fieldCtx.textBaseline='middle';
+fieldCtx.save();fieldCtx.translate(512,256);fieldCtx.rotate(-Math.PI/2);fieldCtx.fillText('EAGLES',0,0);fieldCtx.restore();
+const fieldTexture=new THREE.CanvasTexture(fieldCanvas);fieldTexture.colorSpace=THREE.SRGBColorSpace;
+const fieldMark=new THREE.Mesh(new THREE.PlaneGeometry(44,22),new THREE.MeshBasicMaterial({map:fieldTexture,transparent:true,depthWrite:false}));
+fieldMark.rotation.x=-Math.PI/2;fieldMark.position.set(0,10.59,0);stadium.add(fieldMark);
+const endTextCanvas=document.createElement('canvas');endTextCanvas.width=1024;endTextCanvas.height=256;
+const endTextCtx=endTextCanvas.getContext('2d');endTextCtx.fillStyle='#f5f4ec';endTextCtx.font='900 120px Arial';endTextCtx.textAlign='center';endTextCtx.textBaseline='middle';endTextCtx.fillText('EAGLES',512,128,900);
+const endTextTexture=new THREE.CanvasTexture(endTextCanvas);endTextTexture.colorSpace=THREE.SRGBColorSpace;
+for(let x of [-55,55]){
+ const mark=new THREE.Mesh(new THREE.PlaneGeometry(34,8),new THREE.MeshBasicMaterial({map:endTextTexture,transparent:true,depthWrite:false}));
+ mark.rotation.x=-Math.PI/2;mark.rotation.z=Math.PI/2;mark.position.set(x,10.61,0);stadium.add(mark);
 }
 // Field detail: hash marks, short yard ticks and sideline boundaries.
 for(let x=-55;x<=55;x+=5){
@@ -302,7 +364,7 @@ for(let side of [-1,1])for(let z of [-190,190]){
 // lighting
 const hemi=new THREE.HemisphereLight(0xe3f0ff,0x34402e,2.0);scene.add(hemi);const sun=new THREE.DirectionalLight(0xfff0d8,3.4);sun.position.set(-180,280,150);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-300;sun.shadow.camera.right=300;sun.shadow.camera.top=300;sun.shadow.camera.bottom=-300;scene.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshStandardMaterial({color:0x52614f,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-7;ground.receiveShadow=true;scene.add(ground);
-const cams={aerial:{p:[240,230,270],t:[0,40,0],label:'Aerial overview · orbit to explore'},interior:{p:[15,92,155],t:[0,38,0],label:'Interior bowl · seating and roof geometry'},roof:{p:[-175,140,75],t:[0,83,0],label:'Roof structure · steel trusses and canopies'},field:{p:[0,42,118],t:[0,18,0],label:'Field level · playing surface and lower bowl'},campus:{p:[430,360,470],t:[0,12,0],label:'Campus overview · facade, parking deck and arrival roads'}};
+const cams={aerial:{p:[240,230,270],t:[0,40,0],label:'Aerial overview · orbit to explore'},interior:{p:[15,92,155],t:[0,38,0],label:'Interior bowl · seating and roof geometry'},roof:{p:[-175,140,75],t:[0,83,0],label:'Roof structure · steel trusses and canopies'},field:{p:[0,42,118],t:[0,18,0],label:'Field level · playing surface and lower bowl'},endzone:{p:[-12,32,94],t:[0,17,0],label:'End-zone view · goal line and lower seating'},suite:{p:[-120,74,20],t:[0,48,0],label:'Club level · suites, lounges and premium seating'},campus:{p:[430,360,470],t:[0,12,0],label:'Campus overview · facade, parking deck and arrival roads'}};
 function setCam(k){let c=cams[k];camera.position.set(...c.p);controls.target.set(...c.t);controls.update();document.querySelector('#viewlabel').textContent=c.label;document.querySelectorAll('[data-cam]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cam===k)))}
 document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>setCam(b.dataset.cam));
 let night=false,showLabels=true;function setLighting(n){night=n;scene.background.set(n?0x050b16:0x9bb5c8);scene.fog.color.copy(scene.background);hemi.intensity=n?.82:2;sun.intensity=n?0:3.4;renderer.toneMappingExposure=n?1.65:1.08;for(const flood of (window.__fieldFloods||[]))flood.intensity=n?950:0;document.querySelector('#day').setAttribute('aria-pressed',String(!n));document.querySelector('#night').setAttribute('aria-pressed',String(n));}
