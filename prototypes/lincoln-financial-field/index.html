@@ -76,7 +76,7 @@ function nearAisle(theta){
 }
 for(let ri=0;ri<bowlRows.length;ri++){
  const row=bowlRows[ri],sectionMat=seatSectionMats[Math.floor(ri/3)%3];
- const perimeter=8*(row.rx+row.rz)*.72,seatCount=Math.ceil(perimeter/1.22);
+ const perimeter=2*Math.PI*Math.sqrt((row.rx*row.rx+row.rz*row.rz)/2)*1.04,seatCount=Math.ceil(perimeter/1.22);
  const positions=[];
  for(let j=0;j<seatCount;j++){
   const theta=j/seatCount*Math.PI*2;
