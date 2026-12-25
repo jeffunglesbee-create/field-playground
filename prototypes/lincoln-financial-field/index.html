@@ -110,6 +110,7 @@ const bowlRows=[
  ...Array.from({length:13},(_,i)=>({deck:'upper',y:47+i*1.68,rx:102+i*2.45,rz:69+i*1.92}))
 ];
 const aisleCuts=[.105,.29,.50,.71,.895];
+const railMat=new THREE.MeshStandardMaterial({color:0x9aa7ad,metalness:.75,roughness:.28});
 const seatSectionMats=[
  new THREE.MeshStandardMaterial({color:0x123b60,roughness:.72,metalness:.03}),
  new THREE.MeshStandardMaterial({color:0x17476b,roughness:.72,metalness:.03}),
@@ -208,7 +209,6 @@ for(let x of [-135,135])for(let z of [-105,105]){
 // MILESTONE 2 · Premium club and suite architecture.
 const suiteGlass=new THREE.MeshStandardMaterial({color:0x254b60,metalness:.22,roughness:.2,emissive:0x0b1b25,emissiveIntensity:.22});
 const suiteWarm=new THREE.MeshStandardMaterial({color:0x8a7560,roughness:.8});
-const railMat=new THREE.MeshStandardMaterial({color:0x9aa7ad,metalness:.75,roughness:.28});
 for(const side of [-1,1]){
  const z=side*88;
  box(stadium,214,7,13,0,43,z,mats.dark);
