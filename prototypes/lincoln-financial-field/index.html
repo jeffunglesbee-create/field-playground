@@ -55,15 +55,22 @@ for(let ri=0;ri<rows.length;ri++){
  for(let side=0;side<4;side++){
   const count=(side===0||side===2)?nx:nz,im=new THREE.InstancedMesh(seatGeo,ri%3===0?mats.seatAlt:mats.seat,count);im.castShadow=false;im.receiveShadow=false;
   const dummy=new THREE.Object3D(),rotation=[0,-Math.PI/2,Math.PI,Math.PI/2][side];
-  for(let j=0;j<count;j++){const t=(j/(count-1)-.5)*2;let x,z;if(side===0){x=t*row.rx;z=-row.rz}else if(side===1){x=row.rx;z=t*row.rz}else if(side===2){x=-t*row.rx;z=row.rz}else{x=-row.rx;z=-t*row.rz}dummy.position.set(x,row.y,z);dummy.rotation.y=rotation;dummy.updateMatrix();im.setMatrixAt(j,dummy.matrix);}
-  stadium.add(im);seatN+=count;
+  let k=0;for(let j=0;j<count;j++){if(j%14===0)continue;const t=(j/(count-1)-.5)*2;let x,z;if(side===0){x=t*row.rx;z=-row.rz}else if(side===1){x=row.rx;z=t*row.rz}else if(side===2){x=-t*row.rx;z=row.rz}else{x=-row.rx;z=-t*row.rz}dummy.position.set(x,row.y,z);dummy.rotation.y=rotation;dummy.updateMatrix();im.setMatrixAt(k++,dummy.matrix);}im.count=k;
+  stadium.add(im);seatN+=k;
  }
 }
 // Concourse rings, vomitory blocks and fascia
 // Concourse levels are represented by the stepped seating terraces; no circular ring beams.
 for(let side of [-1,1])for(let i=-3;i<=3;i++){let x=i*31;box(stadium,12,9,4,x,23,side*68,mats.dark);box(stadium,12,8,4,x,49,side*91,mats.dark);}
 // Exterior facade brick masses and vertical piers
-for(let side of [-1,1]){box(stadium,260,24,10,0,13,side*108,mats.brick);for(let x=-125;x<=125;x+=18){box(stadium,2.4,26,13,x,14,side*108,mats.concrete);box(stadium,10,3,13,x,25,side*108,mats.dark);}box(stadium,10,30,210,side*135,13,0,mats.brick);}
+for(let side of [-1,1]){
+ box(stadium,260,24,10,0,13,side*108,mats.brick);
+ for(let x=-125;x<=125;x+=18){box(stadium,2.4,26,13,x,14,side*108,mats.concrete);box(stadium,10,3,13,x,25,side*108,mats.dark);}
+ // Glazed concourse bays and tall entry portals break up the continuous brick wall.
+ for(let x=-108;x<=108;x+=36){box(stadium,17,11,1.1,x,13,side*102,mats.glass);box(stadium,19,1,2,x,19,side*102,mats.concrete);box(stadium,1.1,12,2,x-9,13,side*102,mats.concrete);box(stadium,1.1,12,2,x+9,13,side*102,mats.concrete);}
+ for(let x of [-90,-30,30,90]){box(stadium,9,15,2,x,12,side*101,mats.dark);box(stadium,7,13,2.2,x,12,side*99.8,mats.glass);}
+ box(stadium,10,30,210,side*135,13,0,mats.brick);
+}
 for(let x of [-170,-120,-70,70,120,170]){box(stadium,8,29,13,x,14,-112,mats.glass);box(stadium,8,29,13,x,14,112,mats.glass);}
 // Signature paired wing canopies: broad, tapered roof plates over the east and west sidelines.
 function canopy(side){
