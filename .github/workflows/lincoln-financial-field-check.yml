@@ -1,8 +1,15 @@
 name: Lincoln Financial Field Prototype Check
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "prototypes/lincoln-financial-field/**"
+      - ".github/workflows/lincoln-financial-field-check.yml"
   push:
     branches:
+      - main
       - prototype/lincoln-financial-field-3d
     paths:
       - "prototypes/lincoln-financial-field/**"
