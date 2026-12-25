@@ -136,10 +136,18 @@ for(let ri=0;ri<bowlRows.length;ri++){
 for(const rowIndex of [1,5,9,13,17,21,25,30]){
  const row=bowlRows[rowIndex],path=roundedBowlPath(row.rx+1.0,row.rz+1.0,Math.min(32,row.rz*.42),1.2);
  for(const cut of aisleCuts){
-  const p=path[Math.floor(cut*path.length)],angle=Math.atan2(-p.tz,p.tx);
+  const p=path[Math.floor(cut*path.length)],angle=Math.atan2(-p.tz,p.tx),rad=Math.hypot(p.x,p.z),nx=p.x/rad,nz=p.z/rad;
   for(let step=0;step<9;step++){
-   const tread=box(stadium,2.8,.22,1.05,p.x,row.y-1.0+step*.28,p.z,aisleMat);
+   const distance=(step-4)*1.05;
+   const sx=p.x+nx*distance,sz=p.z+nz*distance;
+   const tread=box(stadium,2.8,.22,1.05,sx,row.y-1.0+step*.28,sz,aisleMat);
    tread.rotation.y=angle;
+  }
+  // Twin handrails trace the aisle edges and rise with the stair flight.
+  for(const edge of [-1,1]){
+   const ex=p.x+nx*4.8,ez=p.z+nz*4.8,sideX=-p.tz*edge*1.35,sideZ=p.tx*edge*1.35;
+   beam(stadium,[ex+sideX,row.y+.15,ez+sideZ],[ex+sideX,row.y+2.7,ez+sideZ],.10,railMat);
+   beam(stadium,[ex+sideX,row.y+2.7,ez+sideZ],[p.x+nx*4.8+sideX,row.y+2.7, p.z+nz*4.8+sideZ],.10,railMat);
   }
  }
 }
