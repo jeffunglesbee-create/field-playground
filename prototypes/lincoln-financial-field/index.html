@@ -173,13 +173,11 @@ for(const side of [-1,1]){
  }
 }
 // MILESTONE 3 · Section identity, safety rails and circulation detail.
-const sectionSignCanvas=document.createElement('canvas');sectionSignCanvas.width=256;sectionSignCanvas.height=128;
-const sectionSignCtx=sectionSignCanvas.getContext('2d');
 for(let side of [-1,1])for(let i=0;i<8;i++){
- const x=-105+i*30;
- sectionSignCtx.clearRect(0,0,256,128);sectionSignCtx.fillStyle='#09243a';sectionSignCtx.fillRect(0,0,256,128);
- sectionSignCtx.fillStyle='#f5f6f3';sectionSignCtx.font='bold 54px Arial';sectionSignCtx.textAlign='center';sectionSignCtx.textBaseline='middle';sectionSignCtx.fillText(String(101+i*2),128,65);
- const tex=new THREE.CanvasTexture(sectionSignCanvas);tex.colorSpace=THREE.SRGBColorSpace;
+ const x=-105+i*30,sectionCanvas=document.createElement('canvas');sectionCanvas.width=256;sectionCanvas.height=128;
+ const sectionCtx=sectionCanvas.getContext('2d');sectionCtx.fillStyle='#09243a';sectionCtx.fillRect(0,0,256,128);
+ sectionCtx.fillStyle='#f5f6f3';sectionCtx.font='bold 54px Arial';sectionCtx.textAlign='center';sectionCtx.textBaseline='middle';sectionCtx.fillText(String(101+i*2),128,65);
+ const tex=new THREE.CanvasTexture(sectionCanvas);tex.colorSpace=THREE.SRGBColorSpace;
  const signMatLocal=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide});
  const sign=box(stadium,8,4.5,.5,x,36,side*83,signMatLocal);sign.castShadow=false;
 }
