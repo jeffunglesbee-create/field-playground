@@ -85,7 +85,7 @@ for(let ri=0;ri<bowlRows.length;ri++){
  im.castShadow=false;im.receiveShadow=false;const dummy=new THREE.Object3D();let k=0;
  for(let j=0;j<path.length;j++){
   const t=j/path.length;if(aisleCuts.some(c=>Math.abs(t-c)<.009))continue;
-  const p=path[j],angle=Math.atan2(-p.tx,-p.tz);
+  const p=path[j],angle=Math.atan2(-p.tz,p.tx);
   dummy.position.set(p.x,row.y,p.z);dummy.rotation.y=angle;dummy.updateMatrix();im.setMatrixAt(k++,dummy.matrix);
  }
  im.count=k;stadium.add(im);seatN+=k;
