@@ -65,42 +65,42 @@ const seatSectionMats=[
  new THREE.MeshStandardMaterial({color:0x2c5b7b,roughness:.82})
 ];
 const aisleFractions=[-.68,-.34,0,.34,.68];
-function isAisle(t){return aisleFractions.some(a=>Math.abs(t-a)<.012)}
+function superPoint(theta,rx,rz){
+ const c=Math.cos(theta),q=Math.sin(theta),power=2/3.25;
+ return new THREE.Vector3(Math.sign(c)*Math.pow(Math.abs(c),power)*rx,0,Math.sign(q)*Math.pow(Math.abs(q),power)*rz);
+}
+function nearAisle(theta){
+ // Aisles are spaced along each straight side and continue through rounded corners.
+ const x=Math.cos(theta),z=Math.sin(theta);
+ return aisleFractions.some(a=>(Math.abs(z)>.78&&Math.abs(x-a)<.026)||(Math.abs(x)>.78&&Math.abs(z-a)<.026));
+}
 for(let ri=0;ri<bowlRows.length;ri++){
  const row=bowlRows[ri],sectionMat=seatSectionMats[Math.floor(ri/3)%3];
- const pitch=1.22;
- for(let side=0;side<4;side++){
-  const count=(side===0||side===2)?Math.ceil(2*row.rx/pitch)+1:Math.ceil(2*row.rz/pitch)+1;
-  const im=new THREE.InstancedMesh(seatGeo,sectionMat,count);im.castShadow=false;im.receiveShadow=false;
-  const dummy=new THREE.Object3D(),rotation=[0,-Math.PI/2,Math.PI,Math.PI/2][side];let k=0;
-  for(let j=0;j<count;j++){
-   const t=(j/(count-1)-.5)*2;
-   // Five broad radial aisles divide the seating into readable sections.
-   if(isAisle(t))continue;
-   let x,z;
-   if(side===0){x=t*row.rx;z=-row.rz}
-   else if(side===1){x=row.rx;z=t*row.rz}
-   else if(side===2){x=-t*row.rx;z=row.rz}
-   else{x=-row.rx;z=-t*row.rz}
-   dummy.position.set(x,row.y,z);dummy.rotation.y=rotation;dummy.updateMatrix();im.setMatrixAt(k++,dummy.matrix);
-  }
-  im.count=k;stadium.add(im);seatN+=k;
-  // Continuous concrete tread/riser under each row, broken at the five aisle cuts.
-  const segments=[[-1,-.692],[-.668,-.352],[-.328,-.012],[.012,.328],[.352,.668],[.692,1]];
-  for(const [lo,hi] of segments){
-   let x,z,w,d;
-   if(side===0||side===2){x=((lo+hi)/2)*row.rx;w=(hi-lo)*row.rx*2;z=side===0?-row.rz+1.0:row.rz-1.0;d=2.35}
-   else{z=((lo+hi)/2)*row.rz;d=(hi-lo)*row.rz*2;x=side===1?row.rx-1.0:-row.rx+1.0;w=2.35}
-   box(stadium,Math.max(w,.5),.62,Math.max(d,.5),x,row.y-.55,z,riserMats[ri%2]);
-  }
+ const perimeter=8*(row.rx+row.rz)*.72,seatCount=Math.ceil(perimeter/1.22);
+ const positions=[];
+ for(let j=0;j<seatCount;j++){
+  const theta=j/seatCount*Math.PI*2;
+  if(nearAisle(theta))continue;
+  const p=superPoint(theta,row.rx,row.rz);
+  const eps=.002,p2=superPoint(theta+eps,row.rx,row.rz);
+  const tangent=p2.clone().sub(p).normalize();
+  // Face each seat toward the field, perpendicular to the rounded-rectangle perimeter.
+  const inward=new THREE.Vector3(-p.x/(row.rx*row.rx),0,-p.z/(row.rz*row.rz)).normalize();
+  positions.push({p,angle:Math.atan2(inward.x,inward.z),tangent});
  }
- // Distinct deck fascia bands visually separate lower, club and upper tiers.
+ const im=new THREE.InstancedMesh(seatGeo,sectionMat,positions.length);
+ const dummy=new THREE.Object3D();
+ positions.forEach((v,i)=>{dummy.position.set(v.p.x,row.y,v.p.z);dummy.rotation.y=v.angle;dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix)});
+ im.count=positions.length;im.castShadow=false;im.receiveShadow=false;stadium.add(im);seatN+=positions.length;
+ // Continuous-feeling row edge: short tread segments follow the curved bowl perimeter.
+ const treadGeo=new THREE.BoxGeometry(2.45,.62,2.1);
+ const tread=new THREE.InstancedMesh(treadGeo,riserMats[ri%2],positions.length);
+ positions.forEach((v,i)=>{dummy.position.set(v.p.x,row.y-.55,v.p.z);dummy.rotation.y=v.angle;dummy.updateMatrix();tread.setMatrixAt(i,dummy.matrix)});
+ stadium.add(tread);tread.castShadow=false;tread.receiveShadow=false;treadGeo.dispose();
  if(ri===11||ri===15){
-  const bandY=row.y+1.0,rx=row.rx+2.5,rz=row.rz+2.5;
-  for(let side=0;side<4;side++){
-   if(side===0||side===2)box(stadium,rx*2,1.6,2.4,0,bandY,side===0?-rz:rz,mats.dark);
-   else box(stadium,2.4,1.6,rz*2,side===1?rx:-rx,bandY,0,mats.dark);
-  }
+  const bandY=row.y+1.0;
+  const curve=new THREE.CatmullRomCurve3(Array.from({length:128},(_,i)=>{const p=superPoint(i/128*Math.PI*2,row.rx+2.5,row.rz+2.5);p.y=bandY;return p}),true);
+  stadium.add(new THREE.Mesh(new THREE.TubeGeometry(curve,192,1.0,8,true),mats.dark));
  }
 }
 // Radial aisle stair flights: contrasting treads descend through each deck.
@@ -248,7 +248,7 @@ for(let side of [-1,1]){
 const finMat=new THREE.MeshStandardMaterial({color:0x263b4b,metalness:.35,roughness:.55});
 const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=256;
 const signCtx=signCanvas.getContext('2d');signCtx.fillStyle='#071b2b';signCtx.fillRect(0,0,1024,256);
-signCtx.fillStyle='#f4f6f4';signCtx.font='bold 92px Arial';signCtx.textAlign='center';signCtx.textBaseline='middle';signCtx.fillText('LINCOLN FINANCIAL FIELD',512,128);
+signCtx.fillStyle='#f4f6f4';signCtx.font='bold 68px Arial';signCtx.textAlign='center';signCtx.textBaseline='middle';signCtx.fillText('LINCOLN FINANCIAL FIELD',512,128,980);
 const signTexture=new THREE.CanvasTexture(signCanvas);signTexture.colorSpace=THREE.SRGBColorSpace;
 const signMat=new THREE.MeshBasicMaterial({map:signTexture});
 for(let side of [-1,1]){
@@ -259,7 +259,7 @@ for(let side of [-1,1]){
  box(stadium,250,5,1.8,0,29,side*115,mats.glass);
  for(let x=-120;x<=120;x+=24)box(stadium,1.2,6,2,x,29,side*116,mats.steel);
  // Oversized illuminated venue name above the main central entrance.
- const sign=box(stadium,88,12,1.2,0,43,side*118,signMat);
+ const sign=box(stadium,116,10,1.2,0,43,side*118,signMat);
  sign.castShadow=false;
  // Broad projecting entrance canopy with a visible soffit and support columns.
  box(stadium,78,2.2,24,0,34,side*128,mats.dark);
