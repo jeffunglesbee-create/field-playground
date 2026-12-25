@@ -74,49 +74,54 @@ function nearAisle(theta){
  const x=Math.cos(theta),z=Math.sin(theta);
  return aisleFractions.some(a=>(Math.abs(z)>.78&&Math.abs(x-a)<.026)||(Math.abs(x)>.78&&Math.abs(z-a)<.026));
 }
+// Rounded-rectangle bowl perimeter with clipped, swept corners.
+// LFF is not a four-sided box: each deck wraps the field with broad corner turns.
+function roundedBowlPath(rx,rz,pitch){
+ const radius=Math.min(34,rz*.58,rx*.34),out=[];
+ const addLine=(x1,z1,x2,z2,side)=>{
+  const len=Math.hypot(x2-x1,z2-z1),n=Math.max(2,Math.round(len/pitch));
+  for(let i=0;i<n;i++){const t=i/n;out.push({x:x1+(x2-x1)*t,z:z1+(z2-z1)*t,side,t});}
+ };
+ const addArc=(cx,cz,a0,a1,side)=>{
+  const len=Math.abs(a1-a0)*radius,n=Math.max(5,Math.round(len/pitch));
+  for(let i=0;i<n;i++){const a=a0+(a1-a0)*i/n;out.push({x:cx+radius*Math.cos(a),z:cz+radius*Math.sin(a),side,t:i/n});}
+ };
+ // Clockwise perimeter, beginning on the north/west straight.
+ addLine(-rx+radius,-rz,rx-radius,-rz,0);
+ addArc(rx-radius,-rz+radius,-Math.PI/2,0,0);
+ addLine(rx,-rz+radius,rx,rz-radius,1);
+ addArc(rx-radius,rz-radius,0,Math.PI/2,1);
+ addLine(rx-radius,rz,-rx+radius,rz,2);
+ addArc(-rx+radius,rz-radius,Math.PI/2,Math.PI,2);
+ addLine(-rx,rz-radius,-rx,-rz+radius,3);
+ addArc(-rx+radius,-rz+radius,Math.PI,Math.PI*1.5,3);
+ return out;
+}
+const aisleCuts=[.18,.38,.62,.82];
 for(let ri=0;ri<bowlRows.length;ri++){
  const row=bowlRows[ri],sectionMat=seatSectionMats[Math.floor(ri/3)%3];
- const perimeter=2*Math.PI*Math.sqrt((row.rx*row.rx+row.rz*row.rz)/2)*1.04,seatCount=Math.ceil(perimeter/1.22);
- const positions=[];
- for(let j=0;j<seatCount;j++){
-  const theta=j/seatCount*Math.PI*2;
-  if(nearAisle(theta))continue;
-  const p=superPoint(theta,row.rx,row.rz);
-  const eps=.002,p2=superPoint(theta+eps,row.rx,row.rz);
-  const tangent=p2.clone().sub(p).normalize();
-  // Face each seat toward the field, perpendicular to the rounded-rectangle perimeter.
-  const inward=new THREE.Vector3(-p.x/(row.rx*row.rx),0,-p.z/(row.rz*row.rz)).normalize();
-  positions.push({p,angle:Math.atan2(inward.x,inward.z),tangent});
+ const pitch=1.18,path=roundedBowlPath(row.rx,row.rz,pitch);
+ const im=new THREE.InstancedMesh(seatGeo,sectionMat,path.length);im.castShadow=false;im.receiveShadow=false;
+ const dummy=new THREE.Object3D();let k=0;
+ for(let j=0;j<path.length;j++){
+  const p=path[j],prev=path[(j-1+path.length)%path.length],next=path[(j+1)%path.length];
+  const dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz)||1,tx=dx/len,tz=dz/len;
+  // On straight runs, leave broad radial gaps for vomitories and stairs.
+  if(p.side<4&&aisleCuts.some(c=>Math.abs(p.t-c)<.012))continue;
+  const yaw=Math.atan2(-tz,tx);
+  dummy.position.set(p.x,row.y,p.z);dummy.rotation.set(0,yaw,0);dummy.updateMatrix();im.setMatrixAt(k++,dummy.matrix);
+  // Row tread/riser follows the curve instead of using square continuous slabs.
+  const tread=box(stadium,1.16,.56,2.25,p.x,row.y-.55,p.z,riserMats[ri%2]);
+  tread.rotation.y=yaw;tread.castShadow=false;
  }
- const im=new THREE.InstancedMesh(seatGeo,sectionMat,positions.length);
- const dummy=new THREE.Object3D();
- positions.forEach((v,i)=>{dummy.position.set(v.p.x,row.y,v.p.z);dummy.rotation.y=v.angle;dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix)});
- im.count=positions.length;im.castShadow=false;im.receiveShadow=false;stadium.add(im);seatN+=positions.length;
- // Continuous-feeling row edge: short tread segments follow the curved bowl perimeter.
- const treadGeo=new THREE.BoxGeometry(2.45,.62,2.1);
- const tread=new THREE.InstancedMesh(treadGeo,riserMats[ri%2],positions.length);
- positions.forEach((v,i)=>{dummy.position.set(v.p.x,row.y-.55,v.p.z);dummy.rotation.y=v.angle;dummy.updateMatrix();tread.setMatrixAt(i,dummy.matrix)});
- stadium.add(tread);tread.castShadow=false;tread.receiveShadow=false;treadGeo.dispose();
+ im.count=k;stadium.add(im);seatN+=k;
+ // Deck fascia follows the same rounded perimeter, creating a continuous tier break.
  if(ri===11||ri===15){
-  const bandY=row.y+1.0;
-  const curve=new THREE.CatmullRomCurve3(Array.from({length:128},(_,i)=>{const p=superPoint(i/128*Math.PI*2,row.rx+2.5,row.rz+2.5);p.y=bandY;return p}),true);
-  stadium.add(new THREE.Mesh(new THREE.TubeGeometry(curve,192,1.0,8,true),mats.dark));
- }
-}
-// Radial aisle stair flights: contrasting treads descend through each deck.
-for(const rowIndex of [1,4,7,10,12,14,16,19,22,25]){
- const row=bowlRows[rowIndex];
- for(let side=0;side<4;side++)for(const fraction of aisleFractions){
-  let x,z;
-  if(side===0){x=fraction*row.rx;z=-row.rz-1.2}
-  else if(side===1){x=row.rx+1.2;z=fraction*row.rz}
-  else if(side===2){x=fraction*row.rx;z=row.rz+1.2}
-  else{x=-row.rx-1.2;z=fraction*row.rz}
-  for(let step=0;step<5;step++){
-   const y=row.y-1.2+step*.42;
-   const tread=box(stadium,2.7,.28,1.05,x,y,z+(side===0?-step*.18:side===2?step*.18:0),aisleMat);
-   if(side===1||side===3)tread.rotation.y=Math.PI/2;
-  }
+  const fascia=new THREE.Mesh(new THREE.BufferGeometry(),mats.dark);
+  const points=roundedBowlPath(row.rx+2.1,row.rz+2.1,2.2).map(p=>new THREE.Vector3(p.x,row.y+1.0,p.z));
+  const curve=new THREE.CatmullRomCurve3(points,true);
+  const ring=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(160,points.length),.85,8,true),mats.dark);
+  stadium.add(ring);
  }
 }
 // Vomitory portals and concourse openings behind the seating decks.
