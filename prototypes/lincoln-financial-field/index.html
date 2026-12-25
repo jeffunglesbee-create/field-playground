@@ -75,15 +75,20 @@ for(let yard=-50;yard<=50;yard++){
 }
 // Yard numbers on both sidelines, oriented to be readable from the stands.
 fieldCtx.fillStyle='#f5f5eb';fieldCtx.font='900 76px Arial';fieldCtx.textAlign='center';fieldCtx.textBaseline='middle';
-for(let yard=10;yard<=50;yard+=10){
- const x=(60-yard)*yardPx;
+for(let yard=10;yard<=40;yard+=10){
+ const leftX=(10+yard)*yardPx,rightX=(110-yard)*yardPx;
  for(const sign of [-1,1]){
   const label=String(yard);
-  fieldCtx.save();fieldCtx.translate(x,sign===-1?FH*.19:FH*.81);fieldCtx.rotate(sign===-1?Math.PI:0);
-  fieldCtx.fillText(label,0,0);fieldCtx.restore();
-  fieldCtx.save();fieldCtx.translate(FW-x,sign===-1?FH*.19:FH*.81);fieldCtx.rotate(sign===-1?Math.PI:0);
-  fieldCtx.fillText(label,0,0);fieldCtx.restore();
+  for(const x of [leftX,rightX]){
+   fieldCtx.save();fieldCtx.translate(x,sign===-1?FH*.19:FH*.81);fieldCtx.rotate(sign===-1?Math.PI:0);
+   fieldCtx.fillText(label,0,0);fieldCtx.restore();
+  }
  }
+}
+// The 50 is centered once, at midfield, rather than duplicated.
+for(const sign of [-1,1]){
+ fieldCtx.save();fieldCtx.translate(FW/2,sign===-1?FH*.19:FH*.81);fieldCtx.rotate(sign===-1?Math.PI:0);
+ fieldCtx.fillText('50',0,0);fieldCtx.restore();
 }
 // End-zone wordmarks.
 fieldCtx.fillStyle='#f5f5eb';fieldCtx.font='900 142px Arial';fieldCtx.textAlign='center';fieldCtx.textBaseline='middle';
