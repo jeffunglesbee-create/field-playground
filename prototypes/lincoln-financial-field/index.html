@@ -27,10 +27,10 @@ function box(parent,w,h,d,x,y,z,mat){const m=new THREE.Mesh(new THREE.BoxGeometr
 function beam(parent,a,b,r,mat){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),v=B.clone().sub(A);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,v.length(),8),mat);m.position.copy(A.add(B).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());m.castShadow=true;parent.add(m);return m}
 function ellipseBand(parent,rx,rz,y,tube,mat){const curve=new THREE.CatmullRomCurve3(Array.from({length:128},(_,i)=>{let a=i/128*Math.PI*2;return new THREE.Vector3(Math.cos(a)*rx,y,Math.sin(a)*rz)}),true);const m=new THREE.Mesh(new THREE.TubeGeometry(curve,192,tube,8,true),mat);parent.add(m)}
 // Site and apron
-box(stadium,520,5,500,0,-4,0,mats.concrete);box(stadium,470,1.2,430,0,-.8,0,mats.dark);
+box(stadium,360,5,300,0,-4,0,mats.concrete);box(stadium,330,1.2,270,0,-.8,0,mats.dark);
 const roadMat=new THREE.MeshStandardMaterial({color:0x30383d,roughness:1});
-for(let z of [-255,255])box(stadium,600,.5,22,0,-1.5,z,roadMat);
-for(let x of [-275,275])box(stadium,22,.5,520,x,-1.5,0,roadMat);
+for(let z of [-160,160])box(stadium,400,.5,18,0,-1.5,z,roadMat);
+for(let x of [-190,190])box(stadium,18,.5,320,x,-1.5,0,roadMat);
 // Rectangular rounded stadium massing: lower bowl and upper deck arranged around field
 box(stadium,230,9,126,0,3,0,mats.dark);box(stadium,252,5,148,0,8,0,mats.concrete);
 const field=box(stadium,120,1,53.3,0,10,0,mats.grass);field.receiveShadow=true;
@@ -41,25 +41,25 @@ for(let x of [-60,-50,50,60])box(stadium,10,.14,53.3,x,10.58,0,mats.red);
 for(let x of [-50,50])for(let z of [-22,22])box(stadium,1,.15,1,x,10.65,z,mats.white);
 for(let x of [-40,-30,-20,-10,0,10,20,30,40]){box(stadium,.25,.1,53.3,x,10.62,0,mats.white);}
 // Seating tiers: repeated seat modules following stadium perimeter, with corner interpolation
-const rows=[{y:14,rx:137,rz:83,n:34},{y:18,rx:143,rz:89,n:34},{y:22,rx:149,rz:95,n:34},{y:26,rx:155,rz:101,n:34},{y:31,rx:163,rz:109,n:34},{y:36,rx:171,rz:117,n:34},{y:42,rx:180,rz:126,n:34},{y:48,rx:189,rz:135,n:34},{y:54,rx:198,rz:144,n:34},{y:60,rx:207,rz:153,n:34},{y:66,rx:216,rz:162,n:34}];
+const rows=[{y:14,rx:78,rz:52,n:34},{y:18,rx:83,rz:57,n:34},{y:22,rx:88,rz:62,n:34},{y:26,rx:93,rz:67,n:34},{y:31,rx:99,rz:73,n:34},{y:36,rx:105,rz:79,n:34},{y:42,rx:111,rz:85,n:34},{y:48,rx:117,rz:91,n:34},{y:54,rx:123,rz:97,n:34},{y:60,rx:129,rz:103,n:34},{y:66,rx:135,rz:109,n:34}];
 const seatGeo=new THREE.BoxGeometry(2.05,1.05,1.05),seatCount=rows.length*4*34;let seatN=0;
 for(let ri=0;ri<rows.length;ri++){const row=rows[ri];const im=new THREE.InstancedMesh(seatGeo,ri%3===0?mats.seatAlt:mats.seat,4*row.n);im.castShadow=false;im.receiveShadow=true;const dummy=new THREE.Object3D();let k=0;
 for(let side=0;side<4;side++)for(let j=0;j<row.n;j++){let t=(j/(row.n-1)-.5)*2;let x,z;if(side===0){x=t*row.rx;z=-row.rz}else if(side===1){x=row.rx;z=t*row.rz}else if(side===2){x=-t*row.rx;z=row.rz}else{x=-row.rx;z=-t*row.rz}dummy.position.set(x,row.y,z);dummy.rotation.y=side*Math.PI/2;dummy.updateMatrix();im.setMatrixAt(k++,dummy.matrix)}stadium.add(im);seatN+=k;}
 // Concourse rings, vomitory blocks and fascia
-for(const y of [16,29,44,61,72])ellipseBand(stadium, y<30?151: y<50?177:210,y<30?96:y<50?122:157,y,2.4,y===44?mats.red:mats.concrete);
-for(let side of [-1,1])for(let i=-3;i<=3;i++){let x=i*31;box(stadium,12,9,4,x,23,side*104,mats.dark);box(stadium,12,8,4,x,49,side*145,mats.dark);}
+for(const y of [16,29,44,61,72])ellipseBand(stadium, y<30?90: y<50?108:130,y<30?64:y<50?80:104,y,2.4,y===44?mats.red:mats.concrete);
+for(let side of [-1,1])for(let i=-3;i<=3;i++){let x=i*31;box(stadium,12,9,4,x,23,side*68,mats.dark);box(stadium,12,8,4,x,49,side*91,mats.dark);}
 // Exterior facade brick masses and vertical piers
-for(let side of [-1,1]){box(stadium,390,24,10,0,13,side*190,mats.brick);for(let x=-185;x<=185;x+=18){box(stadium,2.4,26,13,x,14,side*190,mats.concrete);box(stadium,10,3,13,x,25,side*190,mats.dark);}box(stadium,10,30,380,side*240,13,0,mats.brick);}
-for(let x of [-170,-120,-70,70,120,170]){box(stadium,8,29,13,x,14,-196,mats.glass);box(stadium,8,29,13,x,14,196,mats.glass);}
+for(let side of [-1,1]){box(stadium,260,24,10,0,13,side*108,mats.brick);for(let x=-125;x<=125;x+=18){box(stadium,2.4,26,13,x,14,side*108,mats.concrete);box(stadium,10,3,13,x,25,side*108,mats.dark);}box(stadium,10,30,210,side*135,13,0,mats.brick);}
+for(let x of [-170,-120,-70,70,120,170]){box(stadium,8,29,13,x,14,-112,mats.glass);box(stadium,8,29,13,x,14,112,mats.glass);}
 // Signature open steel wing canopies: paired long curved cantilever roofs on sidelines
-function canopy(side){const g=new THREE.Group();const xLen=205;const sections=48,verts=[],indices=[];for(let i=0;i<=sections;i++){let u=i/sections, x=(u-.5)*xLen;let edge=1-Math.pow(Math.abs(u-.5)*2,1.8);let innerZ=side*116,outerZ=side*(180+28*edge);let yInner=102+14*edge,yOuter=82+28*edge;verts.push(x,yInner,innerZ,x,yOuter,outerZ);}for(let i=0;i<sections;i++){let a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();const roof=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x9aa8ae,metalness:.72,roughness:.32,side:THREE.DoubleSide}));roof.castShadow=true;g.add(roof);
-for(let i=0;i<=10;i++){let u=i/10,x=(u-.5)*xLen,edge=1-Math.pow(Math.abs(u-.5)*2,1.8);beam(g,[x,102+14*edge,side*116],[x,82+28*edge,side*(180+28*edge)],.9,mats.steel);if(i%2===0)beam(g,[x,82+28*edge,side*(180+28*edge)],[x,95+18*edge,side*145],.55,mats.steel);}
-for(let x of [-92,-46,0,46,92]){beam(g,[x,25,side*160],[x,88,side*165],1.5,mats.steel);beam(g,[x,88,side*165],[x,105,side*118],1.1,mats.steel);}g.position.y=0;stadium.add(g)}
+function canopy(side){const g=new THREE.Group();const xLen=205;const sections=48,verts=[],indices=[];for(let i=0;i<=sections;i++){let u=i/sections, x=(u-.5)*xLen;let edge=1-Math.pow(Math.abs(u-.5)*2,1.8);let innerZ=side*67,outerZ=side*(105+15*edge);let yInner=84+12*edge,yOuter=69+22*edge;verts.push(x,yInner,innerZ,x,yOuter,outerZ);}for(let i=0;i<sections;i++){let a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();const roof=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x9aa8ae,metalness:.72,roughness:.32,side:THREE.DoubleSide}));roof.castShadow=true;g.add(roof);
+for(let i=0;i<=10;i++){let u=i/10,x=(u-.5)*xLen,edge=1-Math.pow(Math.abs(u-.5)*2,1.8);beam(g,[x,84+12*edge,side*67],[x,69+22*edge,side*(105+15*edge)],.9,mats.steel);if(i%2===0)beam(g,[x,69+22*edge,side*(105+15*edge)],[x,78+15*edge,side*84],.55,mats.steel);}
+for(let x of [-72,-36,0,36,72]){beam(g,[x,20,side*92],[x,72,side*96],1.5,mats.steel);beam(g,[x,72,side*96],[x,88,side*67],1.1,mats.steel);}g.position.y=0;stadium.add(g)}
 canopy(-1);canopy(1);
 // Cross-bracing / exposed steel roof truss details
-for(let side of [-1,1])for(let x=-95;x<=95;x+=19){beam(stadium,[x,81,side*180],[x+19,94,side*145],.42,mats.steel);beam(stadium,[x+19,81,side*180],[x,94,side*145],.42,mats.steel);}
+for(let side of [-1,1])for(let x=-76;x<=76;x+=19){beam(stadium,[x,68,side*105],[x+19,82,side*82],.42,mats.steel);beam(stadium,[x+19,68,side*105],[x,82,side*82],.42,mats.steel);}
 // Four corner light standards and lamp banks
-for(let x of [-215,215])for(let z of [-160,160]){beam(stadium,[x,65,z],[x,118,z],1.3,mats.steel);box(stadium,20,5,4,x,119,z,new THREE.MeshStandardMaterial({color:0xf3f0dc,emissive:0xffe9bc,emissiveIntensity:2}));}
+for(let x of [-135,135])for(let z of [-105,105]){beam(stadium,[x,55,z],[x,104,z],1.3,mats.steel);box(stadium,16,5,4,x,105,z,new THREE.MeshStandardMaterial({color:0xf3f0dc,emissive:0xffe9bc,emissiveIntensity:2}));}
 // Goal posts
 for(let x of [-61,61]){beam(stadium,[x,11,0],[x,20,0],.35,new THREE.MeshStandardMaterial({color:0xe9c52a,metalness:.3}));beam(stadium,[x,20,-3],[x,20,3],.25,new THREE.MeshStandardMaterial({color:0xe9c52a}));beam(stadium,[x,20,-3],[x,31,-3],.2,new THREE.MeshStandardMaterial({color:0xe9c52a}));beam(stadium,[x,20,3],[x,31,3],.2,new THREE.MeshStandardMaterial({color:0xe9c52a}));}
 // Scoreboards
@@ -67,11 +67,11 @@ for(let x of [-1,1]){box(stadium,38,17,3,x*118,82,0,mats.dark);box(stadium,34,13
 // Surrounding parking, trees and access roads
 const treeMat=new THREE.MeshStandardMaterial({color:0x315c42,roughness:1});for(let i=0;i<95;i++){let a=i*2.399,r=270+(i%5)*13,x=Math.cos(a)*r,z=Math.sin(a)*r;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(1,1.5,9,6),mats.brick);trunk.position.set(x,1,z);stadium.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(5+(i%4),1),treeMat);crown.position.set(x,8,z);stadium.add(crown)}
 // Parking lot striping
-for(let side of [-1,1])for(let i=0;i<45;i++){let x=(i-22)*10;box(stadium,6,.08,22,x,-1.2,side*300,mats.white)}
+for(let side of [-1,1])for(let i=0;i<45;i++){let x=(i-22)*10;box(stadium,6,.08,22,x,-1.2,side*195,mats.white)}
 // lighting
 const hemi=new THREE.HemisphereLight(0xe3f0ff,0x34402e,2.0);scene.add(hemi);const sun=new THREE.DirectionalLight(0xfff0d8,3.4);sun.position.set(-180,280,150);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-300;sun.shadow.camera.right=300;sun.shadow.camera.top=300;sun.shadow.camera.bottom=-300;scene.add(sun);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),new THREE.MeshStandardMaterial({color:0x52614f,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-7;ground.receiveShadow=true;scene.add(ground);
-const cams={aerial:{p:[390,360,440],t:[0,40,0],label:'Aerial overview · orbit to explore'},interior:{p:[30,105,270],t:[0,38,0],label:'Interior bowl · seating and roof geometry'},roof:{p:[-270,170,90],t:[0,83,0],label:'Roof structure · steel trusses and canopies'},field:{p:[8,25,110],t:[0,25,0],label:'Field level · playing surface and lower bowl'}};
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshStandardMaterial({color:0x52614f,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-7;ground.receiveShadow=true;scene.add(ground);
+const cams={aerial:{p:[240,230,270],t:[0,40,0],label:'Aerial overview · orbit to explore'},interior:{p:[15,92,155],t:[0,38,0],label:'Interior bowl · seating and roof geometry'},roof:{p:[-175,140,75],t:[0,83,0],label:'Roof structure · steel trusses and canopies'},field:{p:[8,24,78],t:[0,25,0],label:'Field level · playing surface and lower bowl'}};
 function setCam(k){let c=cams[k];camera.position.set(...c.p);controls.target.set(...c.t);controls.update();document.querySelector('#viewlabel').textContent=c.label;document.querySelectorAll('[data-cam]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cam===k)))}
 document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>setCam(b.dataset.cam));
 let night=false,showLabels=true;function setLighting(n){night=n;scene.background.set(n?0x050b16:0x9bb5c8);scene.fog.color.copy(scene.background);hemi.intensity=n?.35:2;sun.intensity=n?.18:3.4;renderer.toneMappingExposure=n?1.35:1.08;document.querySelector('#day').setAttribute('aria-pressed',String(!n));document.querySelector('#night').setAttribute('aria-pressed',String(n));}
