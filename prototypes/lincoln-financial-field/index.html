@@ -118,6 +118,66 @@ for(let x of [-1,1]){box(stadium,38,17,3,x*118,82,0,mats.dark);box(stadium,34,13
 const treeMat=new THREE.MeshStandardMaterial({color:0x315c42,roughness:1});for(let i=0;i<95;i++){let a=i*2.399,r=270+(i%5)*13,x=Math.cos(a)*r,z=Math.sin(a)*r;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(1,1.5,9,6),mats.brick);trunk.position.set(x,1,z);stadium.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(5+(i%4),1),treeMat);crown.position.set(x,8,z);stadium.add(crown)}
 // Parking lot striping
 for(let side of [-1,1])for(let i=0;i<45;i++){let x=(i-22)*10;box(stadium,6,.08,22,x,-1.2,side*195,mats.white)}
+// Main entrance plazas, perimeter gates and corner concourse towers.
+const plazaMat=new THREE.MeshStandardMaterial({color:0x9a9fa0,roughness:.95});
+const pavingMat=new THREE.MeshStandardMaterial({color:0x737d82,roughness:.95});
+for(let side of [-1,1]){
+ // Broad pedestrian forecourt outside the long-side facade.
+ box(stadium,286,.65,34,0,-1.1,side*137,plazaMat);
+ for(let x=-126;x<=126;x+=18)box(stadium,10,.08,30,x,-.72,side*137,pavingMat);
+ // Three principal entrance portals with deep canopies, glazed doors and piers.
+ for(let x of [-88,0,88]){
+  box(stadium,26,2.2,15,x,26,side*119,mats.dark);
+  box(stadium,21,1,12,x,27.7,side*119,mats.steel);
+  for(let dx of [-11,11])box(stadium,2,19,3,x+dx,15,side*116,mats.concrete);
+  box(stadium,18,15,1.2,x,14,side*114,mats.glass);
+  box(stadium,18,1.2,2,x,6.8,side*114,mats.dark);
+ }
+ // Corner concourse towers and vertical glazed stair cores.
+ for(let x of [-1,1]){
+  const tx=x*128,tz=side*99;
+  box(stadium,15,42,17,tx,30,tz,mats.brick);
+  box(stadium,9,34,1.2,tx,31,tz+side*9,mats.glass);
+  for(let y=16;y<=48;y+=8)box(stadium,11,.7,2,tx,y,tz+side*10,mats.concrete);
+ }
+ // Pedestrian ramps from the forecourt to the entry terrace.
+ for(let x of [-88,0,88]){
+  const ramp=box(stadium,18,1.2,24,x,3.2,side*151,mats.concrete);
+  ramp.rotation.x=side*.12;
+  for(let dx of [-9,9])beam(stadium,[x+dx,1,side*139],[x+dx,5,side*163],.22,mats.steel);
+ }
+}
+// West/east end plazas and service access.
+for(let side of [-1,1]){
+ box(stadium,34,.6,210,side*158,-1.2,0,plazaMat);
+ for(let z=-90;z<=90;z+=18)box(stadium,30,.08,10,side*158,-.78,z,pavingMat);
+ // Service/loading doors and dock canopies.
+ for(let z of [-62,0,62]){
+  box(stadium,2,13,22,side*139,9,z,mats.dark);
+  box(stadium,3,1.4,25,side*140,16,z,mats.steel);
+ }
+}
+// Exterior stair flights: repeated treads connect the plaza to upper entry walks.
+for(let side of [-1,1])for(let x of [-88,0,88]){
+ for(let step=0;step<10;step++){
+  box(stadium,16,.55,1.35,x,1.2+step*.48,side*(128+step*1.25),mats.concrete);
+ }
+}
+// Expanded parking fields with individual bays, medians and access lanes.
+for(let side of [-1,1]){
+ const px=side*218;
+ box(stadium,62,.35,238,px,-1.8,0,roadMat);
+ for(let z=-108;z<=108;z+=12){
+  box(stadium,8,.08,.18,px-22,-1.55,z,mats.white);
+  box(stadium,8,.08,.18,px+22,-1.55,z,mats.white);
+ }
+ for(let x of [-18,0,18])box(stadium,1,.2,230,px+x,-1.5,0,mats.concrete);
+ // Low pedestrian light bollards along the parking-to-plaza route.
+ for(let z=-96;z<=96;z+=24){
+  box(stadium,1.1,5,1.1,side*178,1,z,mats.dark);
+  box(stadium,1.4,.5,1.4,side*178,3.7,z,lampMat);
+ }
+}
 // lighting
 const hemi=new THREE.HemisphereLight(0xe3f0ff,0x34402e,2.0);scene.add(hemi);const sun=new THREE.DirectionalLight(0xfff0d8,3.4);sun.position.set(-180,280,150);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-300;sun.shadow.camera.right=300;sun.shadow.camera.top=300;sun.shadow.camera.bottom=-300;scene.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshStandardMaterial({color:0x52614f,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-7;ground.receiveShadow=true;scene.add(ground);
