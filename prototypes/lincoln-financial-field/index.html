@@ -9,7 +9,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 </head>
 <body><div id="app">
-<header class="top"><div><div class="eyebrow">FIELD / VENUE LAB · PROCEDURAL ARCHITECTURE</div><div class="title">Lincoln Financial Field <span style="color:#8fa4b4;font-weight:450">— Philadelphia</span></div></div><div class="actions"><button data-cam="aerial" aria-pressed="true">Aerial</button><button data-cam="interior">Interior</button><button data-cam="roof">Roof structure</button><button data-cam="field">Field level</button></div></header>
+<header class="top"><div><div class="eyebrow">FIELD / VENUE LAB · PROCEDURAL ARCHITECTURE</div><div class="title">Lincoln Financial Field <span style="color:#8fa4b4;font-weight:450">— Philadelphia</span></div></div><div class="actions"><button data-cam="aerial" aria-pressed="true">Aerial</button><button data-cam="interior">Interior</button><button data-cam="roof">Roof structure</button><button data-cam="field">Field level</button><button data-cam="campus">Campus</button></div></header>
 <main id="stage"><canvas id="view" aria-label="Interactive 3D procedural model of Lincoln Financial Field"></canvas><div class="hud"><strong>LINCOLN FINANCIAL FIELD</strong><span>Procedural architectural study · 1 unit = 1 metre</span><span id="viewlabel">Aerial overview · orbit to explore</span></div></main>
 <footer class="bottom"><button id="day">Daylight</button><button id="night">Night</button><button id="labels">Labels: on</button><span class="spacer"></span><span class="status" id="status">WEBGL · INITIALIZING</span><button id="reset">Reset view</button></footer>
 </div>
@@ -178,10 +178,78 @@ for(let side of [-1,1]){
   box(stadium,1.4,.5,1.4,side*178,3.7,z,lampMat);
  }
 }
+// Exterior identity and large-scale facade articulation.
+// Tall repeated fins, continuous glazed concourse bands and illuminated entry signage
+// make the exterior legible from the new campus camera rather than hidden details.
+const finMat=new THREE.MeshStandardMaterial({color:0x263b4b,metalness:.35,roughness:.55});
+const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=256;
+const signCtx=signCanvas.getContext('2d');signCtx.fillStyle='#071b2b';signCtx.fillRect(0,0,1024,256);
+signCtx.fillStyle='#f4f6f4';signCtx.font='bold 92px Arial';signCtx.textAlign='center';signCtx.textBaseline='middle';signCtx.fillText('LINCOLN FINANCIAL FIELD',512,128);
+const signTexture=new THREE.CanvasTexture(signCanvas);signTexture.colorSpace=THREE.SRGBColorSpace;
+const signMat=new THREE.MeshBasicMaterial({map:signTexture});
+for(let side of [-1,1]){
+ // Deep, full-height facade piers and a continuous upper ribbon window.
+ for(let x=-126;x<=126;x+=12){
+  box(stadium,1.6,30,15,x,14,side*109,finMat);
+ }
+ box(stadium,250,5,1.8,0,29,side*115,mats.glass);
+ for(let x=-120;x<=120;x+=24)box(stadium,1.2,6,2,x,29,side*116,mats.steel);
+ // Oversized illuminated venue name above the main central entrance.
+ const sign=box(stadium,88,12,1.2,0,43,side*118,signMat);
+ sign.castShadow=false;
+ // Broad projecting entrance canopy with a visible soffit and support columns.
+ box(stadium,78,2.2,24,0,34,side*128,mats.dark);
+ box(stadium,74,.6,22,0,32.8,side*128,mats.steel);
+ for(let x of [-35,-18,18,35])beam(stadium,[x,15,side*136],[x,33,side*136],.8,mats.steel);
+ // Strong corner stair towers and glazed vertical cores.
+ for(let x of [-1,1]){
+  const tx=x*137;
+  box(stadium,24,52,22,tx,27,side*96,mats.dark);
+  box(stadium,13,44,1.4,tx,29,side*108,mats.glass);
+  for(let y=8;y<=48;y+=8)box(stadium,17,1,2,tx, y,side*109,mats.steel);
+ }
+}
+// A substantial multi-level parking deck at the campus edge, with open bays and ramps.
+const deckMat=new THREE.MeshStandardMaterial({color:0x59656c,roughness:.9});
+const deckX=side=>side*285;
+for(let side of [-1,1]){
+ const x=deckX(side);
+ for(let level=0;level<3;level++){
+  const y=level*8;
+  box(stadium,82,1.2,190,x,y,0,deckMat);
+  for(let z=-86;z<=86;z+=22){
+   for(let dx of [-37,37])box(stadium,2,7,2,x+dx,y+4,z,mats.concrete);
+   box(stadium,70,.7,1.2,x,y+1,z,finMat);
+  }
+ }
+ // Large open vehicle ramp, unmistakable from the campus camera.
+ for(let z of [-62,62]){
+  const ramp=box(stadium,18,1.4,170,x+side*45,9,z,plazaMat);
+  ramp.rotation.z=side*.11;
+ }
+ // Parking deck perimeter light masts.
+ for(let z of [-78,0,78]){
+  beam(stadium,[x,24,z],[x,42,z],.7,mats.steel);
+  box(stadium,5,1.2,2,x,42,z,lampMat);
+ }
+}
+// Campus access road loop and broad crosswalks, extending beyond the original stadium apron.
+for(let z of [-230,230])box(stadium,620,.8,26,0,-1.6,z,roadMat);
+for(let x of [-350,350])box(stadium,26,.8,500,x,-1.6,0,roadMat);
+for(let side of [-1,1]){
+ for(let z=-215;z<=215;z+=8)box(stadium,3,.1,1,side*172,-1.05,z,mats.white);
+ for(let x=-300;x<=300;x+=8)box(stadium,1,.1,3,x,-1.05,side*246,mats.white);
+}
+// Main pedestrian gateway pylons at the campus arrival points.
+for(let side of [-1,1])for(let z of [-190,190]){
+ box(stadium,5,24,5,side*165,11,z,mats.dark);
+ box(stadium,24,3,5,side*165,24,z,mats.steel);
+ box(stadium,3,3,3,side*165,27,z,lampMat);
+}
 // lighting
 const hemi=new THREE.HemisphereLight(0xe3f0ff,0x34402e,2.0);scene.add(hemi);const sun=new THREE.DirectionalLight(0xfff0d8,3.4);sun.position.set(-180,280,150);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-300;sun.shadow.camera.right=300;sun.shadow.camera.top=300;sun.shadow.camera.bottom=-300;scene.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshStandardMaterial({color:0x52614f,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-7;ground.receiveShadow=true;scene.add(ground);
-const cams={aerial:{p:[240,230,270],t:[0,40,0],label:'Aerial overview · orbit to explore'},interior:{p:[15,92,155],t:[0,38,0],label:'Interior bowl · seating and roof geometry'},roof:{p:[-175,140,75],t:[0,83,0],label:'Roof structure · steel trusses and canopies'},field:{p:[0,42,118],t:[0,18,0],label:'Field level · playing surface and lower bowl'}};
+const cams={aerial:{p:[240,230,270],t:[0,40,0],label:'Aerial overview · orbit to explore'},interior:{p:[15,92,155],t:[0,38,0],label:'Interior bowl · seating and roof geometry'},roof:{p:[-175,140,75],t:[0,83,0],label:'Roof structure · steel trusses and canopies'},field:{p:[0,42,118],t:[0,18,0],label:'Field level · playing surface and lower bowl'},campus:{p:[430,360,470],t:[0,12,0],label:'Campus overview · facade, parking deck and arrival roads'}};
 function setCam(k){let c=cams[k];camera.position.set(...c.p);controls.target.set(...c.t);controls.update();document.querySelector('#viewlabel').textContent=c.label;document.querySelectorAll('[data-cam]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cam===k)))}
 document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>setCam(b.dataset.cam));
 let night=false,showLabels=true;function setLighting(n){night=n;scene.background.set(n?0x050b16:0x9bb5c8);scene.fog.color.copy(scene.background);hemi.intensity=n?.82:2;sun.intensity=n?0:3.4;renderer.toneMappingExposure=n?1.65:1.08;for(const flood of (window.__fieldFloods||[]))flood.intensity=n?950:0;document.querySelector('#day').setAttribute('aria-pressed',String(!n));document.querySelector('#night').setAttribute('aria-pressed',String(n));}
