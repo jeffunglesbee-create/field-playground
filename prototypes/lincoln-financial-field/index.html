@@ -33,15 +33,73 @@ for(let z of [-160,160])box(stadium,400,.5,18,0,-1.5,z,roadMat);
 for(let x of [-190,190])box(stadium,18,.5,320,x,-1.5,0,roadMat);
 // Rectangular rounded stadium massing: lower bowl and upper deck arranged around field
 box(stadium,230,9,126,0,3,0,mats.dark);box(stadium,252,5,148,0,8,0,mats.concrete);
-const field=box(stadium,120,1,53.3,0,10,0,mats.grass);field.castShadow=false;field.receiveShadow=false;
-// A clean, shadow-free playing surface prevents roof-truss shadow-map artifacts on the turf.
-const turfTop=new THREE.Mesh(new THREE.PlaneGeometry(120,53.3),mats.grass);turfTop.rotation.x=-Math.PI/2;turfTop.position.set(0,10.515,0);turfTop.castShadow=false;turfTop.receiveShadow=false;stadium.add(turfTop);
-// Field lines and endzones
-for(let x=-60;x<=60;x+=5)box(stadium,.38,.12,53.3,x,10.58,0,mats.white);
-for(let z of [-26.65,26.65])box(stadium,120,.12,.38,0,10.58,z,mats.white);
-for(let x of [-60,-50,50,60])box(stadium,10,.14,53.3,x,10.58,0,mats.red);
-for(let x of [-50,50])for(let z of [-22,22])box(stadium,1,.15,1,x,10.65,z,mats.white);
-
+// NFL playing surface: one high-resolution, continuous turf texture with field-accurate markings.
+const fieldBase=box(stadium,120,1,53.3,0,10,0,mats.grass);fieldBase.castShadow=false;fieldBase.receiveShadow=false;
+const fieldCanvas=document.createElement('canvas');fieldCanvas.width=3072;fieldCanvas.height=1365;
+const fieldCtx=fieldCanvas.getContext('2d'),FW=fieldCanvas.width,FH=fieldCanvas.height;
+const yardPx=FW/120,midZ=FH/2;
+fieldCtx.fillStyle='#17613b';fieldCtx.fillRect(0,0,FW,FH);
+// Alternating five-yard mowing bands, with a subtle fine-grain turf variation.
+for(let band=0;band<24;band++){
+ fieldCtx.fillStyle=band%2?'#1b6a40':'#17613b';
+ fieldCtx.fillRect(band*5*yardPx,0,5*yardPx,FH);
+}
+let seed=24681357;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+for(let i=0;i<26000;i++){
+ const x=random()*FW,y=random()*FH,a=.025+random()*.045;
+ fieldCtx.fillStyle=random()>.5?'rgba(205,235,190,'+a+')':'rgba(0,25,12,'+a+')';
+ fieldCtx.fillRect(x,y,1+random()*2,2+random()*7);
+}
+// Midnight-green end zones, with restrained inner keylines.
+for(const x of [0,110*yardPx]){
+ fieldCtx.fillStyle='#063b35';fieldCtx.fillRect(x,0,10*yardPx,FH);
+ fieldCtx.strokeStyle='rgba(236,242,230,.85)';fieldCtx.lineWidth=5;
+ fieldCtx.strokeRect(x+9,9,10*yardPx-18,FH-18);
+}
+// Boundary and yard lines.
+fieldCtx.strokeStyle='#f5f5eb';fieldCtx.lineWidth=5;
+fieldCtx.strokeRect(3,3,FW-6,FH-6);
+for(let yard=-50;yard<=50;yard+=5){
+ const x=(yard+60)*yardPx;
+ fieldCtx.lineWidth=yard%10===0?5:3;
+ fieldCtx.beginPath();fieldCtx.moveTo(x,5);fieldCtx.lineTo(x,FH-5);fieldCtx.stroke();
+}
+// NFL hash marks: two narrow rows, 18 ft 6 in either side of midfield.
+const hashOffset=6.17/53.3*FH;
+fieldCtx.lineWidth=4;
+for(let yard=-50;yard<=50;yard++){
+ const x=(yard+60)*yardPx;
+ for(const z of [midZ-hashOffset,midZ+hashOffset]){
+  fieldCtx.beginPath();fieldCtx.moveTo(x,z-12);fieldCtx.lineTo(x,z+12);fieldCtx.stroke();
+ }
+}
+// Yard numbers on both sidelines, oriented to be readable from the stands.
+fieldCtx.fillStyle='#f5f5eb';fieldCtx.font='900 76px Arial';fieldCtx.textAlign='center';fieldCtx.textBaseline='middle';
+for(let yard=10;yard<=50;yard+=10){
+ const x=(60-yard)*yardPx;
+ for(const sign of [-1,1]){
+  const label=String(yard);
+  fieldCtx.save();fieldCtx.translate(x,sign===-1?FH*.19:FH*.81);fieldCtx.rotate(sign===-1?Math.PI:0);
+  fieldCtx.fillText(label,0,0);fieldCtx.restore();
+  fieldCtx.save();fieldCtx.translate(FW-x,sign===-1?FH*.19:FH*.81);fieldCtx.rotate(sign===-1?Math.PI:0);
+  fieldCtx.fillText(label,0,0);fieldCtx.restore();
+ }
+}
+// End-zone wordmarks.
+fieldCtx.fillStyle='#f5f5eb';fieldCtx.font='900 142px Arial';fieldCtx.textAlign='center';fieldCtx.textBaseline='middle';
+for(const x of [5*yardPx,115*yardPx]){
+ fieldCtx.save();fieldCtx.translate(x,midZ);fieldCtx.rotate(-Math.PI/2);fieldCtx.fillText('EAGLES',0,0,470);fieldCtx.restore();
+}
+// A custom, geometric eagle-wing crest at midfield (original artwork, not a copied logo).
+fieldCtx.save();fieldCtx.translate(FW/2,midZ);
+fieldCtx.fillStyle='#e7eee5';fieldCtx.strokeStyle='#063b35';fieldCtx.lineWidth=13;
+fieldCtx.beginPath();fieldCtx.moveTo(-155,-12);fieldCtx.lineTo(-35,-105);fieldCtx.lineTo(12,-62);fieldCtx.lineTo(155,-92);fieldCtx.lineTo(86,-10);fieldCtx.lineTo(135,34);fieldCtx.lineTo(18,25);fieldCtx.lineTo(-62,105);fieldCtx.lineTo(-48,28);fieldCtx.closePath();fieldCtx.fill();fieldCtx.stroke();
+fieldCtx.fillStyle='#17613b';fieldCtx.beginPath();fieldCtx.moveTo(-35,-4);fieldCtx.lineTo(98,-54);fieldCtx.lineTo(35,4);fieldCtx.lineTo(104,17);fieldCtx.lineTo(-8,42);fieldCtx.closePath();fieldCtx.fill();
+fieldCtx.restore();
+const fieldTexture=new THREE.CanvasTexture(fieldCanvas);fieldTexture.colorSpace=THREE.SRGBColorSpace;fieldTexture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
+const turfMat=new THREE.MeshStandardMaterial({map:fieldTexture,color:0xffffff,roughness:.92});
+const turfTop=new THREE.Mesh(new THREE.PlaneGeometry(120,53.3),turfMat);
+turfTop.rotation.x=-Math.PI/2;turfTop.position.set(0,10.515,0);turfTop.castShadow=false;turfTop.receiveShadow=false;stadium.add(turfTop);
 // Rounded-rectangle seating bowl: continuous swept perimeter with clipped, radiused corners.
 // Seating bowl: evenly sampled rounded-rectangle paths, individually detailed seats,
 // continuous curved tread ribbons and genuinely open radial aisle corridors.
