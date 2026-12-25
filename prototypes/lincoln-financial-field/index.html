@@ -42,82 +42,71 @@ for(let z of [-26.65,26.65])box(stadium,120,.12,.38,0,10.58,z,mats.white);
 for(let x of [-60,-50,50,60])box(stadium,10,.14,53.3,x,10.58,0,mats.red);
 for(let x of [-50,50])for(let z of [-22,22])box(stadium,1,.15,1,x,10.65,z,mats.white);
 
-// Seating tiers: individually modelled chair modules, spaced at a consistent 1.25 m pitch.
-const rows=Array.from({length:20},(_,i)=>({y:14+i*2.65,rx:78+i*3.15,rz:52+i*2.75}));
+// Rounded-rectangle seating bowl: continuous swept perimeter with clipped, radiused corners.
+function roundedBowlPath(rx,rz,radius,spacing){
+ const pts=[],r=Math.min(radius,rx*.45,rz*.7),corners=[
+  {cx:rx-r,cz:-rz+r,start:-Math.PI/2,end:0},
+  {cx:rx-r,cz:rz-r,start:0,end:Math.PI/2},
+  {cx:-rx+r,cz:rz-r,start:Math.PI/2,end:Math.PI},
+  {cx:-rx+r,cz:-rz+r,start:Math.PI,end:Math.PI*1.5}
+ ];
+ // Clockwise path: upper straight, right rounded end, lower straight, left rounded end.
+ const add=(x,z,tx,tz)=>pts.push({x,z,tx,tz});
+ const topZ=-rz,botZ=rz;
+ const steps=Math.max(8,Math.ceil((2*(rx-r)+Math.PI*r)/spacing));
+ for(let i=0;i<=steps;i++){const x=-rx+r+(2*(rx-r))*i/steps;add(x,topZ,1,0)}
+ for(let i=0;i<=12;i++){const q=-Math.PI/2+(Math.PI/2)*i/12;add(rx-r+r*Math.cos(q),-rz+r+r*Math.sin(q),-Math.sin(q),Math.cos(q))}
+ for(let i=0;i<=Math.max(8,Math.ceil(2*(rz-r)/spacing));i++){const z=-rz+r+(2*(rz-r))*i/Math.max(8,Math.ceil(2*(rz-r)/spacing));add(rx,z,0,1)}
+ for(let i=0;i<=12;i++){const q=(Math.PI/2)*i/12;add(rx-r+r*Math.cos(q),rz-r+r*Math.sin(q),-Math.sin(q),Math.cos(q))}
+ for(let i=0;i<=steps;i++){const x=rx-r-(2*(rx-r))*i/steps;add(x,rz,-1,0)}
+ for(let i=0;i<=12;i++){const q=Math.PI/2+(Math.PI/2)*i/12;add(-rx+r+r*Math.cos(q),rz-r+r*Math.sin(q),-Math.sin(q),Math.cos(q))}
+ for(let i=0;i<=Math.max(8,Math.ceil(2*(rz-r)/spacing));i++){const z=rz-r-(2*(rz-r))*i/Math.max(8,Math.ceil(2*(rz-r)/spacing));add(-rx,z,0,-1)}
+ for(let i=0;i<=12;i++){const q=Math.PI+(Math.PI/2)*i/12;add(-rx+r+r*Math.cos(q),-rz+r+r*Math.sin(q),-Math.sin(q),Math.cos(q))}
+ return pts;
+}
 function buildSeatGeometry(){
  const parts=[{g:new THREE.BoxGeometry(1.08,.14,.76),y:0,z:.02},{g:new THREE.BoxGeometry(1.08,.58,.12),y:.32,z:-.30}],positions=[],indices=[];let offset=0;
  for(const p of parts){const a=p.g.getAttribute('position');for(let i=0;i<a.count;i++)positions.push(a.getX(i),a.getY(i)+p.y,a.getZ(i)+p.z);const idx=p.g.index.array;for(let i=0;i<idx.length;i++)indices.push(idx[i]+offset);offset+=a.count;p.g.dispose();}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();return g;
 }
-// Seating bowl: three distinct seating decks with concrete risers, aisles and vomitory breaks.
-// Geometry remains a procedural study, but the bowl now reads as a real multi-tier venue.
 const seatGeo=buildSeatGeometry();let seatN=0;
 const bowlRows=[
- ...Array.from({length:12},(_,i)=>({deck:'lower',y:14+i*1.95,rx:76+i*3.1,rz:50+i*2.65})),
- ...Array.from({length:4},(_,i)=>({deck:'club',y:41+i*1.75,rx:88+i*3.0,rz:61+i*2.55})),
- ...Array.from({length:12},(_,i)=>({deck:'upper',y:50+i*1.8,rx:101+i*3.15,rz:72+i*2.7}))
+ ...Array.from({length:13},(_,i)=>({deck:'lower',y:14+i*1.85,rx:78+i*2.55,rz:50+i*2.05})),
+ ...Array.from({length:5},(_,i)=>({deck:'club',y:40+i*1.65,rx:91+i*2.4,rz:61+i*1.9})),
+ ...Array.from({length:13},(_,i)=>({deck:'upper',y:49+i*1.75,rx:103+i*2.6,rz:71+i*2.05}))
 ];
 const riserMats=[new THREE.MeshStandardMaterial({color:0x858b8e,roughness:.95}),new THREE.MeshStandardMaterial({color:0x68747b,roughness:.95})];
-const aisleMat=new THREE.MeshStandardMaterial({color:0x9ba2a4,roughness:.9});
-const seatSectionMats=[
- new THREE.MeshStandardMaterial({color:0x123657,roughness:.82}),
- new THREE.MeshStandardMaterial({color:0x1d4c70,roughness:.82}),
- new THREE.MeshStandardMaterial({color:0x2c5b7b,roughness:.82})
-];
-const aisleFractions=[-.68,-.34,0,.34,.68];
-function isAisle(t){return aisleFractions.some(a=>Math.abs(t-a)<.012)}
+const aisleMat=new THREE.MeshStandardMaterial({color:0xaab1b3,roughness:.9});
+const seatSectionMats=[new THREE.MeshStandardMaterial({color:0x123657,roughness:.82}),new THREE.MeshStandardMaterial({color:0x1d4c70,roughness:.82}),new THREE.MeshStandardMaterial({color:0x2c5b7b,roughness:.82})];
+const aisleCuts=[.105,.29,.50,.71,.895];
 for(let ri=0;ri<bowlRows.length;ri++){
- const row=bowlRows[ri],sectionMat=seatSectionMats[Math.floor(ri/3)%3];
- const pitch=1.22;
- for(let side=0;side<4;side++){
-  const count=(side===0||side===2)?Math.ceil(2*row.rx/pitch)+1:Math.ceil(2*row.rz/pitch)+1;
-  const im=new THREE.InstancedMesh(seatGeo,sectionMat,count);im.castShadow=false;im.receiveShadow=false;
-  const dummy=new THREE.Object3D(),rotation=[0,-Math.PI/2,Math.PI,Math.PI/2][side];let k=0;
-  for(let j=0;j<count;j++){
-   const t=(j/(count-1)-.5)*2;
-   // Five broad radial aisles divide the seating into readable sections.
-   if(isAisle(t))continue;
-   let x,z;
-   if(side===0){x=t*row.rx;z=-row.rz}
-   else if(side===1){x=row.rx;z=t*row.rz}
-   else if(side===2){x=-t*row.rx;z=row.rz}
-   else{x=-row.rx;z=-t*row.rz}
-   dummy.position.set(x,row.y,z);dummy.rotation.y=rotation;dummy.updateMatrix();im.setMatrixAt(k++,dummy.matrix);
-  }
-  im.count=k;stadium.add(im);seatN+=k;
-  // Continuous concrete tread/riser under each row, broken at the five aisle cuts.
-  const segments=[[-1,-.692],[-.668,-.352],[-.328,-.012],[.012,.328],[.352,.668],[.692,1]];
-  for(const [lo,hi] of segments){
-   let x,z,w,d;
-   if(side===0||side===2){x=((lo+hi)/2)*row.rx;w=(hi-lo)*row.rx*2;z=side===0?-row.rz+1.0:row.rz-1.0;d=2.35}
-   else{z=((lo+hi)/2)*row.rz;d=(hi-lo)*row.rz*2;x=side===1?row.rx-1.0:-row.rx+1.0;w=2.35}
-   box(stadium,Math.max(w,.5),.62,Math.max(d,.5),x,row.y-.55,z,riserMats[ri%2]);
-  }
+ const row=bowlRows[ri],path=roundedBowlPath(row.rx,row.rz,Math.min(38,row.rz*.48),1.22);
+ const im=new THREE.InstancedMesh(seatGeo,seatSectionMats[Math.floor(ri/3)%3],path.length);
+ im.castShadow=false;im.receiveShadow=false;const dummy=new THREE.Object3D();let k=0;
+ for(let j=0;j<path.length;j++){
+  const t=j/path.length;if(aisleCuts.some(c=>Math.abs(t-c)<.009))continue;
+  const p=path[j],angle=Math.atan2(-p.tx,-p.tz);
+  dummy.position.set(p.x,row.y,p.z);dummy.rotation.y=angle;dummy.updateMatrix();im.setMatrixAt(k++,dummy.matrix);
  }
- // Distinct deck fascia bands visually separate lower, club and upper tiers.
- if(ri===11||ri===15){
-  const bandY=row.y+1.0,rx=row.rx+2.5,rz=row.rz+2.5;
-  for(let side=0;side<4;side++){
-   if(side===0||side===2)box(stadium,rx*2,1.6,2.4,0,bandY,side===0?-rz:rz,mats.dark);
-   else box(stadium,2.4,1.6,rz*2,side===1?rx:-rx,bandY,0,mats.dark);
-  }
+ im.count=k;stadium.add(im);seatN+=k;
+ // Curved concrete row risers, split only at aisle corridors.
+ for(let j=0;j<path.length;j+=3){
+  const t=j/path.length;if(aisleCuts.some(c=>Math.abs(t-c)<.012))continue;
+  const p=path[j],angle=Math.atan2(p.tz,p.tx);
+  const tread=box(stadium,3.8,.62,2.25,p.x,row.y-.55,p.z,riserMats[ri%2]);tread.rotation.y=angle;
+ }
+ // Broad curved fascia bands mark the deck breaks without square corners.
+ if(ri===12||ri===17){
+  for(let j=0;j<path.length;j+=4){const p=path[j],angle=Math.atan2(p.tz,p.tx);const fascia=box(stadium,5.2,1.8,2.8,p.x,row.y+1.0,p.z,mats.dark);fascia.rotation.y=angle;}
  }
 }
-// Radial aisle stair flights: contrasting treads descend through each deck.
-for(const rowIndex of [1,4,7,10,12,14,16,19,22,25]){
- const row=bowlRows[rowIndex];
- for(let side=0;side<4;side++)for(const fraction of aisleFractions){
-  let x,z;
-  if(side===0){x=fraction*row.rx;z=-row.rz-1.2}
-  else if(side===1){x=row.rx+1.2;z=fraction*row.rz}
-  else if(side===2){x=fraction*row.rx;z=row.rz+1.2}
-  else{x=-row.rx-1.2;z=fraction*row.rz}
-  for(let step=0;step<5;step++){
-   const y=row.y-1.2+step*.42;
-   const tread=box(stadium,2.7,.28,1.05,x,y,z+(side===0?-step*.18:side===2?step*.18:0),aisleMat);
-   if(side===1||side===3)tread.rotation.y=Math.PI/2;
-  }
- }
+// Five continuous radial aisle ribbons follow the curved seating perimeter.
+for(const rowIndex of [1,5,9,12,15,19,23,29]){
+ const row=bowlRows[rowIndex],path=roundedBowlPath(row.rx+1.4,row.rz+1.4,Math.min(38,row.rz*.48),1.5);
+ for(const cut of aisleCuts){const idx=Math.floor(cut*path.length),p=path[idx];for(let step=0;step<8;step++){
+  const tread=box(stadium,3.4,.28,1.35,p.x,row.y-1.1+step*.34,p.z,aisleMat);
+  tread.rotation.y=Math.atan2(p.tz,p.tx);
+ }}
 }
 // Vomitory portals and concourse openings behind the seating decks.
 for(let side of [-1,1])for(let x of [-96,-48,0,48,96]){
@@ -248,7 +237,7 @@ for(let side of [-1,1]){
 const finMat=new THREE.MeshStandardMaterial({color:0x263b4b,metalness:.35,roughness:.55});
 const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=256;
 const signCtx=signCanvas.getContext('2d');signCtx.fillStyle='#071b2b';signCtx.fillRect(0,0,1024,256);
-signCtx.fillStyle='#f4f6f4';signCtx.font='bold 92px Arial';signCtx.textAlign='center';signCtx.textBaseline='middle';signCtx.fillText('LINCOLN FINANCIAL FIELD',512,128);
+signCtx.fillStyle='#f4f6f4';signCtx.font='bold 62px Arial';signCtx.textAlign='center';signCtx.textBaseline='middle';signCtx.fillText('LINCOLN FINANCIAL FIELD',512,128,900);
 const signTexture=new THREE.CanvasTexture(signCanvas);signTexture.colorSpace=THREE.SRGBColorSpace;
 const signMat=new THREE.MeshBasicMaterial({map:signTexture});
 for(let side of [-1,1]){
