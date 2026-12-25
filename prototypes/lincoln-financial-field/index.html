@@ -145,9 +145,14 @@ for(const rowIndex of [1,5,9,13,17,21,25,30]){
   }
   // Twin handrails trace the aisle edges and rise with the stair flight.
   for(const edge of [-1,1]){
-   const ex=p.x+nx*4.8,ez=p.z+nz*4.8,sideX=-p.tz*edge*1.35,sideZ=p.tx*edge*1.35;
-   beam(stadium,[ex+sideX,row.y+.15,ez+sideZ],[ex+sideX,row.y+2.7,ez+sideZ],.10,railMat);
-   beam(stadium,[ex+sideX,row.y+2.7,ez+sideZ],[p.x+nx*4.8+sideX,row.y+2.7, p.z+nz*4.8+sideZ],.10,railMat);
+   const sideX=-p.tz*edge*1.35,sideZ=p.tx*edge*1.35;
+   const start=[p.x-nx*4.8+sideX,row.y-.65,p.z-nz*4.8+sideZ];
+   const finish=[p.x+nx*4.8+sideX,row.y+1.65,p.z+nz*4.8+sideZ];
+   beam(stadium,start,finish,.10,railMat);
+   for(let post=1;post<5;post++){
+    const t=post/5,x=start[0]+(finish[0]-start[0])*t,y=start[1]+(finish[1]-start[1])*t,z=start[2]+(finish[2]-start[2])*t;
+    beam(stadium,[x,y-.85,z],[x,y,z],.065,railMat);
+   }
   }
  }
 }
