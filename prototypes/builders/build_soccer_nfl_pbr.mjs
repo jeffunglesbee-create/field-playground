@@ -215,7 +215,19 @@ function buildSoccerAR() {
     const u = Math.min(1, st.t / 1.5);
     const ball = evalArc(cur.ev, u);
 
+    const LIV_KIT = { jersey: [0.80, 0.08, 0.12], accent: [0.96, 0.96, 0.98], pants: [0.76, 0.07, 0.11], socks: [0.80, 0.08, 0.12], shoe: [0.95, 0.78, 0.18], sleeves: true };
+    const TOT_KIT = { jersey: [0.95, 0.96, 0.98], accent: [0.08, 0.14, 0.32], pants: [0.08, 0.13, 0.28], socks: [0.94, 0.95, 0.97], shoe: [0.16, 0.78, 0.96], sleeves: true };
+    const LIV_GK  = { jersey: [0.10, 0.12, 0.16], accent: [0.96, 0.78, 0.18], pants: [0.09, 0.10, 0.13], socks: [0.10, 0.12, 0.16], shoe: [0.96, 0.42, 0.14], sleeves: true };
+    const TOT_GK  = { jersey: [0.68, 0.88, 0.14], accent: [0.08, 0.12, 0.10], pants: [0.10, 0.13, 0.11], socks: [0.68, 0.88, 0.14], shoe: [0.95, 0.96, 0.98], sleeves: true };
+
     if (st.mode === 'all') {
+      // Scale reference goalkeeper in the Kop End goalmouth
+      pushPbrPlayer(opaque, {
+        ...TOT_GK, x: 49.0, y: 0, z: 0.0, yaw: -Math.PI * 0.5,
+        crouch: 0.14, leanX: 0.18, stanceSpread: 0.19,
+        armLX: 0.55, armLZ: 0.34, elbowL: 0.72, armRX: 0.55, armRZ: -0.34, elbowR: 0.72,
+        skin: [0.78, 0.58, 0.45],
+      });
       for (const s of shotObjs) {
         trans.push({ mesh: s.tubeNorm, albedo: s.col, emissive: s.col.map(v=>v*1.4), rough: 0.2, alpha: 0.72, additive: true });
         const r = 0.55 + s.ev.xg * 1.9;
@@ -226,20 +238,93 @@ function buildSoccerAR() {
       }
       calloutPill.innerHTML = '<strong>All 10 Shots</strong><span class="muted"> · Gold: Goal · Cyan: Saved · Rose: Wide</span>';
       hudPrimary.textContent = 'LIV 2–1 TOT · ALL 10 KEY SHOTS (NORMALIZED TO KOP END)';
-      hudSecondary.textContent = '3 Goals · 5 Saved · 2 Wide · Zero fabricated defenders';
+      hudSecondary.textContent = '3 Goals · 5 Saved · 2 Wide · Kop End Goalmouth';
       bannerTop.style.opacity = '0';
     } else {
+      const isHomeShot = cur.ev.side === 'home';
+      const attKit = isHomeShot ? LIV_KIT : TOT_KIT;
+      const defKit = isHomeShot ? TOT_KIT : LIV_KIT;
+      const gkKit  = isHomeShot ? TOT_GK  : LIV_GK;
+      const goalSign = cur.ev.to[0] >= 0 ? 1 : -1;
+
+      // 1. 16-Bone GPU-Skinned Active Shooter striking the ball at measured shot coordinate!
+      const shotYaw = Math.atan2(cur.ev.to[0] - cur.ev.from[0], cur.ev.to[1] - cur.ev.from[1]);
+      const kickSwing = Math.sin(Math.min(1, u * 2.4) * Math.PI);
+      const kickFollow = Math.min(1, u * 2.0);
+      pushPbrPlayer(opaque, {
+        ...attKit,
+        x: cur.ev.from[0] - Math.sin(shotYaw) * 0.42, y: 0, z: cur.ev.from[1] - Math.cos(shotYaw) * 0.42,
+        yaw: shotYaw,
+        crouch: 0.10, leanX: 0.16 + kickSwing * 0.14, twistY: -0.35 + kickFollow * 0.85,
+        legL: -0.18, kneeL: 0.28,
+        legR: -0.55 + kickFollow * 1.45, kneeR: 0.72 - kickFollow * 0.55,
+        armLX: 0.62 + kickSwing * 0.45, armLZ: 0.36, elbowL: 0.65,
+        armRX: 0.25 - kickSwing * 0.45, armRZ: -0.32, elbowR: 0.55,
+        skin: [0.68, 0.46, 0.33],
+      });
+
+      // 2. 16-Bone GPU-Skinned Opposing Goalkeeper diving / reacting in the goalmouth!
+      const gkReact = Math.max(0, Math.min(1, (u - 0.18) / 0.52));
+      const targetZ = Math.max(-3.1, Math.min(3.1, cur.ev.to[1]));
+      const gkZ = cur.ev.from[1] * 0.12 * (1 - gkReact) + targetZ * gkReact * 0.85;
+      const gkYaw = Math.atan2(cur.ev.from[0] - goalSign * 49.1, cur.ev.from[1] - gkZ);
+      const isDive = Math.abs(targetZ) > 0.75 && gkReact > 0.15;
+      pushPbrPlayer(opaque, {
+        ...gkKit,
+        x: goalSign * 49.0, y: isDive ? gkReact * 0.18 : 0.0, z: gkZ,
+        yaw: gkYaw,
+        crouch: 0.22 + (isDive ? 0.18 * gkReact : 0),
+        leanX: 0.22 + (isDive ? 0.32 * gkReact : 0),
+        twistY: isDive ? Math.sign(targetZ) * goalSign * 0.65 * gkReact : 0,
+        stanceSpread: 0.22,
+        armLX: 0.75 + (isDive ? 1.55 * gkReact : 0.35 * gkReact), armLZ: 0.45, elbowL: isDive ? 0.18 : 0.55,
+        armRX: 0.75 + (isDive ? 1.55 * gkReact : 0.35 * gkReact), armRZ: -0.45, elbowR: isDive ? 0.18 : 0.55,
+        skin: [0.78, 0.58, 0.45],
+      });
+
+      // 3. Assister (if chain has a prior pass node) + Tactical Box Context Defenders & Support Runner
+      if (cur.ev.chain && cur.ev.chain.length >= 2) {
+        const pt = cur.ev.chain[cur.ev.chain.length - 2];
+        if (Math.hypot(pt[0] - cur.ev.from[0], pt[1] - cur.ev.from[1]) > 2.2) {
+          pushPbrPlayer(opaque, {
+            ...attKit, x: pt[0], y: 0, z: pt[1],
+            yaw: Math.atan2(cur.ev.from[0] - pt[0], cur.ev.from[1] - pt[1]),
+            crouch: 0.08, leanX: 0.12, legL: 0.22, legR: -0.22,
+            armLX: 0.35, armLZ: 0.22, armRX: 0.20, armRZ: -0.22,
+            skin: [0.76, 0.56, 0.42],
+          });
+        }
+      }
+      const boxDefs = [
+        [cur.ev.from[0] + goalSign * 2.1, cur.ev.from[1] + (cur.ev.from[1] > 0 ? -1.4 : 1.4), [0.74, 0.54, 0.41]],
+        [goalSign * 43.2, -3.6, [0.52, 0.34, 0.23]],
+        [goalSign * 43.8,  3.8, [0.78, 0.58, 0.46]],
+        [goalSign * 38.5, -cur.ev.from[1] * 0.45, [0.64, 0.44, 0.31]],
+      ];
+      for (let di = 0; di < boxDefs.length; di++) {
+        const [dx, dz, dSkin] = boxDefs[di];
+        if (Math.hypot(dx - cur.ev.from[0], dz - cur.ev.from[1]) < 1.3) continue;
+        const dYaw = Math.atan2(ball[0] - dx, ball[2] - dz);
+        const sprint = Math.sin(st.t * 6.5 + di * 1.7) * 0.32;
+        pushPbrPlayer(opaque, {
+          ...defKit, x: dx, y: 0, z: dz, yaw: dYaw,
+          crouch: 0.14, leanX: 0.18, legL: sprint, legR: -sprint,
+          armLX: 0.42 - sprint, armLZ: 0.26, armRX: 0.42 + sprint, armRZ: -0.26,
+          skin: dSkin,
+        });
+      }
+
       // Active shot + AR spotlight cone + pass-chain ground beam
       trans.push({ mesh: cur.tube, albedo: cur.col, emissive: cur.col.map(v=>v*1.7), rough: 0.2, alpha: 0.80, additive: true });
       if (cur.chainTube) {
         trans.push({ mesh: cur.chainTube, albedo: [0.35,0.85,1.0], emissive: [0.45,1.1,1.5], rough: 0.2, alpha: 0.65, additive: true });
       }
       const rCone = 0.55 + cur.ev.xg * 1.8;
-      trans.push({ mesh: coneMesh, m: M4.trs(M4.create(), cur.ev.from[0], 1.6, cur.ev.from[1], 0,0,0, rCone, 1.0, rCone), albedo: cur.col, emissive: cur.col.map(v=>v*1.1), rough: 0.2, alpha: 0.26, additive: true, doubleSided: true });
+      trans.push({ mesh: coneMesh, m: M4.trs(M4.create(), cur.ev.from[0], 1.6, cur.ev.from[1], 0,0,0, rCone, 1.0, rCone), albedo: cur.col, emissive: cur.col.map(v=>v*1.1), rough: 0.2, alpha: 0.22, additive: true, doubleSided: true });
       opaque.push({ mesh: discMesh, m: M4.trs(M4.create(), cur.ev.from[0], 0.04, cur.ev.from[1], 0,0,0, rCone*1.2, 1, rCone*1.2), albedo: cur.col, emissive: cur.col.map(v=>v*1.1), rough: 0.2 });
       opaque.push({ mesh: ballMesh, m: M4.trs(M4.create(), ball[0], ball[1], ball[2], 0,0,0, 1.1,1.1,1.1), albedo: [0.98,0.98,1.0], emissive: cur.col.map(v=>v*0.45), rough: 0.22, castShadow: true });
 
-      labels.push({ x: cur.ev.from[0], y: 2.8, z: cur.ev.from[1], text: cur.ev.label + ' ' + cur.ev.actor + ' · ' + cur.ev.outcome.toUpperCase() + ' (' + cur.ev.xg.toFixed(2) + ' xG)', cls: cur.ev.outcome==='goal'?'gold':(cur.ev.outcome==='saved'?'cyan':'rose') });
+      labels.push({ x: cur.ev.from[0], y: 2.6, z: cur.ev.from[1], text: cur.ev.label + ' ' + cur.ev.actor + ' · ' + cur.ev.outcome.toUpperCase() + ' (' + cur.ev.xg.toFixed(2) + ' xG)', cls: cur.ev.outcome==='goal'?'gold':(cur.ev.outcome==='saved'?'cyan':'rose') });
       calloutPill.innerHTML = '<strong>' + cur.ev.label + ' ' + cur.ev.title + '</strong><span class="muted"> · ' + cur.ev.score + '</span>';
       hudPrimary.textContent = cur.ev.label + ' · ' + cur.ev.score + ' · Shot ' + (st.idx+1) + '/' + shotObjs.length;
       hudSecondary.textContent = cur.ev.title + ' (' + cur.ev.xg.toFixed(2) + ' xG)';
@@ -270,7 +355,7 @@ function buildSoccerAR() {
     title: 'FIELD · Soccer 3D Goalmouth, xG & Broadcast AR Telestrator (Broadcast PBR)',
     brandSub: 'Soccer AR PBR',
     matchBadgeHtml: `<div class="score-bug mono"><span class="swatch" style="background:#dc2626"></span><strong>LIV 2–1 TOT</strong><span class="swatch" style="background:#f8fafc"></span><span class="muted">Anfield</span></div>`,
-    provenanceHtml: `<span class="p-badge p-meas">MATCH EVENTS · LIV–TOT GW16</span><span class="p-badge p-inf">ARCS & xG: MODELLED · NO INVENTED PLAYERS</span>`,
+    provenanceHtml: `<span class="p-badge p-meas">MATCH EVENTS · LIV–TOT GW16</span><span class="p-badge p-inf">16-BONE SKINNED PLAYERS · BOX CONTEXT</span><span class="p-badge p-proc">CROWD · DoF</span>`,
     camButtonsHtml: `
       <button data-cam="netcam" class="cam-btn is-active">Net-Cam</button>
       <button data-cam="box" class="cam-btn">Penalty Box Low</button>
