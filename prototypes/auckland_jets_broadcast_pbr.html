@@ -1,0 +1,2916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<link rel="icon" href="data:," />
+<title>FIELD · Broadcast PBR — Auckland FC 2–0 Newcastle Jets (83')</title>
+<style>
+  :root {
+    --bg: #080d17;
+    --card: #0f1726;
+    --card2: #162135;
+    --border: #24334d;
+    --fg: #edf3fa;
+    --muted: #8ea1bd;
+    --primary: #38bdf8;
+    --primary-fg: #04131f;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    height: 100%; width: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 12px;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  body { display: flex; flex-direction: column; }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+  header {
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--card);
+    padding: 8px 12px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .h-left, .h-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .brand { display: flex; align-items: center; gap: 6px; font-weight: 700; letter-spacing: -0.01em; }
+  .dot-live { width: 8px; height: 8px; border-radius: 999px; background: #34d399; display: inline-block; box-shadow: 0 0 8px rgba(52,211,153,0.65); }
+  .score-bug {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 6px; padding: 3px 8px;
+  }
+  .swatch { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+  #scoreText { color: var(--primary); font-weight: 700; padding: 0 3px; }
+  #beatPill {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 6px; padding: 3px 8px; max-width: 260px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  @media (max-width: 780px) { #beatPill { display: none; } }
+
+  .seg {
+    display: inline-flex; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 7px; padding: 2px; gap: 2px;
+  }
+  button {
+    font: inherit; cursor: pointer; border: none; background: transparent;
+    color: var(--muted); border-radius: 5px; transition: 120ms ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:hover { color: var(--fg); }
+  .rmode-btn { padding: 4px 8px; font-weight: 500; }
+  .rmode-btn.is-active, .spd-btn.is-active {
+    background: var(--primary); color: var(--primary-fg); font-weight: 700;
+  }
+  #toggleInspector {
+    padding: 5px 10px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--fg); font-weight: 500; border-radius: 7px;
+  }
+  #toggleInspector:hover { background: var(--card2); }
+  #fpsBadge { color: var(--muted); padding: 0 4px; }
+
+  main { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; background: #000; }
+  canvas#gl { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas#gl:active { cursor: grabbing; }
+  #labelsLayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
+
+  .wipe-line {
+    position: absolute; top: 0; bottom: 0; width: 2px;
+    background: rgba(255,255,255,0.92);
+    box-shadow: 0 0 12px rgba(0,0,0,0.75), 0 0 2px #fff;
+    pointer-events: none; z-index: 20;
+  }
+  .wipe-handle {
+    position: absolute; top: 50%; transform: translate(-50%, -50%);
+    width: 36px; height: 36px; border-radius: 9999px;
+    background: rgba(15,23,42,0.9); color: #fff;
+    border: 2px solid rgba(255,255,255,0.92);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; letter-spacing: -1px;
+    cursor: ew-resize; pointer-events: auto;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.55);
+    touch-action: none;
+  }
+  .wipe-badge {
+    position: absolute; top: 12px; padding: 4px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; pointer-events: none; z-index: 21;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  .nameplate {
+    position: absolute; transform: translate(-50%, -100%);
+    pointer-events: none; white-space: nowrap;
+    font-size: 11px; line-height: 1.15; font-weight: 600;
+    padding: 2px 6px; border-radius: 4px;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.85);
+    transition: opacity 120ms ease;
+    will-change: transform;
+  }
+  .nameplate-home { background: rgba(15,29,78,0.82); border: 1px solid rgba(96,165,250,0.55); color: #f8fafc; }
+  .nameplate-away { background: rgba(30,41,59,0.80); border: 1px solid rgba(245,158,11,0.55); color: #f8fafc; }
+  .nameplate-active {
+    background: rgba(250,204,21,0.95); border: 1px solid #fff; color: #0f172a;
+    text-shadow: none; box-shadow: 0 2px 10px rgba(250,204,21,0.45);
+  }
+
+  #goalBanner {
+    pointer-events: none; position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 25; opacity: 0; transition: opacity 280ms ease;
+  }
+  .goal-pill {
+    padding: 6px 16px; border-radius: 999px; font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase; display: flex; align-items: center; gap: 8px;
+    background: rgba(15,23,42,0.9); color: #facc15;
+    border: 1px solid rgba(250,204,21,0.75); box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    white-space: nowrap;
+  }
+  #telemetryHud {
+    pointer-events: none; position: absolute; bottom: 12px; left: 12px; z-index: 20;
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .hud-pill {
+    padding: 3px 8px; border-radius: 5px;
+    background: rgba(11,18,32,0.78); color: #e2e8f0;
+    border: 1px solid rgba(148,163,184,0.3);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  }
+  .hud-pill-blue { color: #93c5fd; border-color: rgba(56,189,248,0.32); }
+
+  #inspectorDrawer {
+    position: absolute; top: 12px; right: 12px; z-index: 30;
+    width: 264px; max-width: calc(100% - 24px);
+    border-radius: 10px; border: 1px solid var(--border);
+    background: rgba(15,23,38,0.94); padding: 12px;
+    box-shadow: 0 18px 42px rgba(0,0,0,0.6);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .ins-head {
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border); padding-bottom: 6px; font-weight: 600;
+  }
+  .ins-row { display: flex; flex-direction: column; gap: 4px; }
+  .ins-lbl { display: flex; justify-content: space-between; align-items: center; }
+  .ins-sec { border-top: 1px solid var(--border); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .ins-chk { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+  #selLabels {
+    background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+    border-radius: 5px; padding: 3px 6px; font: inherit;
+  }
+  input[type="range"] { accent-color: var(--primary); width: 100%; }
+
+  #errBox {
+    position: absolute; inset: 16px; z-index: 50; border-radius: 8px;
+    border: 1px solid rgba(239,68,68,0.6); background: rgba(6,10,18,0.95);
+    padding: 16px; color: #fecaca; overflow: auto;
+  }
+
+  footer {
+    flex-shrink: 0; border-top: 1px solid var(--border); background: var(--card);
+    padding: 8px 12px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .tr-row1 { display: flex; align-items: center; gap: 10px; }
+  #btnPlay {
+    width: 34px; height: 28px; flex-shrink: 0; border-radius: 6px;
+    background: var(--primary); color: var(--primary-fg); font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .scrub-wrap { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+  input[type="range"].scrubber { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; margin: 0; }
+  input[type="range"].scrubber::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: rgba(148,163,184,0.32); }
+  input[type="range"].scrubber::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 15px; height: 15px;
+    border-radius: 999px; background: var(--primary); border: 2px solid #fff;
+    margin-top: -4.5px; box-shadow: 0 1px 5px rgba(0,0,0,0.45);
+  }
+  #eventTicks { position: relative; height: 15px; margin-top: 2px; width: 100%; }
+  .tick-btn {
+    position: absolute; top: 0; transform: translateX(-50%);
+    font-size: 10px; padding: 0 3px; white-space: nowrap; color: var(--muted);
+  }
+  .tick-btn.is-goal { color: #fbbf24; font-weight: 700; }
+  .spd-btn { padding: 3px 7px; }
+
+  .tr-row2 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .cam-strip { display: flex; align-items: center; gap: 5px; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  .cam-strip::-webkit-scrollbar { display: none; }
+  .cam-btn, .light-btn {
+    flex-shrink: 0; padding: 3px 9px; border-radius: 5px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+  }
+  .cam-btn.is-active, .light-btn.is-active {
+    border-color: var(--primary); background: var(--primary); color: var(--primary-fg); font-weight: 700;
+  }
+  .prov-strip { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; font-size: 11px; }
+  .prov-strip::-webkit-scrollbar { display: none; }
+  .p-badge { padding: 2px 7px; border-radius: 4px; white-space: nowrap; border: 1px solid transparent; }
+  .p-meas { background: rgba(16,185,129,0.14); color: #34d399; border-color: rgba(16,185,129,0.32); font-weight: 600; }
+  .p-inf  { background: rgba(245,158,11,0.14); color: #fbbf24; border-color: rgba(245,158,11,0.32); }
+  .p-proc { background: rgba(56,189,248,0.14); color: #38bdf8; border-color: rgba(56,189,248,0.32); }
+  .back-link { color: var(--primary); text-decoration: none; font-weight: 600; padding-right: 4px; }
+  .back-link:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+  <header>
+    <div class="h-left">
+      <a class="back-link" href="./" title="Back to FIELD 3D Gallery">← Gallery</a>
+      <div class="brand">
+        <span class="dot-live"></span>
+        <span>FIELD</span>
+        <span class="muted" style="font-weight:400;">Broadcast PBR</span>
+      </div>
+      <div class="score-bug mono">
+        <span class="swatch" style="background:#2451ff"></span>
+        <strong>AUC</strong>
+        <span id="scoreText">1–0</span>
+        <strong>NEW</strong>
+        <span class="swatch" style="background:#f1f5f9;border:1px solid #94a3b8;"></span>
+        <span class="muted" style="margin-left:3px;">83'</span>
+      </div>
+      <div id="beatPill"><span class="muted">Buildup</span></div>
+    </div>
+
+    <div class="h-right">
+      <div class="seg" role="group" aria-label="Render mode">
+        <button data-rmode="0" class="rmode-btn is-active">Broadcast PBR</button>
+        <button data-rmode="2" class="rmode-btn">Split A/B</button>
+        <button data-rmode="1" class="rmode-btn">Flat Baseline</button>
+      </div>
+      <button id="toggleInspector">PBR Controls</button>
+      <span id="fpsBadge" class="mono">-- fps</span>
+    </div>
+  </header>
+
+  <main>
+    <canvas id="gl"></canvas>
+    <div id="labelsLayer"></div>
+
+    <div id="wipeOverlay" class="hidden">
+      <div id="wipeLine" class="wipe-line" style="left:50%">
+        <div id="wipeHandle" class="wipe-handle" title="Drag to compare Flat Baseline vs Broadcast PBR">◀▶</div>
+      </div>
+      <div id="wipeLeftBadge" class="wipe-badge" style="left:12px; background:rgba(15,23,42,0.74); color:#cbd5e1; border:1px solid rgba(148,163,184,0.35);">
+        Flat Baseline · No IBL / No Shadows
+      </div>
+      <div id="wipeRightBadge" class="wipe-badge" style="right:12px; background:rgba(15,23,42,0.82); color:#38bdf8; border:1px solid rgba(56,189,248,0.45);">
+        Broadcast PBR · GGX + IBL + PCF + ACES
+      </div>
+    </div>
+
+    <div id="goalBanner">
+      <div class="goal-pill">
+        <span>GOAL · AUCKLAND FC 2–0</span>
+        <span style="color:#f8fafc;font-weight:500;">N. Moreno #25 (83')</span>
+      </div>
+    </div>
+
+    <div id="telemetryHud" class="mono">
+      <span class="hud-pill"><span id="hudClock">00.0s</span> / 16.0s · <span id="hudFrame">F001</span></span>
+      <span id="hudBallInfo" class="hud-pill hud-pill-blue">Ball h: 0.1m · 0 km/h</span>
+    </div>
+
+    <aside id="inspectorDrawer" class="hidden">
+      <div class="ins-head">
+        <span>Broadcast PBR Pipeline</span>
+        <button id="closeInspector" style="padding:2px 6px;">✕</button>
+      </div>
+      <div class="ins-row">
+        <div class="ins-lbl"><span class="muted">Turf Dew / Wetness</span><span id="valWetness" class="mono">55%</span></div>
+        <input id="slWetness" type="range" min="0" max="100" value="55" />
+      </div>
+      <div class="ins-row">
+        <div class="ins-lbl"><span class="muted">Floodlight Bloom</span><span id="valBloom" class="mono">60%</span></div>
+        <input id="slBloom" type="range" min="0" max="100" value="60" />
+      </div>
+      <div class="ins-row">
+        <div class="ins-lbl"><span class="muted">Exposure (EV)</span><span id="valExposure" class="mono">1.10</span></div>
+        <input id="slExposure" type="range" min="65" max="165" value="110" />
+      </div>
+      <div class="ins-row">
+        <div class="ins-lbl"><span class="muted">Normal Map Micro-Detail</span><span id="valNormal" class="mono">85%</span></div>
+        <input id="slNormal" type="range" min="0" max="100" value="85" />
+      </div>
+      <div class="ins-sec">
+        <label class="ins-chk"><span class="muted">3D Ball Flight Ribbon</span><input id="chkTrail" type="checkbox" checked /></label>
+        <label class="ins-chk"><span class="muted">PCF Soft Shadows (2048px)</span><input id="chkShadows" type="checkbox" checked /></label>
+        <label class="ins-chk"><span class="muted">Auto Slow-Mo on Goal</span><input id="chkAutoSlow" type="checkbox" checked /></label>
+        <div class="ins-lbl" style="padding-top:2px;">
+          <span class="muted">Nameplates</span>
+          <select id="selLabels">
+            <option value="key" selected>Key Actors</option>
+            <option value="all">All 22</option>
+            <option value="off">Off</option>
+          </select>
+        </div>
+      </div>
+      <div class="ins-sec muted" style="font-size:11px;line-height:1.35;">
+        Drag canvas to orbit (Free Cam) · Pinch/Scroll to zoom · Space to play/pause
+      </div>
+    </aside>
+
+    <div id="errBox" class="hidden mono"></div>
+  </main>
+
+  <footer>
+    <div class="tr-row1">
+      <button id="btnPlay" title="Play / Pause (Space)">❚❚</button>
+      <div class="scrub-wrap">
+        <input id="scrubber" type="range" min="0" max="1600" value="0" class="scrubber" />
+        <div id="eventTicks"></div>
+      </div>
+      <div class="seg">
+        <button data-spd="0.25" class="spd-btn">0.25×</button>
+        <button data-spd="0.5" class="spd-btn">0.5×</button>
+        <button data-spd="1" class="spd-btn is-active">1×</button>
+      </div>
+    </div>
+    <div class="tr-row2">
+      <div class="cam-strip">
+        <span class="muted">Cam:</span>
+        <button data-cam="broadcast" class="cam-btn is-active">Broadcast</button>
+        <button data-cam="touchline" class="cam-btn">Touchline Low</button>
+        <button data-cam="goal" class="cam-btn">Behind Goal</button>
+        <button data-cam="tactical" class="cam-btn">All-22</button>
+        <button data-cam="orbit" class="cam-btn">Free Orbit</button>
+        <span style="color:var(--border);margin:0 2px;">|</span>
+        <span class="muted">Light:</span>
+        <button data-light="night" class="light-btn is-active">Night</button>
+        <button data-light="dusk" class="light-btn">Dusk</button>
+        <button data-light="day" class="light-btn">Daylight</button>
+      </div>
+      <div class="prov-strip">
+        <span class="p-badge p-meas">MEASURED 10 Hz · SkillCorner 1886347</span>
+        <span class="p-badge p-inf">POSE: INFERRED</span>
+        <span class="p-badge p-proc">VENUE: PROCEDURAL PBR</span>
+      </div>
+    </div>
+  </footer>
+
+<script>
+(function () {
+  'use strict';
+
+  const errBox = document.getElementById('errBox');
+  function showErr(msg) {
+    errBox.textContent = String(msg);
+    errBox.classList.remove('hidden');
+  }
+  window.addEventListener('error', (e) => showErr('Runtime error: ' + (e.message || e.error)));
+
+  // =========================================================================
+  // 1. REAL MEASURED 10 Hz SKILLCORNER MATCH DATA (Match 1886347 · 161 frames)
+  //    Pure synchronous JS 2nd-order delta zigzag varint -> base64 (zero Blob/Streams)
+  // =========================================================================
+  const TRACKING_B64 = "mBRWCAoHAw0RIT9BKwsCDhIWLCgaDAICBgAIAwMBBQEEBAYCAgAABgYCAQUJCwMLCAwCGy0VEQcBAgAICgYABQoOFhQEAAoAAAkIFjxEPBwCAwMNCw8JDQkHBQUDBQ8HBQICAwMWCwkQJkAyFgUZQ0VJJxcZCwEDAgICCAYEBAIGEDJgggF+GicnGQknOUU3Ix0fFxA4GTMOMRUYCA8WASYKBRAAAgEAAAIBAAQAAQMDBggDAwEAAAACAgEAAAAAAgEAAgECAQEEAgAAAAEDAQECBAAAAgQCAgcNAQoGAAAFAAIGAQEDAAIABAEAAQQAAQADAAAEAQIAAgECAQABAAICAAMCAAQDAAYIDBQkFhsjDxg6HgMXExkNExkXGRMTExEPCwBAQh4IExcEEgoFAwAEAQEGAAwUGCAcIQsRGQ0DDwUHvCRZFAABBggKFCYsMggJCRUfHQsDBwkHCQkHAQgICAYEBwcFCAwTT29fKQcAEi42JAwSDAwMGBQOCgwDBAICBwMIBgoBDgQOBgYHEy81KRUBCA4MDgwKEhYWFhYUFAMBAwoJAwEREAcCKmikAZYBCjkvMSs3KQESBAIHBwUFAQMCAAECFQkhCxopCwUHDw0DAAEDBwIeRCNxdW1UBB0BIRQUPBajNQwCAQECAgECAgADBAAAAQICAwQBAgACAwIAAAIBBAEBBAMCAAMAAQAAAAEBAgIAAQQBAQIBAgEAAAECAQQBAgMEAQAAAAACAwQAAQAAAAABAgIAAAICAAQDAQIDAAIDAAQAAQIAAQMEAAADAgAAAwQBAAABAgIAAAEAAgEBAAABAgEAAgEEAAICAQAAAwACAAECAAAEAgEAAwEFAAADAAL4BwIBAQEAAAACAQQBAgEAAAABAAABAgECAAEAAAAAAAECAQEAAAEAAAEAAAECAQIAAAAAAQAAAQABAQIBAAACAQIAAAIAAAACAAECAAECAgECAAACAAABAgABAgECAQICAQQAAAIAAAAAAQABAgAAAgICAAIAAgAAAQIBAAAAAQIDAgIAAAIAAgACAAAAAQEAAQAAAAACAAQBAQIAAwABAADtFCAAAgIAAAQAAQQBAAQDAAAAAgEAAQACAwACAAMCAAEBAgEBAAAAAAICAQACAQABAwIDAAEAAQIAAwIDAgABAgIDBgECAgECAQQDBAMEAQIAAAIAAgACAAQCAQQABAECAAAAAQEEBQABAAMCAAEAAAEAAAAEAwICAAACBQAABQIHAAEBAAAEAwQCAQAAAgIDBAMAAAUAAgAFAwACAAEBAgHEBQwAAAECAwIBAQABAgAAAAACAQIBAQEAAAEBAQAAAQABAAEBAAABAQAAAAAAAwIDAQADAQADAAAAAQIBAgECAQIBAAIAAAACAAICAAACAQIAAgACAAACAAICAAQAAAQAAAABAAIAAAQAAgMEAAAAAQACAgACAgAAAAIAAgEAAAACAAECAQIAAQADAAABAQQBAAQABAIAAgEAAAMBAQMBAAVRIgICAgACAgAAAgABAQIBAAAAAQEAAAEDAAABAAEAAwABAgMCAAACAAACAQEAAQABAQAAAAABAAEAAQECAQIAAAACAgEAAgAAAQQBAgAEAQQABAIGAAIGAgAAAgACAgACAgQABgECAwIBAAEBAwAAAQECAwADAgMAAAEBAQQFBAAAAAAGAwIBAQABAwIBBAECBAQCBAAEAgIABAAEAQEEAowZLAEBAwEBAQMDAAUAAQMAAQEBAAEBAAEDAAMBAQEDAQEBAQEAAQAAAAAAAAACAAEAAQADAAEBAAIAAgAGAAIEAAICAAAAAAEAAQIBAgAAAgACAQIAAAABAQEAAAEAAgACAQIAAgMCAQIAAAAAAQABAgMCAAIAAAIAAQACAQAABAECAAABAwABAQEAAAIAAgEAAQEDAwEBBQEBAwEBAwEDAdIeLQECAQQAAgYDBAIACAYICAgICgQKBAYCBgICAgACAAEBAQABAwMAAwIDAQEAAwECAQABAAIAAgABAAEEAwAEAQQAAQIEAwICAQIABAECAAQAAgQCBAIAAgAAAAMEAwIBAQACAAIAAgIGAgYAAgIAAAUBCQMLBwkJCQcFAwIBBAYECgoIDAgICAIEBAICAgICAAABAQEFBAYCBAAABQMHB+IXXgIAAgECAwADAQMBAQMAAwAFAAMFAQcFBQcFCQUHBwUHBwcFBwcDBwMDBQABAgICBAIEAgQAAAIBAgIBAAAAAAAAAAIAAgACAAACAQIAAQACAgACAgQABAACAgACAAABAAABAgMCAAAAAAAEAQQEAggCCAQGBgIEBAQEAAQABAACAQADAAMDAwMDAwADAgQKCgwKBAQAAwAFBwUHAQABAJQaNgICAAACAgEAAQAAAAECAQIAAAAAAQABAQEBAwEFBQEJAwcDBwMDBQMCBQIBBQQDAAIBAgQCBAIGBAYEBgYIAgoABAQCAAAAAAICAAAEAgIEAgYGAgQGAgICAAIAAAICAgQCBAQEAgQCBAMCBQMHBwcLCQkJCwcLBwkHBQMDAAEEAgQECAQGAgIEAAIBAQMFAwUFAwMHAgEAAgAGAAQGCJsFNgECAQABAwMDAwEDAAEBAAICBAAEBAIGAgQGAgQEBAICAgECBQEFBQcHCQcFBQcBAwMDAwEBBQMBAwEBAQIBAgACAgICAgAAAgAAAgAAAgABAgMAAwEBAQMCAQABAAAAAQABAgABBAACBgIEAgYEBAICAgICAgIEBAIABAIBAAEAAwABAgACAgQEAgQCBAIEAgABAQUFCQUHCQUFBQUDBaYaDgQAAQIEAAQABAEABAMCBQIFAQMDAQUDAQMAAwABAAECAAQDAgEAAwEFAAcBAQEBAgIEBAYEBggGBgYEBgYEBAYCBAICAgAAAAIBAAAAAgAEBAQCBAQEAAIEAAIABAQAAgAEAQQCAAQCAgACAwQDAQMABwMDBQcDCwMHBwMJBQAFBQABAgECAwABAQEBAQEDAQEAAQACAgAEBgYGBAIIAPMTGgAABAAAAAEBAgEAAAIABAQEBAYCBAQGAAQABAICAAIAAAABAAADAQMFAwUHBQkDBwcBBwEDAwMAAwMABQADAwMABQEBAQEAAQEAAAAAAAAAAAIAAAICAAICAgQABgQGBAQGBAgEBgQIBAIIAAQAAQIDAgEBAgAAAAQAAAIAAAAAAwADAQMDAwMAAwEDAAEDAwMFBwUFBwcDBQUAAwMAAdwGIwACAAAGAAgABgEEAgICBgAGBAYEBgQEAgIEAgQABAEEBAACBAIGAwIGAgQEAAMCBQEFAQUHAwQCAQIAAAACAQACAAEAAAEAAwIBAAAAAgAAAgIEBAAEBAAEAAQEAgQGBgQEAgICAwEFBQcHBwkFBwMFAwUBBQEDBwAFAwMABQEBAAMBBAMEAQACAAIBAgACAAIEAgQABAIEBAIECAAGBNclMAQBAAIAAAAAAAAAAAEEAQIBAQMDAwMDAwMBAQAAAQADAAABAQADAgAAAQEAAQEBAQEBAwEAAwADAQMCAwEAAAECAQIBAgAAAAIAAgAAAgACAQIAAAACAAACBAAEAAECAAECAQICAQABAAMDAwMDAwEAAQAAAgIEBgQGBgQIBAQEAgQAAgAAAAIAAAQAAgAEAgICBAAEAAQAAQEAAwEDAboNiAECAgQAAAABAQEAAwEAAwMDAwUHBQsHBwcJBwcHBQkBBQMDAQADAAACAAEAAAADAQIDAQAAAAEEAwIBAAACAAAEAQIAAgAEAQICAAQABAICAgQCAAYCAAQBAAIBAgECAQQAAgIEAwQAAgIBAgECAQABAQEDAAUAAQEAAAEAAAIAAgIBAAQAAgACAAIABAAEAAAEAAICAgIEAQQCAgIAAgDeNBkDAAUAAAECAQQBAgICAgACAgECAAIBAgAAAgECAAIBAgAAAAACAQICAAQAAAAAAAABAQABAAIBAAACAQAAAAEAAAAAAQAAAAEBAAEAAwAAAQABAQAAAQMDAQMBAQEAAQIAAAAAAQECAQAAAAIAAgIAAgAEAQQAAgIAAAQAAAIBAgIAAgECAgECAAECAQEDAQEBAwMBBQEBAwEDAwEBAQHlFxwGAQQEAgAAAQAEAwACAAICAgAEAwIBAQIBAAAAAAEAAQIBAAACAgAAAAADAQADAQEBAwECAQUAAQABAgEABAMEAAECAAECAAECAAQAAAIAAgAAAQIAAAMGAwQDBgAAAgECAgMCAAAAAQAEAwABAgEBBAUEAQABAAAAAwIDAwIBAQIBBAACAgIAAAEAAgEAAwMAAQMAAQIAAgICAgABBAOiKAYDAQMABQIDAQEAAgIAAAIAAQIBAQABAQIBAAEAAAECAQAAAAEAAQEDAAADAgEAAAAAAgADAgEAAAAAAgECAgECAQIBAAIAAAAAAAIAAAAAAgAAAAEAAAACAAIAAgIAAAIBAgECAwABAAECAAIEAgICAAIAAAEAAAIAAAQCAgQAAgAAAAEAAwABAAECAQEBAAICAgIEBAEAAAMBBQEDAAHGDwcEAgQEAgYEAQQBAAEBAQABAAMCAAICAAIEAAICAAAAAAABAgMCAQECAQAAAAICAAQCAgIEAAACAgABAgQBAgACAAIAAgEAAAIBBAEAAgAAAAIAAgAAAAIFAgAAAQAABAACAgQBBgEEAQIBAgADAAABAAUCAQMAAwAAAQIEAAYCAgACAwADAwEDAAICCAgKCAoGCgICAgEDBwMHAwUFBQXeKh8AAwEAAAICAQIBAgIAAAIAAAABAQEDAwUBAwMAAwIAAgICBgQEBgQGAgQEAAAAAAABAQEBAQADAAMAAwADAAABAQAAAQAAAAAAAAAAAgECAAECAAECAgECAAACAQACAQACAAIAAgICAgICAAIAAgABAAMBAwMFAQMDAwEBAwABAQEAAAAAAAACAQABAgMAAgIBAgEDAQcFBQkHBwcHBwPDByIABAIEAgQAAAABAAEAAAIAAgICAgIDBAABAgAAAQACAQAAAQAAAQADAQADAQEABQAABQIDAAMAAwAAAwEAAQABAAACAAIBAAAFAAMBAwMBAAICAAIEBgQGBAAIAAYCAgYAAAIEAgEABAMAAgAAAAIAAAICAAIABAQAAQICAQAAAQEBAAABAAAAAQIABAAAAAgEBAIEAQABBAACBAQABgSPEDAAAQICAgABAwADAwEBAQAAAgIAAQEAAAEBAAEAAQABAQEBAAMBAQEDAAUAAwMBAQUAAwMBAAMAAQABAgEAAAABAgEAAAEAAQAAAQAAAAIBAgECAAEAAQEBAgQCBggGCAgEBAIAAAECAQIABAACAgQABAQCAgIEAgQABAACAgIAAAAAAQADAQMBAQEBAgMAAwEAAwMFAwMDAQUABwEDAQOGQRQBAAQBAgIDBgMEAwQDAgMEAQECAwIAAAADBAEBAgEDAAABAAMAAAIBAAIBAAAAAAEAAQAAAQIAAQIAAAABAAACAAAAAgIAAgECAQQBAgAABAACAAQBBAIDBAEEBQABBQIBAQEDBAAAAAADAgIBAAECAQECAQABAAECAQIBAAAAAQIBAgIAAAIAAQIDAgACAQEBAgABAAIBAAICBAECAQLSBAYBAgEAAAEBAAEAAQAAAQAAAgABAgEAAAAAAQAAAAAAAQIBAAIAAQAAAAABAgEAAAAAAAECAQECAAAAAAAAAAIBBAECAAACAAAAAgAAAgECAQIAAQIAAAAAAQABAAEAAAABAgEAAAEAAAECAgACAAQCAAYABgAGAAICAgIAAAIAAgACAAQABAIAAgICAAMBAQMDAwEBAQEAAQEAAwMBAQPGIgwCAQQBBAIGAggAAgQCBAIBBAMAAAABAwADAAUBAQcDAQUFAQUDAwMABwIFAAIBAgAEAAYCAgQGAAYCBgYGAgQIAAQCAgIAAAIAAAIAAgIABAEGAAACBAAAAgEAAgACAAIEBAAGBAIAAgIDAAUBCwMLCwkJDQkHBwcFBwADAAEEAAQACAQGAgQEAgQCAAAAAAABAQABAAECAQIAAAACAAHmAhoAAAIAAgEAAAABAAEAAAABAgECAAACAAAAAQIAAQAAAgAABAAAAAEDAQcDBwcFBwMFBQEDAwEAAwIBAAIAAAIAAgIAAAQAAAICAAICAAACAgACAgICAAABAAEDAAEAAQAAAAIBAgMCAwABAgAAAAIAAAQCAAQEAggCBgQEAgYCAgICAQIBAQMBAQEDAQAAAAACAgACAAECAQABAQABAACzBwoCAQQCAQQDAgEAAgEABAEEAAECAQACAQIAAAIAAgEEAQIBAgACAQQAAAIBBAAAAAIAAAIAAQIAAQACAgEAAgEAAQMCAQMCAwIBAAUAAwUAAAIECAQKAAMFBwMDBQACCAYOBggBAQEDAAcBAwUBAQMBAAAAAgUEAAIBAAACAAAEAgACAgEAAwEDAQMAAAEEAAAEAAAEBAIIAwQBAgMAAwL2AhwDAAEBAQECAwABAQIBAAEAAAECAAABAAABAAIBAAAAAQIBAAEAAAADAgEBAgMAAAMAAQADAAABAAABAQIAAgAAAgIAAAECAAEAAgACAAIAAAAAAQABAgQEBAICAQADAwMDAwABBAICAAIAAgQAAgICAAIAAAIBAQICAAAAAAIBAgAAAAIBAgAAAAMAAAACAQMBAAMAAwEBAAEAAgEAAQHbBhwBBAEEBAEEAAYBAgICAAQBAgACAQIBAAEAAQIBAgEAAQACAQECAAECAgEAAQEABQAFAAUBAwIBAgABBAACAAQBAgIAAgEEAQACAAEEAQAAAAICAQIABAIABAECAgECAQIBAgIBAgAAAAECAQEAAQAAAQEBAgEBAAAAAAACAQAAAAABAQIFAAADAAUCAwEAAwEAAAMAAQEFAQMAAwMDAgHmJxwBAwEFAAUBAQEDAAEBAQMCAwABAAECAQIBAQAAAQEAAAMCAwABAwMBBQEDAAEAAgECAgECAQAAAQAAAgECAQIBAgIAAAIAAgACAAACAAICAAIAAgACAAIDAgAAAgICAgICBAICAAIAAgIAAgACAQACAAAAAgAAAgACAQAAAQABAQAAAQAAAgICAAIEAAQCAgEEAAACAgACAAACAgEBAADaIBoABAEEAAACAQAAAAACAwICAQAAAAAAAAABAAIBAAEAAgECAAACAAAAAwADAQMAAQEDAAEBAQEBAAEAAAIABAICAgQCAAQCAAQBBAAABgEEBAACBAICAgIBAAIAAAACAgIGAQgAAgQAAgYBAAQAAQEAAwEFAQcBAwUFBQMHBQMFAwMDAQECAQAAAAAAAgAAAgABAgECAQIBAAIAAgAAAADhEBIAAAICAgAAAAAAAAIBAgACAAICAQIBAgAAAAAAAQIBAAAAAAABAQAFAAUFAQUBAwMBAQMAAwEBAQEDAAEAAQABAgACAQIAAgAAAAAEAAAEAgAEAAIAAgACAgQBBAIAAAICAQACAQQCAAEEAgEEAQICAAACAgECAgICAAQCAgIABAAAAgAAAQADAwEFAQUBAAMAAgECAQAAAQEBAAEBAgGKIQYBAgECAAQIBgIKBAICBgACAgIAAgIAAQEABQEDBQEDBwEFAQMBAQEDBAEAAAECAgAAAgIAAQQCAQAAAgICAAQABgACAAIAAAQBAgACAgIAAgQCBAYEBAYABgECAQADAAMAAAECAAEEAgACAgIBAQEDBQcDBQkFBwkFCQcFBQEHAgECBAIGAggAAgQCAgICAAIBAgABAAABAAABAAAAAQKWGE4ECAQEBAEAAAUHAwkFBwkHCQkHCQcHBQcFBQMHAQUDAAMAAAECAAACAQIBAAIBAgIBAAIAAAEAAwAAAQEBAgEAAAIABAAEAgYCBgQEBAYEAgQCAgACAgEAAQAAAQABAAEDAAMAAwMBAAMCAgACBAAEAgQCAgQCBAQEBAQEAgYABAACAQABAwAFAAUAAQEAAAACAAICAAAABAECAAAAAAD0FCwCBAAEAAACAAAAAQECAwAAAwADAAECAwABAgUAAAcABwEFBQMHAwEFAwMAAAECAgQEBAIEBAQCAgQEAgIGAAYCAgIAAgABBAMCBAECBAQCAgYCBAICBAIBBAAEAQQAAAICAAIAAAACAQECAwECBQAFAAMFAQUDBwAJAwMDBwABAQEDAgEBAgEAAAABAgIBAgAAAgECAAEBAQAAAAADBAH4BSwFAQEBAwMBAwMAAwEAAQEAAQIAAQABAAEAAQMCAwEBAAUAAwMBAQMDAAMAAQIAAAAAAAABAQADAAMAAQADAgEAAgAAAgACAAAAAQIAAAIAAgAEAgIEAgQABgAEAAIAAAQBBAICBAYEBAQGAAQAAgAAAAACAAACAgACAAICAQIBAQEBAQUBAQMDAAEBAAIAAgAAAgIDAgEDAAEAAQIBAAKeDVACAgYEAAIAAAADAwEFAwMFAwcFAwkJBQkHBwkDBwEBAQACAgQGBAQGBgQGBAIEAgICAAIAAgECAAAAAgACBAACAgIEAQIAAAAEAQQAAAQCAAYABgEEAAQAAgEEAQEGAwYBAgQBBgAEAgICAQABAwEBBwMHAwUHCQUJBwcFCQMDAQMBAAEEAAICAAYBAgIAAgIAAgECAQABAAEAAAECAADkIQABBQEBAQEBAgEAAQIAAQIBAAACAQIAAAECAAAAAQIDAAADAQEAAwEAAwMBAQEBAwABAQEAAAEBAQAAAQABAAEAAgECAAIAAgAAAAIAAQIAAAABAAECAAACAgICBAAEAgACAgEEAAICAAQCAgYCAgQABAQABAICBgYGBAoGBggIBgYCBAEABQMHBQkFBQcDAQMAAwABAAAAAQIBAAECAQCsCkYBAAAAAQABBQEFAAUBAQEABAEABAACAgIEAAIEAAAEAgABBAEBAgMAAwEDAwMBAwUBAwAFAAUAAQEBAQIAAgECAgIAAgICAAICBAAEAAIEAgIEAgQCAAQDBgECAAABAAEAAAIBAAIAAgABAQMBAQEDAQEBAAMBAAEAAQABAgMEAQIBAgEAAwIBAQEAAQIBAQAAAQADAAABAAADAAABAwKmNQEFBQUDAwUBBQEDAwABAQEBAQEAAAEAAQACAQAAAAACAAACBAAABAIABAAABAQAAgICAgACAAIAAAICAAIAAgECAQIBAgECAQIAAQIBAgAAAAACAAIAAAEBAAEBAgEABAEEAgAAAAAAAQIBAAIBAAAAAQABAQEBAwABAQEAAQQBAgIABAIABAIABAAAAAIAAAAAAgACAgECAQIAAQAAAQCSFCYEBggEAgQEAAIBAAADAgADAgADBAEAAgAAAAACAwIBAQAAAQEDAAEBAwIHAQEBBQABAQEAAwABAAEAAQIAAAACAgECAAACAQICAQICAgAGAAQEBAIGAAYCAgIBAgABAQIAAAEEAAACAAQBAgACAAMCAwcBBwkHCQkJCwMLBQEFAQMEAgYEAggEBAQGAAQBAgEAAAECAQABAQIAAAECAQSELAcDAwUBAwEAAQABAQIAAAIAAAIABAECAQAAAAABAAAAAQECAQECAwAAAwADAQEAAwIBAAAAAgAAAAAAAAABAgAAAAICAAIAAgIAAAIAAAAAAQIBAAECAQAAAQIAAAAAAAQBAgIBAgECAQIBAgIABAACBAACAAQBAAIBAAEAAQADAAACAAICAgIEAAQCAgACAgQABAAAAAABAAEBAAAAAAS+Ag4GAgQCBgAEBAACAAQCBAAEAAIEAgEEAgAEAQQABAECAgEEAQACAQEBBQUJCQsJCwsJBwUHAQEDBAIEAgQIBAYEBgYEBAYCBgQCCAYECAQGBggEBAQGAgEGAAICBAQCAgYCAAIBAAEAAAEBAwEHAQUDAwUDAQUDAwUHAwUFAwcDAwUFAQUDAwMBAAMDAgADBAMABAAAAgEBAgEABAEAAgLhEh4BAgECAAECAAACAAAAAgAAAgACAQICAQACAQACAQIBAgIAAAICAgICAAACAwABAwMDBQUFBQkHCQkJCQsHBwcHAQUBAAEAAAAAAAIAAgAEAgIEAAIEAAQBBAACAgACAAQBBAAEAAICAgQEAAQCBAIGAgYEBAgGBAYIAgQEAgICAAIBAAABAQADAAEBAAEAAAIBAAIBAAEAAwEDAQEDAAE=";
+  const N_FRAMES = 161;
+  const N_CHANNELS = 47; // 3 ball (bx,by,bz) + 22*2 players (px,pz)
+  const DURATION = 16.0;
+
+  const ROSTER = [
+    { name: 'A. Paulsen',   num: 12, pos: 'GK',  team: 'home', skin: 0 },
+    { name: 'N. Pijnaker',  num:  4, pos: 'LCB', team: 'home', skin: 1 },
+    { name: 'L. Verstraete',num:  6, pos: 'DM',  team: 'home', skin: 0 },
+    { name: 'M. Mata',      num:  9, pos: 'CF',  team: 'home', skin: 2 },
+    { name: 'G. May',       num: 10, pos: 'CF',  team: 'home', skin: 1 },
+    { name: 'L. Gillion',   num: 14, pos: 'LW',  team: 'home', skin: 1, key: true },
+    { name: 'F. De Vries',  num: 15, pos: 'LB',  team: 'home', skin: 0, key: true },
+    { name: 'C. Elliott',   num: 17, pos: 'RB',  team: 'home', skin: 0 },
+    { name: 'D. Hall',      num: 23, pos: 'RCB', team: 'home', skin: 0 },
+    { name: 'N. Moreno',    num: 25, pos: 'RW',  team: 'home', skin: 2, key: true },
+    { name: 'F. Gallegos',  num: 28, pos: 'AM',  team: 'home', skin: 1, key: true },
+    { name: 'R. Scott',     num:  1, pos: 'GK',  team: 'away', skin: 0, key: true },
+    { name: 'P. Cancar',    num:  4, pos: 'RCB', team: 'away', skin: 0 },
+    { name: 'E. Adams',     num:  7, pos: 'RW',  team: 'away', skin: 3 },
+    { name: 'C. Taylor',    num: 13, pos: 'CF',  team: 'away', skin: 1 },
+    { name: 'D. Ingham',    num: 14, pos: 'RB',  team: 'away', skin: 1 },
+    { name: 'A. Šušnjar',   num: 15, pos: 'LCB', team: 'away', skin: 0 },
+    { name: 'K. Grozos',    num: 17, pos: 'RDM', team: 'away', skin: 1 },
+    { name: 'C. Timmins',   num: 19, pos: 'LDM', team: 'away', skin: 0 },
+    { name: 'D. Wilmering', num: 23, pos: 'AM',  team: 'away', skin: 0 },
+    { name: 'M. Natta',     num: 33, pos: 'LB',  team: 'away', skin: 2 },
+    { name: 'T. Aquilina',  num: 39, pos: 'LW',  team: 'away', skin: 1 },
+  ];
+
+  const EVENTS = [
+    { t: 1.7,  label: 'N. Moreno #25',   sub: 'Starts buildup · pass', team: 'home' },
+    { t: 5.0,  label: 'L. Gillion #14',  sub: 'One-touch lay-off',     team: 'home' },
+    { t: 6.5,  label: 'F. Gallegos #28', sub: 'Switches left (6.0m loft)', team: 'home' },
+    { t: 8.7,  label: 'F. De Vries #15', sub: 'Cutback assist',        team: 'home' },
+    { t: 12.9, label: 'GOAL · N. Moreno',sub: "2–0 Auckland FC (83')", team: 'home', goal: true },
+  ];
+
+  function decodeTracking(b64) {
+    const bin = atob(b64);
+    const len = bin.length;
+    let ptr = 0;
+    const channels = new Array(N_CHANNELS);
+    for (let c = 0; c < N_CHANNELS; c++) {
+      const arr = new Float32Array(N_FRAMES);
+      let d1 = 0, val = 0;
+      for (let f = 0; f < N_FRAMES; f++) {
+        let u = 0, shift = 0;
+        while (ptr < len) {
+          const b = bin.charCodeAt(ptr++);
+          u |= (b & 0x7f) << shift;
+          if ((b & 0x80) === 0) break;
+          shift += 7;
+        }
+        const d = (u >>> 1) ^ -(u & 1);
+        if (f === 0) { val = d; d1 = 0; }
+        else if (f === 1) { d1 = d; val += d1; }
+        else { d1 += d; val += d1; }
+        arr[f] = val * 0.01;
+      }
+      channels[c] = arr;
+    }
+    return channels;
+  }
+
+  let TRACK;
+  try {
+    TRACK = decodeTracking(TRACKING_B64);
+  } catch (e) {
+    showErr('Failed to decode SkillCorner tracking payload: ' + e.message);
+    return;
+  }
+
+  // Catmull-Rom cubic interpolation at time t (0..16s)
+  function sampleChan(ch, t) {
+    const u = Math.max(0, Math.min(N_FRAMES - 1.0001, t * 10.0));
+    const i1 = Math.floor(u);
+    const f = u - i1;
+    const i0 = Math.max(0, i1 - 1);
+    const i2 = Math.min(N_FRAMES - 1, i1 + 1);
+    const i3 = Math.min(N_FRAMES - 1, i1 + 2);
+    const p0 = ch[i0], p1 = ch[i1], p2 = ch[i2], p3 = ch[i3];
+    const f2 = f * f, f3 = f2 * f;
+    return 0.5 * (
+      (2 * p1) +
+      (-p0 + p2) * f +
+      (2 * p0 - 5 * p1 + 4 * p2 - p3) * f2 +
+      (-p0 + 3 * p1 - 3 * p2 + p3) * f3
+    );
+  }
+
+  function sampleBall(t) {
+    return [sampleChan(TRACK[0], t), Math.max(0.11, sampleChan(TRACK[1], t)), sampleChan(TRACK[2], t)];
+  }
+  function samplePlayer(idx, t) {
+    return [sampleChan(TRACK[3 + idx * 2], t), sampleChan(TRACK[3 + idx * 2 + 1], t)];
+  }
+
+  // =========================================================================
+  // 2. MINIMAL LINEAR ALGEBRA (MAT4 / VEC3)
+  // =========================================================================
+  const M4 = {
+    create: () => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]),
+    identity(o) { o.fill(0); o[0]=o[5]=o[10]=o[15]=1; return o; },
+    multiply(o, a, b) {
+      const a00=a[0],a01=a[1],a02=a[2],a03=a[3], a10=a[4],a11=a[5],a12=a[6],a13=a[7],
+            a20=a[8],a21=a[9],a22=a[10],a23=a[11], a30=a[12],a31=a[13],a32=a[14],a33=a[15];
+      for (let i = 0; i < 4; i++) {
+        const b0=b[i*4], b1=b[i*4+1], b2=b[i*4+2], b3=b[i*4+3];
+        o[i*4]   = b0*a00 + b1*a10 + b2*a20 + b3*a30;
+        o[i*4+1] = b0*a01 + b1*a11 + b2*a21 + b3*a31;
+        o[i*4+2] = b0*a02 + b1*a12 + b2*a22 + b3*a32;
+        o[i*4+3] = b0*a03 + b1*a13 + b2*a23 + b3*a33;
+      }
+      return o;
+    },
+    perspective(o, fovy, aspect, near, far) {
+      const f = 1.0 / Math.tan(fovy * 0.5);
+      o.fill(0);
+      o[0] = f / aspect; o[5] = f;
+      o[10] = (far + near) / (near - far); o[11] = -1;
+      o[14] = (2 * far * near) / (near - far);
+      return o;
+    },
+    ortho(o, l, r, b, t, n, f) {
+      o.fill(0);
+      o[0] = 2/(r-l); o[5] = 2/(t-b); o[10] = -2/(f-n);
+      o[12] = -(r+l)/(r-l); o[13] = -(t+b)/(t-b); o[14] = -(f+n)/(f-n); o[15] = 1;
+      return o;
+    },
+    lookAt(o, eye, ctr, up) {
+      let zx=eye[0]-ctr[0], zy=eye[1]-ctr[1], zz=eye[2]-ctr[2];
+      let rl=1/Math.hypot(zx,zy,zz); zx*=rl; zy*=rl; zz*=rl;
+      let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx;
+      rl=1/(Math.hypot(xx,xy,xz)||1); xx*=rl; xy*=rl; xz*=rl;
+      let yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+      o[0]=xx; o[1]=yx; o[2]=zx; o[3]=0;
+      o[4]=xy; o[5]=yy; o[6]=zy; o[7]=0;
+      o[8]=xz; o[9]=yz; o[10]=zz; o[11]=0;
+      o[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
+      o[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
+      o[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
+      o[15]=1;
+      return o;
+    },
+    trs(o, tx, ty, tz, rx, ry, rz, sx, sy, sz) {
+      // Euler order: Y -> X -> Z (ideal for player yaw, pitch lean, roll bank)
+      const cy=Math.cos(ry), sy_=Math.sin(ry);
+      const cx=Math.cos(rx), sx_=Math.sin(rx);
+      const cz=Math.cos(rz), sz_=Math.sin(rz);
+      const r00 = cy*cz + sy_*sx_*sz_, r01 = -cy*sz_ + sy_*sx_*cz, r02 = sy_*cx;
+      const r10 = cx*sz_,              r11 = cx*cz,                r12 = -sx_;
+      const r20 = -sy_*cz + cy*sx_*sz_,r21 = sy_*sz_ + cy*sx_*cz,  r22 = cy*cx;
+      o[0]=r00*sx; o[1]=r10*sx; o[2]=r20*sx; o[3]=0;
+      o[4]=r01*sy; o[5]=r11*sy; o[6]=r21*sy; o[7]=0;
+      o[8]=r02*sz; o[9]=r12*sz; o[10]=r22*sz; o[11]=0;
+      o[12]=tx;    o[13]=ty;    o[14]=tz;    o[15]=1;
+      return o;
+    }
+  };
+
+  // =========================================================================
+  // 3. WEBGL2 CONTEXT (WITH AUTOMATIC 3D BROADCAST PBR CANVAS 2D FALLBACK)
+  // =========================================================================
+  const canvas = document.getElementById('gl');
+  let gl = null;
+  try {
+    gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: true, stencil: false })
+      || canvas.getContext('webgl2');
+  } catch (_) { gl = null; }
+  const ctx2d = gl ? null : canvas.getContext('2d');
+  if (!gl && !ctx2d) {
+    showErr('Neither WebGL2 nor Canvas 2D is available in this preview.');
+    return;
+  }
+
+  let progShadow, progPbr, progAdd, progExtract, progBlur, progComp;
+  let pitchTex, crowdTex, ledTex, meshes;
+  let shadowFBO, shadowTex, shadowReady = false;
+  let useHalfFloatRT = false, createRenderTarget;
+  const APRON_W = 116, APRON_H = 82;
+  const SHADOW_SIZE = 2048;
+  const TRAIL_SEGS = 44;
+
+  if (gl) {
+  const hasHalfFloat = !!gl.getExtension('EXT_color_buffer_float');
+  const anisoExt = gl.getExtension('EXT_texture_filter_anisotropic');
+  const maxAniso = anisoExt ? Math.min(8, gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1;
+
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      throw new Error('Shader compile failed:\n' + gl.getShaderInfoLog(sh));
+    }
+    return sh;
+  }
+  function createProgram(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      throw new Error('Program link failed:\n' + gl.getProgramInfoLog(p));
+    }
+    const uniforms = {};
+    const count = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < count; i++) {
+      const info = gl.getActiveUniform(p, i);
+      const name = info.name.replace(/\[0\]$/, '');
+      uniforms[name] = gl.getUniformLocation(p, name);
+    }
+    return { p, u: uniforms };
+  }
+
+  // =========================================================================
+  // 4. GLSL ES 3.00 SHADERS (SHADOW, COOK-TORRANCE GGX PBR + IBL, VOLUMETRIC,
+  //    BLOOM BLUR, ACES FILMIC + SPLIT-SCREEN WIPE COMPOSITE)
+  // =========================================================================
+  const SHADOW_VS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aPos;
+  uniform mat4 uLightVP;
+  uniform mat4 uModel;
+  void main() {
+    gl_Position = uLightVP * uModel * vec4(aPos, 1.0);
+  }`;
+
+  const SHADOW_FS = `#version 300 es
+  precision mediump float;
+  out vec4 o;
+  void main() { o = vec4(1.0); }`;
+
+  const PBR_VS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aPos;
+  layout(location=1) in vec3 aNorm;
+  layout(location=2) in vec2 aUV;
+  uniform mat4 uVP;
+  uniform mat4 uModel;
+  uniform mat4 uLightVP;
+  out vec3 vWorldPos;
+  out vec3 vNormal;
+  out vec2 vUV;
+  out vec4 vShadowPos;
+  void main() {
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    vWorldPos = wp.xyz;
+    vNormal = normalize(mat3(uModel) * aNorm);
+    vUV = aUV;
+    vShadowPos = uLightVP * wp;
+    gl_Position = uVP * wp;
+  }`;
+
+  const PBR_FS = `#version 300 es
+  precision highp float;
+  in vec3 vWorldPos;
+  in vec3 vNormal;
+  in vec2 vUV;
+  in vec4 vShadowPos;
+
+  uniform vec3 uCamPos;
+  uniform vec3 uAlbedo;
+  uniform float uRoughness;
+  uniform float uMetallic;
+  uniform vec3 uEmissive;
+  uniform int uMatType;      // 0=solid PBR, 1=pitch turf PBR, 2=ball paneled, 3=stadium crowd, 4=LED board, 5=net
+  uniform float uWetness;
+  uniform float uNormalStr;
+  uniform float uShadowsOn;
+  uniform vec2 uResolution;
+  uniform int uRenderMode;   // 0=PBR, 1=Flat, 2=Split
+  uniform float uSplitX;     // 0..1
+
+  // Lighting preset uniforms
+  uniform vec3 uSkyZenith;
+  uniform vec3 uSkyHorizon;
+  uniform vec3 uGroundBounce;
+  uniform vec3 uKeyDir;
+  uniform vec3 uKeyColor;
+  uniform vec3 uFloodColor;
+  uniform float uFloodInt;
+  uniform vec3 uFogColor;
+  uniform float uFogDensity;
+
+  // Player contact AO + ball shadow
+  uniform vec2 uPlayerPos[22];
+  uniform vec3 uBallPos;
+
+  uniform sampler2D uPitchAlbedo;
+  uniform sampler2D uPitchNormal;
+  uniform sampler2D uShadowMap;
+  uniform sampler2D uCrowdTex;
+  uniform sampler2D uLedTex;
+
+  out vec4 fragColor;
+
+  const float PI = 3.14159265359;
+
+  // Cook-Torrance GGX
+  float D_GGX(float NdotH, float r) {
+    float a = r * r;
+    float a2 = a * a;
+    float d = NdotH * NdotH * (a2 - 1.0) + 1.0;
+    return a2 / max(PI * d * d, 0.0001);
+  }
+  float G_SchlickGGX(float NdotV, float r) {
+    float k = (r + 1.0);
+    k = (k * k) * 0.125;
+    return NdotV / max(NdotV * (1.0 - k) + k, 0.0001);
+  }
+  float G_Smith(float NdotV, float NdotL, float r) {
+    return G_SchlickGGX(NdotV, r) * G_SchlickGGX(NdotL, r);
+  }
+  vec3 F_Schlick(float cosTheta, vec3 F0) {
+    return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+  }
+  vec3 F_SchlickRoughness(float cosTheta, vec3 F0, float r) {
+    return F0 + (max(vec3(1.0 - r), F0) - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+  }
+
+  // Analytical Stadium HDRI IBL Environment
+  vec3 sampleStadiumIBL(vec3 dir, float rough) {
+    float y = clamp(dir.y, -1.0, 1.0);
+    vec3 sky = mix(uSkyHorizon, uSkyZenith, pow(max(y, 0.0), 0.55));
+    vec3 env = mix(uGroundBounce, sky, smoothstep(-0.18, 0.14, y));
+
+    // Darken lower stadium bowl band around horizon
+    float bowlMask = smoothstep(-0.02, 0.14, y) * (1.0 - smoothstep(0.18, 0.42, y));
+    env = mix(env, uSkyHorizon * 0.42, bowlMask * 0.55);
+
+    // 4 Stadium Floodlight Tower specular lobes in the HDRI
+    vec3 tDirs[4];
+    tDirs[0] = normalize(vec3(-60.0, 34.0, -44.0) - vWorldPos);
+    tDirs[1] = normalize(vec3( 60.0, 34.0, -44.0) - vWorldPos);
+    tDirs[2] = normalize(vec3(-60.0, 34.0,  44.0) - vWorldPos);
+    tDirs[3] = normalize(vec3( 60.0, 34.0,  44.0) - vWorldPos);
+    float specExp = mix(140.0, 8.0, rough * rough);
+    float lobeGain = mix(2.4, 0.08, rough);
+    for (int i = 0; i < 4; i++) {
+      float d = max(dot(dir, tDirs[i]), 0.0);
+      env += uFloodColor * (pow(d, specExp) * lobeGain * uFloodInt);
+    }
+    return env;
+  }
+
+  // 9-tap PCF Soft Shadow
+  float sampleShadow(vec4 sp, vec3 N, vec3 L) {
+    if (uShadowsOn < 0.5) return 1.0;
+    vec3 proj = sp.xyz / sp.w * 0.5 + 0.5;
+    if (proj.x < 0.01 || proj.x > 0.99 || proj.y < 0.01 || proj.y > 0.99 || proj.z > 0.999) return 1.0;
+    float bias = max(0.0018 * (1.0 - dot(N, L)), 0.00055);
+    vec2 texel = vec2(1.0 / 2048.0);
+    float s = 0.0;
+    const vec2 offs[9] = vec2[9](
+      vec2(-1.0,-1.0), vec2(0.0,-1.2), vec2(1.0,-1.0),
+      vec2(-1.2, 0.0), vec2(0.0, 0.0), vec2(1.2, 0.0),
+      vec2(-1.0, 1.0), vec2(0.0, 1.2), vec2(1.0, 1.0)
+    );
+    for (int i = 0; i < 9; i++) {
+      float d = texture(uShadowMap, proj.xy + offs[i] * texel * 1.45).r;
+      s += (proj.z - bias <= d) ? 1.0 : 0.0;
+    }
+    return s / 9.0;
+  }
+
+  vec3 evalLight(vec3 N, vec3 V, vec3 L, vec3 radiance, vec3 albedo, float rough, float metal, vec3 F0) {
+    float NdotL = max(dot(N, L), 0.0);
+    if (NdotL <= 0.0) return vec3(0.0);
+    float NdotV = max(dot(N, V), 0.001);
+    vec3 H = normalize(V + L);
+    float NdotH = max(dot(N, H), 0.0);
+    float HdotV = max(dot(H, V), 0.0);
+
+    float D = D_GGX(NdotH, rough);
+    float G = G_Smith(NdotV, NdotL, rough);
+    vec3  F = F_Schlick(HdotV, F0);
+
+    vec3 spec = (D * G * F) / max(4.0 * NdotV * NdotL, 0.001);
+    vec3 kD = (vec3(1.0) - F) * (1.0 - metal);
+    return (kD * albedo / PI + spec) * radiance * NdotL;
+  }
+
+  void main() {
+    float sx = gl_FragCoord.x / max(uResolution.x, 1.0);
+    bool isFlat = (uRenderMode == 1) || (uRenderMode == 2 && sx < uSplitX);
+
+    vec3 N = normalize(vNormal);
+    vec3 V = normalize(uCamPos - vWorldPos);
+
+    // Linearize sRGB solid material albedos in PBR mode so kit colors stay rich & saturated
+    vec3 albedo = isFlat ? uAlbedo : pow(max(uAlbedo, vec3(0.0)), vec3(2.2));
+    float rough = uRoughness;
+    float metal = uMetallic;
+    vec3 emissive = uEmissive;
+    float ao = 1.0;
+
+    // --- Material Evaluation ---
+    if (uMatType == 1) {
+      // Pitch turf PBR
+      vec4 tAlb = texture(uPitchAlbedo, vUV);
+      vec4 tNrm = texture(uPitchNormal, vUV);
+      if (isFlat) {
+        // Basic flat green + chalk only (baseline comparison)
+        float chalk = tNrm.b;
+        albedo = mix(vec3(0.11, 0.34, 0.14), vec3(0.88, 0.90, 0.88), chalk);
+      } else {
+        albedo = pow(tAlb.rgb, vec3(2.2));
+        float chalk = tNrm.b;
+        float wear = tNrm.a;
+        // Coherent silky grass micro-normal + alternating mowed-band macro slope
+        vec2 nXY = (tNrm.rg * 2.0 - 1.0) * (0.14 * uNormalStr);
+        float stripe = floor((vWorldPos.x + 50.0) / 5.882);
+        float mowSign = (mod(stripe, 2.0) < 0.5) ? 1.0 : -1.0;
+        float insidePitch = step(-50.0, vWorldPos.x) * step(vWorldPos.x, 50.0) * step(-34.0, vWorldPos.z) * step(vWorldPos.z, 34.0);
+        nXY.x += mowSign * 0.048 * insidePitch * uNormalStr;
+        N = normalize(vec3(nXY.x, 1.0, nXY.y));
+
+        // Silky evening dew roughness (never noisy; chalk stays crisp matte)
+        float baseRough = mix(0.82, 0.34, uWetness) + wear * 0.12;
+        rough = mix(clamp(baseRough, 0.28, 0.92), 0.90, chalk);
+        // Subtle damp richness on evening turf
+        albedo *= mix(1.0, 0.86, uWetness * (1.0 - chalk));
+
+        // Crisp ground contact AO under every player's boots
+        for (int i = 0; i < 22; i++) {
+          vec2 d = vWorldPos.xz - uPlayerPos[i];
+          float dist2 = dot(d, d);
+          if (dist2 < 1.35) {
+            ao *= mix(0.38, 1.0, smoothstep(0.05, 0.72, dist2));
+          }
+        }
+        // Dynamic ball shadow scaled by real 3D height
+        vec2 bd = vWorldPos.xz - uBallPos.xz;
+        float bRad = 0.26 + uBallPos.y * 0.13;
+        float bFade = clamp(1.0 - uBallPos.y * 0.10, 0.20, 0.75);
+        ao *= mix(1.0 - bFade, 1.0, smoothstep(0.015, bRad * bRad, dot(bd, bd)));
+      }
+    } else if (uMatType == 2) {
+      // 3D soccer ball classic hex/pentagon pattern
+      vec3 pn = normalize(vNormal);
+      float pat = sin(pn.x * 11.0) * sin(pn.y * 11.0) * sin(pn.z * 11.0);
+      float darkPanel = smoothstep(0.32, 0.42, pat);
+      vec3 srgbBall = mix(vec3(0.95, 0.96, 0.98), vec3(0.06, 0.08, 0.13), darkPanel);
+      albedo = isFlat ? srgbBall : pow(srgbBall, vec3(2.2));
+      rough = isFlat ? 0.8 : 0.24;
+      metal = 0.04;
+    } else if (uMatType == 3) {
+      // Stadium seating & crowd
+      vec4 c = texture(uCrowdTex, vUV);
+      albedo = isFlat ? vec3(0.14, 0.17, 0.22) : pow(c.rgb, vec3(2.2));
+      rough = 0.88;
+    } else if (uMatType == 4) {
+      // LED perimeter boards
+      vec4 l = texture(uLedTex, vUV);
+      albedo = pow(l.rgb, vec3(2.2));
+      emissive = isFlat ? l.rgb * 0.35 : albedo * (0.85 + 0.45 * uFloodInt);
+      rough = 0.35;
+    } else if (uMatType == 5) {
+      // Translucent fine goal net mesh
+      vec2 grid = abs(fract(vUV * vec2(26.0, 10.0) - 0.5) - 0.5);
+      float line = 1.0 - smoothstep(0.04, 0.11, min(grid.x, grid.y));
+      if (line < 0.12) discard;
+      albedo = vec3(0.85, 0.88, 0.92);
+      rough = 0.72;
+      emissive = vec3(0.05) * uFloodInt;
+    }
+
+    // --- FLAT BASELINE PATH (for direct A/B comparison) ---
+    if (isFlat) {
+      vec3 L = normalize(vec3(0.4, 0.85, 0.35));
+      float ndl = max(dot(N, L), 0.0);
+      vec3 lin = albedo * (0.42 + 0.62 * ndl) + emissive;
+      fragColor = vec4(clamp(lin, 0.0, 1.0), 1.0);
+      return;
+    }
+
+    // --- FULL BROADCAST PBR PATH ---
+    vec3 F0 = mix(vec3(0.04), albedo, metal);
+    float shadow = sampleShadow(vShadowPos, N, normalize(uKeyDir));
+
+    vec3 Lo = vec3(0.0);
+    // 1. Primary Key Light (Sun / Primary Elevated Floodlight with 2048px PCF Shadow)
+    Lo += evalLight(N, V, normalize(uKeyDir), uKeyColor, albedo, rough, metal, F0) * mix(0.28, 1.0, shadow);
+
+    // 2. Four Stadium Floodlight Towers (balanced multi-angle highlights + turf sheen)
+    vec3 towers[4];
+    towers[0] = vec3(-60.0, 34.0, -44.0);
+    towers[1] = vec3( 60.0, 34.0, -44.0);
+    towers[2] = vec3(-60.0, 34.0,  44.0);
+    towers[3] = vec3( 60.0, 34.0,  44.0);
+    for (int i = 0; i < 4; i++) {
+      vec3 toL = towers[i] - vWorldPos;
+      float dist = length(toL);
+      vec3 L = toL / max(dist, 0.001);
+      float atten = 950.0 / (dist * dist + 700.0);
+      float tShad = (i == 1) ? mix(0.42, 1.0, shadow) : 1.0;
+      Lo += evalLight(N, V, L, uFloodColor * (uFloodInt * atten), albedo, rough, metal, F0) * tShad;
+    }
+
+    // 3. Analytical HDRI IBL Diffuse + Specular Reflections (energy-conserving, no white wash)
+    float NdotV = max(dot(N, V), 0.001);
+    vec3 R = reflect(-V, N);
+    vec3 F_ibl = F_SchlickRoughness(NdotV, F0, rough);
+    vec3 kD_ibl = (vec3(1.0) - F_ibl) * (1.0 - metal);
+
+    vec3 irradiance = sampleStadiumIBL(N, 0.94);
+    vec3 prefiltered = sampleStadiumIBL(R, rough);
+    float specAtten = mix(0.72, 0.14, rough);
+    vec3 ambient = (kD_ibl * irradiance * albedo * 0.58) + prefiltered * F_ibl * specAtten;
+
+    // 4. Broadcast Stadium Rim Light on Players (crisp floodlight shoulder edge highlight)
+    if (uMatType == 0 && vWorldPos.y > 0.05 && vWorldPos.y < 2.2) {
+      float rim = pow(1.0 - NdotV, 3.6) * smoothstep(0.15, 1.5, vWorldPos.y);
+      Lo += uFloodColor * rim * (0.24 * uFloodInt + 0.05);
+    }
+
+    // 5. Wet-turf subtle bounce glow from LED perimeter boards
+    if (uMatType == 1 && uWetness > 0.05) {
+      float edgeDist = min(abs(abs(vWorldPos.z) - 36.2), abs(abs(vWorldPos.x) - 53.5));
+      float ledBounce = exp(-edgeDist * 0.45) * uWetness * (0.09 + 0.12 * uFloodInt);
+      Lo += vec3(0.22, 0.52, 1.0) * ledBounce;
+    }
+
+    vec3 color = (ambient * ao) + Lo * mix(0.62, 1.0, ao) + emissive;
+
+    // 6. Subtle Stadium Atmospheric Haze (height-layered night mist)
+    float camDist = length(uCamPos - vWorldPos);
+    float heightFactor = exp(-max(vWorldPos.y, 0.0) * 0.045);
+    float fog = 1.0 - exp(-camDist * uFogDensity * (0.55 + 0.45 * heightFactor));
+    color = mix(color, uFogColor, clamp(fog, 0.0, 0.65));
+
+    fragColor = vec4(color, 1.0);
+  }`;
+
+  // Volumetric Floodlight Beams & Ball Ribbon Shader
+  const ADD_VS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aPos;
+  layout(location=1) in vec3 aNorm;
+  layout(location=2) in vec2 aUV;
+  uniform mat4 uVP;
+  uniform mat4 uModel;
+  out vec2 vUV;
+  out vec3 vNormal;
+  out vec3 vWorldPos;
+  void main() {
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    vWorldPos = wp.xyz;
+    vNormal = normalize(mat3(uModel) * aNorm);
+    vUV = aUV;
+    gl_Position = uVP * wp;
+  }`;
+
+  const ADD_FS = `#version 300 es
+  precision highp float;
+  in vec2 vUV;
+  in vec3 vNormal;
+  in vec3 vWorldPos;
+  uniform vec3 uCamPos;
+  uniform vec4 uColor;
+  uniform int uMode; // 0=volumetric cone, 1=ball trail ribbon
+  out vec4 fragColor;
+  void main() {
+    if (uMode == 0) {
+      vec3 V = normalize(uCamPos - vWorldPos);
+      float edge = pow(abs(dot(normalize(vNormal), V)), 1.6);
+      float fade = pow(1.0 - vUV.y, 1.7) * smoothstep(0.0, 0.14, vUV.y);
+      float a = edge * fade * uColor.a;
+      fragColor = vec4(uColor.rgb * a, a);
+    } else {
+      float a = uColor.a * vUV.x;
+      fragColor = vec4(uColor.rgb * a, a);
+    }
+  }`;
+
+  // Fullscreen Post-Process Shaders (Bloom Extract + Blur + ACES Filmic Composite)
+  const FULL_VS = `#version 300 es
+  precision highp float;
+  out vec2 vUV;
+  void main() {
+    vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+    vUV = p;
+    gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+  }`;
+
+  const BLOOM_EXTRACT_FS = `#version 300 es
+  precision highp float;
+  in vec2 vUV;
+  uniform sampler2D uTex;
+  out vec4 fragColor;
+  void main() {
+    vec3 c = texture(uTex, vUV).rgb;
+    float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    float soft = smoothstep(0.85, 1.75, lum);
+    fragColor = vec4(c * soft, 1.0);
+  }`;
+
+  const BLUR_FS = `#version 300 es
+  precision highp float;
+  in vec2 vUV;
+  uniform sampler2D uTex;
+  uniform vec2 uDir;
+  out vec4 fragColor;
+  void main() {
+    vec3 s = texture(uTex, vUV).rgb * 0.227027;
+    s += texture(uTex, vUV + uDir * 1.3846).rgb * 0.316216;
+    s += texture(uTex, vUV - uDir * 1.3846).rgb * 0.316216;
+    s += texture(uTex, vUV + uDir * 3.2307).rgb * 0.070270;
+    s += texture(uTex, vUV - uDir * 3.2307).rgb * 0.070270;
+    fragColor = vec4(s, 1.0);
+  }`;
+
+  const COMPOSITE_FS = `#version 300 es
+  precision highp float;
+  in vec2 vUV;
+  uniform sampler2D uScene;
+  uniform sampler2D uBloom;
+  uniform float uExposure;
+  uniform float uBloomAmt;
+  uniform int uRenderMode;
+  uniform float uSplitX;
+  out vec4 fragColor;
+
+  vec3 aces(vec3 x) {
+    const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
+    return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+  }
+
+  void main() {
+    bool isFlat = (uRenderMode == 1) || (uRenderMode == 2 && vUV.x < uSplitX);
+    vec3 col = texture(uScene, vUV).rgb;
+    if (isFlat) {
+      fragColor = vec4(col, 1.0);
+      return;
+    }
+    vec3 bloom = texture(uBloom, vUV).rgb;
+    col += bloom * (uBloomAmt * 0.72);
+    col *= uExposure;
+    col = aces(col);
+
+    // Subtle broadcast telephoto vignette
+    vec2 d = vUV - 0.5;
+    float vig = 1.0 - dot(d, d) * 0.42;
+    col *= clamp(vig, 0.72, 1.0);
+
+    // Gamma encode sRGB
+    col = pow(max(col, 0.0), vec3(1.0 / 2.2));
+    fragColor = vec4(col, 1.0);
+  }`;
+
+  progShadow   = createProgram(SHADOW_VS, SHADOW_FS);
+  progPbr      = createProgram(PBR_VS, PBR_FS);
+  progAdd      = createProgram(ADD_VS, ADD_FS);
+  progExtract  = createProgram(FULL_VS, BLOOM_EXTRACT_FS);
+  progBlur     = createProgram(FULL_VS, BLUR_FS);
+  progComp     = createProgram(FULL_VS, COMPOSITE_FS);
+
+  // =========================================================================
+  // 5. PROCEDURAL PBR TEXTURES (PITCH ALBEDO + NORMAL/MOISTURE + CROWD + LED)
+  // =========================================================================
+  function makeTextureFromCanvas(cvs, repeat = false) {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cvs);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+    if (anisoExt) gl.texParameterf(gl.TEXTURE_2D, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, maxAniso);
+    return tex;
+  }
+
+  // Deterministic fast PRNG for crisp procedural textures
+  function mulberry32(a) {
+    return function() {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // Pitch dimensions in UV space: apron 116m x 82m (x: -58..58, z: -41..41), pitch 100m x 68m
+  function buildPitchTextures() {
+    const W = 2048, H = 1024;
+    const cAlb = document.createElement('canvas'); cAlb.width = W; cAlb.height = H;
+    const g = cAlb.getContext('2d');
+
+    const cNrm = document.createElement('canvas'); cNrm.width = W; cNrm.height = H;
+    const gn = cNrm.getContext('2d');
+
+    const wx = (x) => ((x + APRON_W * 0.5) / APRON_W) * W;
+    const wz = (z) => ((z + APRON_H * 0.5) / APRON_H) * H;
+    const sx = W / APRON_W, sz = H / APRON_H;
+
+    // 1. Dark stadium surround apron
+    g.fillStyle = '#142318';
+    g.fillRect(0, 0, W, H);
+
+    // 2. Playing pitch base + 17 alternating mowed stripes
+    const px0 = wx(-50), pz0 = wz(-34), pw = 100 * sx, ph = 68 * sz;
+    const nStripes = 17;
+    const sw = pw / nStripes;
+    for (let i = 0; i < nStripes; i++) {
+      g.fillStyle = (i % 2 === 0) ? '#204d26' : '#285c2d';
+      g.fillRect(px0 + i * sw, pz0, sw + 1, ph);
+    }
+
+    // Subtle secondary cross-mow pattern & pitch wear near goalmouths/penalty spots
+    const rand = mulberry32(1886347);
+    const imgAlb = g.getImageData(0, 0, W, H);
+    const dAlb = imgAlb.data;
+    const imgNrm = gn.createImageData(W, H);
+    const dNrm = imgNrm.data;
+
+    for (let y = 0; y < H; y++) {
+      const worldZ = (y / H - 0.5) * APRON_H;
+      for (let x = 0; x < W; x++) {
+        const worldX = (x / W - 0.5) * APRON_W;
+        const idx = (y * W + x) * 4;
+        const grain = (rand() - 0.5) * 11;
+        const tuft = Math.sin(worldX * 1.8 + Math.sin(worldZ * 1.3)) * 4.5 + Math.cos(worldZ * 2.4) * 2.5;
+
+        // Goalmouth wear zones near x = ±48, z = 0
+        const dGoalL = Math.hypot(worldX + 47.5, worldZ * 0.65);
+        const dGoalR = Math.hypot(worldX - 47.5, worldZ * 0.65);
+        const wear = Math.max(0, 1 - Math.min(dGoalL, dGoalR) / 5.5) * 0.55;
+
+        dAlb[idx]   = Math.max(0, Math.min(255, dAlb[idx]   + grain + tuft + wear * 30));
+        dAlb[idx+1] = Math.max(0, Math.min(255, dAlb[idx+1] + grain + tuft - wear * 14));
+        dAlb[idx+2] = Math.max(0, Math.min(255, dAlb[idx+2] + grain * 0.5 - wear * 10));
+
+        // Coherent multi-frequency turf micro-undulation + subtle blade grain (no harsh specular snow)
+        const waveX = Math.sin(worldX * 3.1 + worldZ * 0.6) * 24 + Math.cos(worldX * 7.5 - worldZ * 4.2) * 14;
+        const waveZ = Math.cos(worldZ * 2.9 - worldX * 0.8) * 24 + Math.sin(worldZ * 6.8 + worldX * 3.7) * 14;
+        const nx = Math.max(0, Math.min(255, 128 + waveX + (rand() - 0.5) * 22));
+        const nz = Math.max(0, Math.min(255, 128 + waveZ + (rand() - 0.5) * 22));
+        const moist = Math.floor(Math.max(0, Math.min(255, (0.30 + 0.28 * Math.sin(worldX * 0.14) * Math.cos(worldZ * 0.16) + wear * 0.55) * 255)));
+        dNrm[idx]   = nx;
+        dNrm[idx+1] = nz;
+        dNrm[idx+2] = 0;
+        dNrm[idx+3] = moist;
+      }
+    }
+    g.putImageData(imgAlb, 0, 0);
+    gn.putImageData(imgNrm, 0, 0);
+
+    // 3. Draw crisp regulation chalk markings on BOTH albedo & chalk mask (normal.B)
+    function drawLines(ctx, color, lineW) {
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = lineW;
+      // Outer boundary
+      ctx.strokeRect(wx(-50), wz(-34), 100 * sx, 68 * sz);
+      // Halfway line & center circle
+      ctx.beginPath();
+      ctx.moveTo(wx(0), wz(-34)); ctx.lineTo(wx(0), wz(34));
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(wx(0), wz(0), 9.15 * sx, 9.15 * sz, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(wx(0), wz(0), 0.35 * sx, 0.35 * sz, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Penalty areas & 6-yard boxes (both ends)
+      for (const s of [-1, 1]) {
+        const gx = s * 50;
+        const x18 = gx - s * 16.5;
+        const x6  = gx - s * 5.5;
+        ctx.strokeRect(Math.min(wx(gx), wx(x18)), wz(-20.16), 16.5 * sx, 40.32 * sz);
+        ctx.strokeRect(Math.min(wx(gx), wx(x6)),  wz(-9.16),  5.5 * sx,  18.32 * sz);
+        // Penalty spot
+        const xPen = gx - s * 11;
+        ctx.beginPath();
+        ctx.ellipse(wx(xPen), wz(0), 0.3 * sx, 0.3 * sz, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Penalty arc (D)
+        ctx.beginPath();
+        if (s === -1) ctx.ellipse(wx(xPen), wz(0), 9.15 * sx, 9.15 * sz, 0, -0.92, 0.92);
+        else          ctx.ellipse(wx(xPen), wz(0), 9.15 * sx, 9.15 * sz, 0, Math.PI - 0.92, Math.PI + 0.92);
+        ctx.stroke();
+        // Corner arcs
+        for (const zs of [-1, 1]) {
+          ctx.beginPath();
+          const a0 = (s === -1 ? (zs === -1 ? 0 : -Math.PI/2) : (zs === -1 ? Math.PI/2 : Math.PI));
+          ctx.ellipse(wx(gx), wz(zs * 34), 1.2 * sx, 1.2 * sz, 0, a0, a0 + Math.PI / 2);
+          ctx.stroke();
+        }
+      }
+    }
+    drawLines(g, 'rgba(242,247,244,0.92)', 3.2);
+    // Write chalk mask into blue channel of normal map via lighter blend
+    gn.globalCompositeOperation = 'lighter';
+    drawLines(gn, 'rgb(0,0,255)', 3.6);
+    gn.globalCompositeOperation = 'source-over';
+
+    return {
+      albedo: makeTextureFromCanvas(cAlb, false),
+      normal: makeTextureFromCanvas(cNrm, false),
+    };
+  }
+
+  function buildCrowdTexture() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+    const g = c.getContext('2d');
+    const rand = mulberry32(4242);
+    g.fillStyle = '#0f172a';
+    g.fillRect(0, 0, 512, 256);
+    const palette = ['#1d4ed8','#2563eb','#e2e8f0','#1e293b','#334155','#0f172a','#475569','#f59e0b','#cbd5e1'];
+    for (let row = 0; row < 28; row++) {
+      const y = row * 9;
+      g.fillStyle = (row % 2 === 0) ? '#151e30' : '#1b263b';
+      g.fillRect(0, y, 512, 9);
+      for (let col = 0; col < 85; col++) {
+        if (col % 21 === 10) continue; // concrete stair aisles
+        if (rand() < 0.16) continue;   // empty seat
+        const x = col * 6 + (rand() - 0.5) * 1.5;
+        g.fillStyle = palette[Math.floor(rand() * palette.length)];
+        g.fillRect(x, y + 3, 4.2, 5.2);
+        // head dot
+        g.fillStyle = rand() < 0.5 ? '#c79b7b' : '#8d6448';
+        g.fillRect(x + 1, y + 1, 2.2, 2.2);
+      }
+    }
+    return makeTextureFromCanvas(c, true);
+  }
+
+  function buildLedTexture() {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 64;
+    const g = c.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, 1024, 0);
+    grad.addColorStop(0, '#071128');
+    grad.addColorStop(0.25, '#0f286e');
+    grad.addColorStop(0.5, '#091533');
+    grad.addColorStop(0.75, '#123180');
+    grad.addColorStop(1, '#071128');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 1024, 64);
+    g.fillStyle = 'rgba(56,189,248,0.85)';
+    g.fillRect(0, 2, 1024, 3);
+    g.fillRect(0, 59, 1024, 3);
+    g.font = '700 24px ui-sans-serif, system-ui, sans-serif';
+    g.textBaseline = 'middle';
+    const labels = ['FIELD · LIVE 10 HZ', 'BROADCAST PBR', 'AUCKLAND FC', 'NEWCASTLE JETS'];
+    for (let i = 0; i < 4; i++) {
+      g.fillStyle = (i % 2 === 0) ? '#e2e8f0' : '#38bdf8';
+      g.fillText(labels[i], 28 + i * 256, 33);
+    }
+    return makeTextureFromCanvas(c, true);
+  }
+
+  pitchTex = buildPitchTextures();
+  crowdTex = buildCrowdTexture();
+  ledTex   = buildLedTexture();
+
+  // =========================================================================
+  // 6. PROCEDURAL 3D GEOMETRY BUILDERS (VAO)
+  // =========================================================================
+  function createMesh(pos, norm, uv, idx) {
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const bindBuf = (loc, data, size) => {
+      const b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+    };
+    bindBuf(0, pos, 3);
+    bindBuf(1, norm, 3);
+    bindBuf(2, uv, 2);
+    const ib = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    return { vao, count: idx.length };
+  }
+
+  function makePlane(w, h) {
+    const hw = w * 0.5, hh = h * 0.5;
+    return createMesh(
+      [-hw,0,-hh, hw,0,-hh, hw,0,hh, -hw,0,hh],
+      [0,1,0, 0,1,0, 0,1,0, 0,1,0],
+      [0,0, 1,0, 1,1, 0,1],
+      [0,2,1, 0,3,2]
+    );
+  }
+
+  function makeBox(w = 1, h = 1, d = 1, uvScaleX = 1, uvScaleY = 1) {
+    const x=w*0.5, y=h*0.5, z=d*0.5;
+    const faces = [
+      [[ x,-y, z],[ x,-y,-z],[ x, y,-z],[ x, y, z], [ 1,0,0]],
+      [[-x,-y,-z],[-x,-y, z],[-x, y, z],[-x, y,-z], [-1,0,0]],
+      [[-x, y, z],[ x, y, z],[ x, y,-z],[-x, y,-z], [ 0,1,0]],
+      [[-x,-y,-z],[ x,-y,-z],[ x,-y, z],[-x,-y, z], [ 0,-1,0]],
+      [[-x,-y, z],[ x,-y, z],[ x, y, z],[-x, y, z], [ 0,0,1]],
+      [[ x,-y,-z],[-x,-y,-z],[-x, y,-z],[ x, y,-z], [ 0,0,-1]],
+    ];
+    const p=[], n=[], uv=[], idx=[];
+    let v = 0;
+    for (const f of faces) {
+      for (let i=0;i<4;i++) { p.push(...f[i]); n.push(...f[4]); }
+      uv.push(0,uvScaleY, uvScaleX,uvScaleY, uvScaleX,0, 0,0);
+      idx.push(v,v+1,v+2, v,v+2,v+3);
+      v += 4;
+    }
+    return createMesh(p, n, uv, idx);
+  }
+
+  function makeCylinder(rTop, rBot, h, seg = 12, openEnded = false) {
+    const p=[], n=[], uv=[], idx=[];
+    const hh = h * 0.5;
+    const slope = (rBot - rTop) / h;
+    for (let i = 0; i <= seg; i++) {
+      const a = (i / seg) * Math.PI * 2;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const nl = 1 / Math.hypot(ca, slope, sa);
+      const nx = ca * nl, ny = slope * nl, nz = sa * nl;
+      p.push(rTop*ca, hh, rTop*sa, rBot*ca, -hh, rBot*sa);
+      n.push(nx,ny,nz, nx,ny,nz);
+      uv.push(i/seg, 0, i/seg, 1);
+    }
+    for (let i = 0; i < seg; i++) {
+      const k = i * 2;
+      idx.push(k, k+2, k+1, k+2, k+3, k+1);
+    }
+    if (!openEnded) {
+      // Top & bottom caps
+      const addCap = (y, r, ny) => {
+        const cIdx = p.length / 3;
+        p.push(0, y, 0); n.push(0, ny, 0); uv.push(0.5, 0.5);
+        for (let i = 0; i <= seg; i++) {
+          const a = (i / seg) * Math.PI * 2;
+          p.push(r*Math.cos(a), y, r*Math.sin(a));
+          n.push(0, ny, 0);
+          uv.push(0.5 + 0.5*Math.cos(a), 0.5 + 0.5*Math.sin(a));
+        }
+        for (let i = 0; i < seg; i++) {
+          if (ny > 0) idx.push(cIdx, cIdx+1+i+1, cIdx+1+i);
+          else        idx.push(cIdx, cIdx+1+i,   cIdx+1+i+1);
+        }
+      };
+      if (rTop > 0.001) addCap(hh, rTop, 1);
+      if (rBot > 0.001) addCap(-hh, rBot, -1);
+    }
+    return createMesh(p, n, uv, idx);
+  }
+
+  function makeSphere(r = 1, lat = 14, lon = 18) {
+    const p=[], n=[], uv=[], idx=[];
+    for (let y = 0; y <= lat; y++) {
+      const v = y / lat, phi = v * Math.PI;
+      const sp = Math.sin(phi), cp = Math.cos(phi);
+      for (let x = 0; x <= lon; x++) {
+        const u = x / lon, th = u * Math.PI * 2;
+        const nx = sp * Math.cos(th), ny = cp, nz = sp * Math.sin(th);
+        p.push(r*nx, r*ny, r*nz);
+        n.push(nx, ny, nz);
+        uv.push(u, v);
+      }
+    }
+    for (let y = 0; y < lat; y++) {
+      for (let x = 0; x < lon; x++) {
+        const a = y * (lon + 1) + x, b = a + lon + 1;
+        idx.push(a, a+1, b, b, a+1, b+1);
+      }
+    }
+    return createMesh(p, n, uv, idx);
+  }
+
+  // Dynamic Net Mesh for the right-hand attacking goal (x=50..52.2, y=0..2.44, z=-3.66..3.66)
+  function createDynamicNet() {
+    const cols = 16, rows = 8;
+    const basePos = [];
+    const uv = [];
+    const idx = [];
+    // Back panel + top panel + 2 side panels combined into one clean mesh
+    const addQuadGrid = (fn) => {
+      const start = basePos.length / 3;
+      for (let r = 0; r <= rows; r++) {
+        for (let c = 0; c <= cols; c++) {
+          const u = c / cols, v = r / rows;
+          const pt = fn(u, v);
+          basePos.push(pt[0], pt[1], pt[2]);
+          uv.push(u, v);
+        }
+      }
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const a = start + r*(cols+1) + c;
+          const b = a + (cols+1);
+          idx.push(a, b, a+1, b, b+1, a+1);
+        }
+      }
+    };
+    const gw = 3.66, gh = 2.44, gd = 2.25;
+    // Back net
+    addQuadGrid((u, v) => [50 + gd, v * gh, -gw + u * (gw * 2)]);
+    // Top net
+    addQuadGrid((u, v) => [50 + v * gd, gh, -gw + u * (gw * 2)]);
+    // Side nets
+    addQuadGrid((u, v) => [50 + u * gd, v * gh, -gw]);
+    addQuadGrid((u, v) => [50 + u * gd, v * gh,  gw]);
+
+    const dynPos = new Float32Array(basePos);
+    const norm = new Float32Array(basePos.length);
+    for (let i = 0; i < norm.length; i += 3) { norm[i] = -1; norm[i+1] = 0.2; norm[i+2] = 0; }
+
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const pBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, dynPos, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+
+    const nBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, nBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, norm, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+
+    const uBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, uBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
+
+    const ib = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+
+    return { vao, count: idx.length, pBuf, basePos, dynPos };
+  }
+
+  // Dynamic Ball Flight Ribbon
+  function createBallRibbon() {
+    const pos = new Float32Array((TRAIL_SEGS + 1) * 2 * 3);
+    const norm = new Float32Array((TRAIL_SEGS + 1) * 2 * 3);
+    const uv = new Float32Array((TRAIL_SEGS + 1) * 2 * 2);
+    const idx = [];
+    for (let i = 0; i <= TRAIL_SEGS; i++) {
+      const t = i / TRAIL_SEGS;
+      uv[i*4] = t; uv[i*4+1] = 0;
+      uv[i*4+2] = t; uv[i*4+3] = 1;
+      norm[i*6+1] = 1; norm[i*6+4] = 1;
+    }
+    for (let i = 0; i < TRAIL_SEGS; i++) {
+      const a = i * 2;
+      idx.push(a, a+1, a+2, a+2, a+1, a+3);
+    }
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const pBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+
+    const nBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, nBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, norm, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+
+    const uBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, uBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
+
+    const ib = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    return { vao, count: idx.length, pBuf, pos };
+  }
+
+  meshes = {
+    pitch:     makePlane(APRON_W, APRON_H),
+    box:       makeBox(1, 1, 1),
+    ledBoard:  makeBox(1, 1, 1, 4, 1),
+    standTier: makeBox(1, 1, 1, 5, 1.5),
+    torso:     makeCylinder(0.21, 0.16, 0.54, 12),
+    shorts:    makeCylinder(0.165, 0.175, 0.24, 10),
+    limb:      makeCylinder(0.068, 0.052, 0.42, 8),
+    arm:       makeCylinder(0.052, 0.042, 0.36, 8),
+    boot:      makeBox(0.11, 0.09, 0.24),
+    head:      makeSphere(0.115, 10, 14),
+    ball:      makeSphere(0.145, 14, 20),
+    post:      makeCylinder(0.062, 0.062, 1.0, 10),
+    cone:      makeCylinder(1.2, 13.5, 48.0, 20, true),
+    netRight:  createDynamicNet(),
+    ribbon:    createBallRibbon(),
+  };
+
+  // =========================================================================
+  // 7. FRAMEBUFFERS (SHADOW MAP + HDR SCENE + PING-PONG BLOOM)
+  // =========================================================================
+  shadowFBO = gl.createFramebuffer();
+  shadowTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
+  gl.drawBuffers([gl.NONE]);
+  gl.readBuffer(gl.NONE);
+  shadowReady = (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  useHalfFloatRT = hasHalfFloat || !!gl.getExtension('EXT_color_buffer_half_float');
+  createRenderTarget = function(w, h, withDepth) {
+    const build = (hdr) => {
+      const fbo = gl.createFramebuffer();
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      const intFmt = hdr ? gl.RGBA16F : gl.RGBA8;
+      const type   = hdr ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+      gl.texImage2D(gl.TEXTURE_2D, 0, intFmt, w, h, 0, gl.RGBA, type, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      let rb = null;
+      if (withDepth) {
+        rb = gl.createRenderbuffer();
+        gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+        gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.FRAMEBUFFER, rb);
+      }
+      const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      if (!ok) {
+        gl.deleteFramebuffer(fbo); gl.deleteTexture(tex);
+        if (rb) gl.deleteRenderbuffer(rb);
+        return null;
+      }
+      return { fbo, tex, rb, w, h };
+    };
+    if (useHalfFloatRT) {
+      const rt = build(true);
+      if (rt) return rt;
+      useHalfFloatRT = false;
+    }
+    return build(false);
+  };
+  } // end if (gl)
+
+  let rtScene = null, rtBloomA = null, rtBloomB = null;
+  let curW = 0, curH = 0;
+  function ensureSize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(2, Math.floor(canvas.clientWidth * dpr));
+    const h = Math.max(2, Math.floor(canvas.clientHeight * dpr));
+    if (w === curW && h === curH) return;
+    curW = w; curH = h;
+    canvas.width = w; canvas.height = h;
+    if (!gl) return;
+    for (const rt of [rtScene, rtBloomA, rtBloomB]) {
+      if (!rt) continue;
+      gl.deleteFramebuffer(rt.fbo); gl.deleteTexture(rt.tex);
+      if (rt.rb) gl.deleteRenderbuffer(rt.rb);
+    }
+    rtScene  = createRenderTarget(w, h, true);
+    const bw = Math.max(2, Math.floor(w * 0.5)), bh = Math.max(2, Math.floor(h * 0.5));
+    rtBloomA = createRenderTarget(bw, bh, false);
+    rtBloomB = createRenderTarget(bw, bh, false);
+  }
+
+  // =========================================================================
+  // 8. LIGHTING PRESETS & APP STATE
+  // =========================================================================
+  const LIGHTS = {
+    night: {
+      skyZenith:    [0.014, 0.025, 0.058],
+      skyHorizon:   [0.045, 0.072, 0.130],
+      groundBounce: [0.030, 0.075, 0.036],
+      keyDir:       [38.0,  34.0,  -36.0],
+      keyColor:     [1.55,  1.66,  1.88],
+      floodColor:   [0.95,  0.98,  1.08],
+      floodInt:     1.35,
+      fogColor:     [0.035, 0.055, 0.105],
+      fogDensity:   0.0042,
+      beamAlpha:    0.11,
+      clearColor:   [0.015, 0.026, 0.058],
+    },
+    dusk: {
+      skyZenith:    [0.065, 0.110, 0.240],
+      skyHorizon:   [0.520, 0.250, 0.140],
+      groundBounce: [0.065, 0.105, 0.048],
+      keyDir:       [-45.0, 18.0,  -32.0],
+      keyColor:     [2.65,  1.45,  0.82],
+      floodColor:   [1.00,  0.96,  0.92],
+      floodInt:     0.92,
+      fogColor:     [0.240, 0.145, 0.130],
+      fogDensity:   0.0036,
+      beamAlpha:    0.07,
+      clearColor:   [0.085, 0.095, 0.180],
+    },
+    day: {
+      skyZenith:    [0.260, 0.440, 0.680],
+      skyHorizon:   [0.540, 0.620, 0.720],
+      groundBounce: [0.110, 0.175, 0.085],
+      keyDir:       [32.0,  46.0,  -26.0],
+      keyColor:     [2.35,  2.28,  2.14],
+      floodColor:   [0.96,  0.98,  1.00],
+      floodInt:     0.22,
+      fogColor:     [0.440, 0.510, 0.590],
+      fogDensity:   0.0022,
+      beamAlpha:    0.0,
+      clearColor:   [0.290, 0.450, 0.660],
+    },
+  };
+
+  const state = {
+    playing: true,
+    t: 0.0,
+    speed: 1.0,
+    autoSlow: true,
+    camMode: 'broadcast',
+    lightMode: 'night',
+    renderMode: 0, // 0=PBR, 1=Flat, 2=Split
+    splitX: 0.5,
+    wetness: 0.55,
+    bloom: 0.60,
+    exposure: 1.10,
+    normalStr: 0.85,
+    showTrail: true,
+    shadowsOn: true,
+    labelMode: 'key',
+    // Smooth camera state
+    camEye: [18, 19, 44],
+    camCtr: [24, 1.0, 0],
+    camFov: 28,
+    // Free orbit state
+    orbitYaw: 0.28,
+    orbitPitch: 0.36,
+    orbitDist: 44,
+    orbitTarget: [28, 1.0, 0],
+  };
+
+  // Player kinematic persistent state
+  const SKIN_TONES = [
+    [0.74, 0.54, 0.42],
+    [0.62, 0.43, 0.31],
+    [0.45, 0.29, 0.20],
+    [0.30, 0.19, 0.13],
+  ];
+  const KITS = {
+    home:   { jersey:[0.07,0.18,0.88], trim:[0.95,0.97,1.0],  shorts:[0.05,0.06,0.09], socks:[0.07,0.18,0.88], boots:[0.12,0.82,0.96] },
+    homeGK: { jersey:[0.72,0.88,0.12], trim:[0.10,0.12,0.10], shorts:[0.08,0.10,0.08], socks:[0.72,0.88,0.12], boots:[0.95,0.95,0.98] },
+    away:   { jersey:[0.90,0.92,0.95], trim:[0.88,0.55,0.08], shorts:[0.10,0.13,0.19], socks:[0.90,0.92,0.95], boots:[0.95,0.45,0.10] },
+    awayGK: { jersey:[0.88,0.22,0.22], trim:[0.98,0.95,0.95], shorts:[0.12,0.10,0.12], socks:[0.88,0.22,0.22], boots:[0.95,0.95,0.98] },
+  };
+
+  const pState = ROSTER.map(() => ({
+    x: 0, z: 0, vx: 0, vz: 0, speed: 0,
+    yaw: 0, pitch: 0, roll: 0, stride: Math.random() * Math.PI * 2,
+    kick: 0, dive: 0,
+  }));
+  const playerPosFlat = new Float32Array(44);
+  let ballSpin = 0;
+
+  // =========================================================================
+  // 9. STATIC STADIUM SCENE GRAPH (BOWL, CANOPY, LED BOARDS, TOWERS, GOALS)
+  // =========================================================================
+  const staticObjs = [];
+  const TOWERS = [[-60, 34, -44], [60, 34, -44], [-60, 34, 44], [60, 34, 44]];
+  const towerBeamMats = [];
+  const tmpM = M4.create();
+
+  if (gl) {
+    const addStatic = (mesh, mat4, albedo, rough, metal, matType = 0, emissive = [0,0,0], castShadow = false) => {
+      staticObjs.push({ mesh, m: new Float32Array(mat4), albedo, rough, metal, matType, emissive, castShadow });
+    };
+
+    // Stadium perimeter LED boards (4 sides)
+    addStatic(meshes.ledBoard, M4.trs(tmpM, 0, 0.55, -36.4, 0,0,0, 104, 1.05, 0.35), [1,1,1], 0.3, 0.1, 4);
+    addStatic(meshes.ledBoard, M4.trs(tmpM, 0, 0.55,  36.4, 0,0,0, 104, 1.05, 0.35), [1,1,1], 0.3, 0.1, 4);
+    addStatic(meshes.ledBoard, M4.trs(tmpM, 53.8, 0.55, -20.5, 0,Math.PI/2,0, 31, 1.05, 0.35), [1,1,1], 0.3, 0.1, 4);
+    addStatic(meshes.ledBoard, M4.trs(tmpM, 53.8, 0.55,  20.5, 0,Math.PI/2,0, 31, 1.05, 0.35), [1,1,1], 0.3, 0.1, 4);
+    addStatic(meshes.ledBoard, M4.trs(tmpM,-53.8, 0.55, 0,     0,Math.PI/2,0, 72, 1.05, 0.35), [1,1,1], 0.3, 0.1, 4);
+
+    // Architectural Stadium Seating Bowl (4 terraced stands + concrete fascia + roof canopy)
+    const concrete = [0.22, 0.25, 0.30], roofCol = [0.10, 0.12, 0.17];
+    for (const s of [-1, 1]) {
+      addStatic(meshes.standTier, M4.trs(tmpM, 0, 4.4, s * 46.5, s * 0.44, 0, 0, 114, 11.5, 2.2), [1,1,1], 0.85, 0.0, 3);
+      addStatic(meshes.box, M4.trs(tmpM, 0, 8.9, s * 51.8, 0, 0, 0, 114, 1.1, 1.4), concrete, 0.72, 0.08, 0);
+      addStatic(meshes.standTier, M4.trs(tmpM, 0, 13.0, s * 56.5, s * 0.48, 0, 0, 114, 9.5, 2.2), [1,1,1], 0.85, 0.0, 3);
+      addStatic(meshes.box, M4.trs(tmpM, 0, 19.4, s * 51.0, s * -0.08, 0, 0, 118, 0.65, 19.0), roofCol, 0.42, 0.55, 0);
+    }
+    for (const s of [-1, 1]) {
+      const ry = s * Math.PI * 0.5;
+      addStatic(meshes.standTier, M4.trs(tmpM, s * 64.5, 4.4, 0, 0.44, ry, 0, 86, 11.5, 2.2), [1,1,1], 0.85, 0.0, 3);
+      addStatic(meshes.box, M4.trs(tmpM, s * 69.8, 8.9, 0, 0, 0, 0, 1.4, 1.1, 86), concrete, 0.72, 0.08, 0);
+      addStatic(meshes.standTier, M4.trs(tmpM, s * 74.5, 13.0, 0, 0.48, ry, 0, 86, 9.5, 2.2), [1,1,1], 0.85, 0.0, 3);
+      addStatic(meshes.box, M4.trs(tmpM, s * 69.0, 19.4, 0, -0.08, ry, 0, 90, 0.65, 19.0), roofCol, 0.42, 0.55, 0);
+    }
+
+    // 4 Corner Stadium Floodlight Towers + Emissive Lamp Banks
+    for (const [tx, ty, tz] of TOWERS) {
+      addStatic(meshes.post, M4.trs(tmpM, tx, ty * 0.5, tz, 0,0,0, 9.5, ty, 9.5), [0.18,0.20,0.25], 0.45, 0.75, 0);
+      const yaw = Math.atan2(-tx, -tz);
+      addStatic(meshes.box, M4.trs(tmpM, tx, ty, tz, 0.42, yaw, 0, 5.8, 2.4, 0.9), [0.12,0.14,0.18], 0.4, 0.7, 0);
+      const ox = tx - Math.sign(tx) * 0.6, oz = tz - Math.sign(tz) * 0.6;
+      addStatic(meshes.box, M4.trs(tmpM, ox, ty - 0.15, oz, 0.42, yaw, 0, 5.2, 1.9, 0.35), [1,1,1], 0.2, 0.0, 0, [6.5, 6.8, 7.6]);
+      const beamM = M4.create();
+      const dx = -tx * 0.55, dy = -ty * 0.82, dz = -tz * 0.55;
+      const len = Math.hypot(dx, dy, dz);
+      const byaw = Math.atan2(dx, dz);
+      const bpitch = Math.acos(dy / len);
+      M4.trs(beamM, tx + dx * 0.46, ty + dy * 0.46, tz + dz * 0.46, bpitch - Math.PI, byaw, 0, 1.0, len / 48.0, 1.0);
+      towerBeamMats.push(beamM);
+    }
+
+    // Regulation 3D Goals (both ends: x = ±50, width = 7.32m, height = 2.44m)
+    for (const s of [-1, 1]) {
+      const gx = s * 50;
+      const postCol = [0.95, 0.97, 0.99];
+      addStatic(meshes.post, M4.trs(tmpM, gx, 1.22, -3.66, 0,0,0, 1, 2.44, 1), postCol, 0.24, 0.20, 0, [0,0,0], true);
+      addStatic(meshes.post, M4.trs(tmpM, gx, 1.22,  3.66, 0,0,0, 1, 2.44, 1), postCol, 0.24, 0.20, 0, [0,0,0], true);
+      addStatic(meshes.post, M4.trs(tmpM, gx, 2.44,  0.00, Math.PI/2,0,0, 1, 7.44, 1), postCol, 0.24, 0.20, 0, [0,0,0], true);
+      const rx = gx + s * 2.25;
+      addStatic(meshes.post, M4.trs(tmpM, rx, 1.22, -3.66, 0,0,0, 0.65, 2.44, 0.65), [0.55,0.60,0.65], 0.4, 0.6, 0);
+      addStatic(meshes.post, M4.trs(tmpM, rx, 1.22,  3.66, 0,0,0, 0.65, 2.44, 0.65), [0.55,0.60,0.65], 0.4, 0.6, 0);
+      addStatic(meshes.post, M4.trs(tmpM, rx, 2.44,  0.00, Math.PI/2,0,0, 0.65, 7.36, 0.65), [0.55,0.60,0.65], 0.4, 0.6, 0);
+      addStatic(meshes.post, M4.trs(tmpM, gx + s * 1.125, 2.44, -3.66, 0,0,Math.PI/2, 0.65, 2.25, 0.65), [0.55,0.60,0.65], 0.4, 0.6, 0);
+      addStatic(meshes.post, M4.trs(tmpM, gx + s * 1.125, 2.44,  3.66, 0,0,Math.PI/2, 0.65, 2.25, 0.65), [0.55,0.60,0.65], 0.4, 0.6, 0);
+    }
+  }
+
+  // =========================================================================
+  // 10. PLAYER KINEMATICS & RENDER QUEUE
+  // =========================================================================
+  const drawParts = []; // pooled per-frame articulated draw list (WebGL2)
+  function pushPart(mesh, mat4, albedo, rough, metal, matType = 0, castShadow = true) {
+    drawParts.push({ mesh, m: new Float32Array(mat4), albedo, rough, metal, matType, castShadow });
+  }
+
+  function wrapAngle(a) {
+    while (a >  Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+
+  const mRoot = M4.create(), mLocal = M4.create(), mWorld = M4.create();
+
+  function updateSimulation(t, simDt) {
+    const ball = sampleBall(t);
+    const ballNext = sampleBall(Math.min(DURATION, t + 0.05));
+    const bvx = (ballNext[0] - ball[0]) / 0.05;
+    const bvy = (ballNext[1] - ball[1]) / 0.05;
+    const bvz = (ballNext[2] - ball[2]) / 0.05;
+    const ballSpeed = Math.hypot(bvx, bvy, bvz);
+    ballSpin += simDt * ballSpeed * 4.5;
+
+    // Update net ripple & ribbon VBOs (WebGL2)
+    if (gl) {
+      const net = meshes.netRight;
+      const hitTime = t - 13.75;
+      const rippleAmp = (hitTime > 0 && hitTime < 2.2)
+        ? Math.exp(-hitTime * 2.1) * Math.sin(hitTime * 19.0) * 0.42
+        : 0.0;
+      const bp = net.basePos, dp = net.dynPos;
+      for (let i = 0; i < bp.length; i += 3) {
+        const x = bp[i], y = bp[i+1], z = bp[i+2];
+        if (rippleAmp !== 0 && x > 51.5) {
+          const d = Math.hypot(y - 0.62, z - 1.72);
+          const w = Math.exp(-d * d * 0.35) * Math.sin(Math.min(1, (y / 2.44)) * Math.PI);
+          dp[i] = x + Math.max(-0.1, rippleAmp) * w + (hitTime > 0 ? Math.exp(-hitTime * 1.4) * 0.28 * w : 0);
+        } else {
+          dp[i] = x;
+        }
+        dp[i+1] = y;
+        dp[i+2] = z;
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, net.pBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, dp);
+
+      if (state.showTrail) {
+        const rib = meshes.ribbon;
+        const rPos = rib.pos;
+        const span = 1.8;
+        for (let i = 0; i <= TRAIL_SEGS; i++) {
+          const u = i / TRAIL_SEGS;
+          const ts = Math.max(0, t - (1 - u) * span);
+          const p = sampleBall(ts);
+          const w = 0.04 + 0.14 * u;
+          const off = i * 6;
+          rPos[off]   = p[0]; rPos[off+1] = p[1] + w * 0.5; rPos[off+2] = p[2];
+          rPos[off+3] = p[0]; rPos[off+4] = Math.max(0.05, p[1] - w * 0.5); rPos[off+5] = p[2];
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, rib.pBuf);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, rPos);
+      }
+    }
+
+    // Update 22 Articulated Players
+    drawParts.length = 0;
+    const damp = 1 - Math.exp(-10 * Math.max(simDt, 0.016));
+
+    for (let i = 0; i < 22; i++) {
+      const p0 = samplePlayer(i, t);
+      const p1 = samplePlayer(i, Math.min(DURATION, t + 0.08));
+      const pPrev = samplePlayer(i, Math.max(0, t - 0.08));
+      const vx = (p1[0] - p0[0]) / 0.08;
+      const vz = (p1[1] - p0[1]) / 0.08;
+      const vxPrev = (p0[0] - pPrev[0]) / 0.08;
+      const vzPrev = (p0[1] - pPrev[1]) / 0.08;
+      const spd = Math.hypot(vx, vz);
+
+      const st = pState[i];
+      st.x = p0[0]; st.z = p0[1]; st.vx = vx; st.vz = vz; st.speed = spd;
+      playerPosFlat[i * 2] = st.x;
+      playerPosFlat[i * 2 + 1] = st.z;
+
+      const targetYaw = (spd > 1.15)
+        ? Math.atan2(vx, vz)
+        : Math.atan2(ball[0] - st.x, ball[2] - st.z);
+      st.yaw = st.yaw + wrapAngle(targetYaw - st.yaw) * damp;
+
+      const ax = (vx - vxPrev) / 0.08, az = (vz - vzPrev) / 0.08;
+      const cross = (vx * az - vz * ax) / Math.max(spd, 1.0);
+      const targetRoll = Math.max(-0.24, Math.min(0.24, cross * 0.035));
+      const targetPitch = Math.min(0.26, spd * 0.032);
+      st.roll  += (targetRoll  - st.roll)  * damp;
+      st.pitch += (targetPitch - st.pitch) * damp;
+
+      st.stride += simDt * (spd > 0.35 ? (2.4 + spd * 1.45) : 0.4);
+
+      const dBall = Math.hypot(ball[0] - st.x, ball[2] - st.z);
+      const kicking = (dBall < 1.65 && ballSpeed > 9.5) ? 1.0 : 0.0;
+      st.kick += (kicking - st.kick) * (1 - Math.exp(-16 * Math.max(simDt, 0.016)));
+
+      const isAwayGK = (i === 11);
+      const wantDive = (isAwayGK && t > 13.05 && t < 14.6) ? 1.0 : 0.0;
+      st.dive += (wantDive - st.dive) * (1 - Math.exp(-9 * Math.max(simDt, 0.016)));
+
+      const strideAmp = Math.min(0.95, spd * 0.135);
+      const swing = Math.sin(st.stride) * strideAmp;
+      const hipBob = Math.abs(Math.sin(st.stride)) * Math.min(0.09, spd * 0.012);
+      st.swing = swing;
+      st.hipBob = hipBob;
+
+      if (!gl) continue;
+
+      const info = ROSTER[i];
+      const kit = info.team === 'home'
+        ? (info.pos === 'GK' ? KITS.homeGK : KITS.home)
+        : (info.pos === 'GK' ? KITS.awayGK : KITS.away);
+      const skin = SKIN_TONES[info.skin];
+
+      const diveAngle = st.dive * 1.18;
+      const rootY = (0.94 + hipBob) * (1.0 - st.dive * 0.52);
+      M4.trs(mRoot, st.x, rootY, st.z, st.pitch, st.yaw, st.roll + diveAngle, 1, 1, 1);
+
+      // Pelvis / Shorts
+      M4.trs(mLocal, 0, -0.02, 0, 0, 0, 0, 1, 1, 1);
+      M4.multiply(mWorld, mRoot, mLocal);
+      pushPart(meshes.shorts, mWorld, kit.shorts, 0.72, 0.02);
+
+      // Torso (Jersey)
+      const twist = -swing * 0.24;
+      M4.trs(mLocal, 0, 0.34, 0, 0.05, twist, 0, 1, 1, 1);
+      M4.multiply(mWorld, mRoot, mLocal);
+      pushPart(meshes.torso, mWorld, kit.jersey, 0.68, 0.03);
+
+      // Head + Hair cap
+      M4.trs(mLocal, 0, 0.73, 0.02, -st.pitch * 0.45, twist * 0.4, 0, 1, 1.12, 1);
+      M4.multiply(mWorld, mRoot, mLocal);
+      pushPart(meshes.head, mWorld, skin, 0.52, 0.02);
+
+      M4.trs(mLocal, 0, 0.78, -0.01, -st.pitch * 0.45, twist * 0.4, 0, 0.98, 0.72, 1.02);
+      M4.multiply(mWorld, mRoot, mLocal);
+      pushPart(meshes.head, mWorld, [0.09, 0.07, 0.06], 0.62, 0.04);
+
+      // Arms (exact 2-bone shoulder -> elbow -> forearm FK)
+      const LA = 0.30, LF = 0.28;
+      for (const side of [-1, 1]) {
+        const shX = side * 0.23, shY = 0.54, shZ = 0.01;
+        const aUp = -swing * side * 0.85 - st.dive * 1.9;
+        const sOut = side * (0.12 + st.dive * 0.45);
+        const uMidY = shY - (LA * 0.5) * Math.cos(aUp);
+        const uMidZ = shZ - (LA * 0.5) * Math.sin(aUp);
+        M4.trs(mLocal, shX + side * 0.02, uMidY, uMidZ, aUp, twist * 0.5, sOut, 1.0, LA / 0.36, 1.0);
+        M4.multiply(mWorld, mRoot, mLocal);
+        pushPart(meshes.arm, mWorld, kit.jersey, 0.70, 0.02);
+
+        const elY = shY - LA * Math.cos(aUp);
+        const elZ = shZ - LA * Math.sin(aUp);
+        const aFore = aUp - (st.dive > 0.2 ? 0.12 : 0.62);
+        const fMidY = elY - (LF * 0.5) * Math.cos(aFore);
+        const fMidZ = elZ - (LF * 0.5) * Math.sin(aFore);
+        M4.trs(mLocal, shX + side * 0.04, fMidY, fMidZ, aFore, twist * 0.5, sOut * 0.5, 0.84, LF / 0.36, 0.84);
+        M4.multiply(mWorld, mRoot, mLocal);
+        pushPart(meshes.arm, mWorld, info.pos === 'GK' ? kit.trim : skin, 0.55, 0.02);
+      }
+
+      // Legs (exact 2-bone hip -> knee -> ankle FK)
+      const L1 = 0.42, L2 = 0.42;
+      for (const side of [-1, 1]) {
+        const lSw = (side === 1 && st.kick > 0.05) ? (-0.95 * st.kick + swing * (1 - st.kick)) : (swing * side);
+        const kneeBend = Math.max(0.08, (lSw > 0 ? lSw * 0.85 : -lSw * 0.45) + spd * 0.04);
+        const hx = side * 0.105, hipY = -0.08;
+
+        const tMidY = hipY - (L1 * 0.5) * Math.cos(lSw);
+        const tMidZ = -(L1 * 0.5) * Math.sin(lSw);
+        M4.trs(mLocal, hx, tMidY, tMidZ, lSw, 0, 0, 1.02, 1.0, 1.02);
+        M4.multiply(mWorld, mRoot, mLocal);
+        pushPart(meshes.limb, mWorld, skin, 0.54, 0.02);
+
+        const kneeY = hipY - L1 * Math.cos(lSw);
+        const kneeZ = -L1 * Math.sin(lSw);
+
+        const a2 = lSw + kneeBend;
+        const sMidY = kneeY - (L2 * 0.5) * Math.cos(a2);
+        const sMidZ = kneeZ - (L2 * 0.5) * Math.sin(a2);
+        M4.trs(mLocal, hx, sMidY, sMidZ, a2, 0, 0, 0.90, 1.0, 0.90);
+        M4.multiply(mWorld, mRoot, mLocal);
+        pushPart(meshes.limb, mWorld, kit.socks, 0.72, 0.02);
+
+        const ankY = kneeY - L2 * Math.cos(a2);
+        const ankZ = kneeZ - L2 * Math.sin(a2);
+        M4.trs(mLocal, hx, ankY - 0.03, ankZ + 0.055, a2 * 0.25, 0, 0, 1, 1, 1);
+        M4.multiply(mWorld, mRoot, mLocal);
+        pushPart(meshes.boot, mWorld, kit.boots, 0.20, 0.30);
+      }
+    }
+
+    if (gl) {
+      const mBall = M4.create();
+      M4.trs(mBall, ball[0], ball[1], ball[2], ballSpin, Math.atan2(bvx, bvz), ballSpin * 0.5, 1, 1, 1);
+      pushPart(meshes.ball, mBall, [0.95, 0.96, 0.98], 0.24, 0.04, 2, true);
+    }
+
+    return { ball, ballSpeed };
+  }
+
+  // =========================================================================
+  // 11. BROADCAST CAMERA SYSTEM
+  // =========================================================================
+  function updateCamera(ball, dt) {
+    const damp = 1 - Math.exp(-4.2 * Math.max(dt, 0.016));
+    let tEye, tCtr, tFov;
+
+    if (state.camMode === 'broadcast') {
+      // Classic TV main gantry telephoto camera with smooth pan & box zoom
+      const bx = Math.max(6, Math.min(48, ball[0]));
+      const inBox = Math.max(0, Math.min(1, (bx - 24) / 22));
+      tEye = [bx * 0.72 + 4.5, 18.0 - inBox * 3.2, 44.5 - inBox * 6.8];
+      tCtr = [bx * 0.96 + 2.2, 1.0 + ball[1] * 0.22, ball[2] * 0.50];
+      tFov = 27.0 - inBox * 4.2;
+    } else if (state.camMode === 'touchline') {
+      // Low cinematic telephoto across damp mowed turf into floodlights
+      const bx = Math.max(12, Math.min(48, ball[0]));
+      tEye = [bx * 0.52 + 12.5, 2.05, 27.5];
+      tCtr = [bx * 0.98 + 3.0, 1.35 + ball[1] * 0.30, ball[2] * 0.45 - 1.5];
+      tFov = 22.0;
+    } else if (state.camMode === 'goal') {
+      // Dramatic Behind-Goal Net-Cam looking right down the barrel of Moreno's shot
+      tEye = [55.8, 3.05, 4.4];
+      tCtr = [Math.min(45, ball[0] * 0.85 + 3.5), 1.25 + ball[1] * 0.25, ball[2] * 0.55];
+      tFov = 33.0;
+    } else if (state.camMode === 'tactical') {
+      // High All-22 tactical camera
+      tEye = [20.0, 38.0, 48.0];
+      tCtr = [24.0, 0.0, 0.0];
+      tFov = 38.0;
+    } else {
+      // Free Orbit
+      const cy = Math.cos(state.orbitPitch);
+      tEye = [
+        state.orbitTarget[0] + Math.sin(state.orbitYaw) * cy * state.orbitDist,
+        Math.max(1.2, state.orbitTarget[1] + Math.sin(state.orbitPitch) * state.orbitDist),
+        state.orbitTarget[2] + Math.cos(state.orbitYaw) * cy * state.orbitDist,
+      ];
+      tCtr = state.orbitTarget;
+      tFov = 34.0;
+    }
+
+    const k = (state.camMode === 'orbit' || state.camSnap) ? 1.0 : damp;
+    state.camSnap = false;
+    for (let i = 0; i < 3; i++) {
+      state.camEye[i] += (tEye[i] - state.camEye[i]) * k;
+      state.camCtr[i] += (tCtr[i] - state.camCtr[i]) * k;
+    }
+    state.camFov += (tFov - state.camFov) * k;
+  }
+
+  // =========================================================================
+  // 12. RENDER FRAME (SHADOW -> HDR PBR -> VOLUMETRICS -> BLOOM -> ACES)
+  // =========================================================================
+  const mView = M4.create(), mProj = M4.create(), mVP = M4.create();
+  const mLightV = M4.create(), mLightP = M4.create(), mLightVP = M4.create();
+  const mIdent = M4.create();
+
+  function drawMesh(m) {
+    gl.bindVertexArray(m.vao);
+    gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+  }
+
+  // =========================================================================
+  // 12B. 3D PERSPECTIVE BROADCAST PBR CANVAS 2D FALLBACK (iPad / No-WebGL2)
+  // =========================================================================
+  // Precompute deterministic crowd dot offsets once for crisp 60 fps stands
+  const CROWD_DOTS = [];
+  {
+    let seed = 1886347;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const cols = ['#2563eb','#1d4ed8','#e2e8f0','#334155','#f59e0b','#94a3b8','#0f172a','#cbd5e1'];
+    // North stand (z = -41..-54) and East stand (x = 59..72)
+    for (let i = 0; i < 420; i++) {
+      const u = rnd(), v = rnd();
+      CROWD_DOTS.push({ x: -52 + u * 104, y: 1.8 + v * 13.5, z: -41.5 - v * 13.5, c: cols[Math.floor(rnd() * cols.length)] });
+    }
+    for (let i = 0; i < 300; i++) {
+      const u = rnd(), v = rnd();
+      CROWD_DOTS.push({ x: 59.5 + v * 13.5, y: 1.8 + v * 13.5, z: -38 + u * 76, c: cols[Math.floor(rnd() * cols.length)] });
+    }
+    for (let i = 0; i < 220; i++) {
+      const u = rnd(), v = rnd();
+      CROWD_DOTS.push({ x: -59.5 - v * 13.5, y: 1.8 + v * 13.5, z: -38 + u * 76, c: cols[Math.floor(rnd() * cols.length)] });
+    }
+  }
+
+  function rgbCss(c, mul = 1, a = 1) {
+    const r = Math.max(0, Math.min(255, Math.round(c[0] * 255 * mul)));
+    const g = Math.max(0, Math.min(255, Math.round(c[1] * 255 * mul)));
+    const b = Math.max(0, Math.min(255, Math.round(c[2] * 255 * mul)));
+    return a < 0.999 ? `rgba(${r},${g},${b},${a.toFixed(3)})` : `rgb(${r},${g},${b})`;
+  }
+
+  function renderScene2D(ball) {
+    ensureSize();
+    const ctx = ctx2d;
+    const W = curW, H = curH;
+    const L = LIGHTS[state.lightMode];
+    const aspect = W / H;
+    const effFov = aspect < 1.0 ? Math.min(54, state.camFov / Math.pow(aspect, 0.55)) : state.camFov;
+
+    M4.lookAt(mView, state.camEye, state.camCtr, [0, 1, 0]);
+    M4.perspective(mProj, effFov * Math.PI / 180, aspect, 0.5, 260);
+    M4.multiply(mVP, mProj, mView);
+
+    const focal = (H * 0.5) / Math.tan((effFov * Math.PI / 180) * 0.5);
+
+    const proj = (x, y, z) => {
+      const cx = mVP[0]*x + mVP[4]*y + mVP[8]*z + mVP[12];
+      const cy = mVP[1]*x + mVP[5]*y + mVP[9]*z + mVP[13];
+      const cw = mVP[3]*x + mVP[7]*y + mVP[11]*z + mVP[15];
+      if (cw <= 0.35) return null;
+      return { x: (cx / cw * 0.5 + 0.5) * W, y: (1 - (cy / cw * 0.5 + 0.5)) * H, w: cw, s: focal / cw };
+    };
+
+    const drawQuad = (pts3, fill, stroke = null, lw = 1) => {
+      const ps = [];
+      for (const p of pts3) { const q = proj(p[0], p[1], p[2]); if (!q) return false; ps.push(q); }
+      ctx.beginPath();
+      ctx.moveTo(ps[0].x, ps[0].y);
+      for (let i = 1; i < ps.length; i++) ctx.lineTo(ps[i].x, ps[i].y);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+      return true;
+    };
+
+    const drawSeg = (a, b, stroke, lw) => {
+      const p1 = proj(a[0], a[1], a[2]), p2 = proj(b[0], b[1], b[2]);
+      if (!p1 || !p2) return;
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+      ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke();
+    };
+
+    const drawSubdivLine = (x1, z1, x2, z2, n, stroke, lw) => {
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i <= n; i++) {
+        const u = i / n;
+        const p = proj(x1 + (x2 - x1) * u, 0.02, z1 + (z2 - z1) * u);
+        if (!p) { started = false; continue; }
+        if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
+      }
+      ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke();
+    };
+
+    const drawSubdivArc = (cx, cz, r, a0, a1, n, stroke, lw) => {
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i <= n; i++) {
+        const a = a0 + (a1 - a0) * (i / n);
+        const p = proj(cx + Math.cos(a) * r, 0.02, cz + Math.sin(a) * r);
+        if (!p) { started = false; continue; }
+        if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
+      }
+      ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke();
+    };
+
+    const renderPass = (isFlat) => {
+      const ev = state.exposure;
+      // 1. Sky backdrop
+      if (isFlat) {
+        ctx.fillStyle = '#18202c';
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        const sky = ctx.createLinearGradient(0, 0, 0, H * 0.55);
+        if (state.lightMode === 'night') {
+          sky.addColorStop(0, '#040814'); sky.addColorStop(0.65, '#0b1428'); sky.addColorStop(1, '#162442');
+        } else if (state.lightMode === 'dusk') {
+          sky.addColorStop(0, '#101d42'); sky.addColorStop(0.55, '#4c2c44'); sky.addColorStop(1, '#b86239');
+        } else {
+          sky.addColorStop(0, '#4472aa'); sky.addColorStop(0.65, '#7898be'); sky.addColorStop(1, '#b2c2d4');
+        }
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // 2. Stadium Bowl Stands (North, East, West) + Concrete Fascia + Roof
+      const standBg = isFlat ? '#1e2633' : (state.lightMode === 'day' ? '#2c394d' : '#111a2e');
+      const fasciaBg = isFlat ? '#2b3442' : (state.lightMode === 'day' ? '#64748b' : '#263246');
+      const roofBg = isFlat ? '#141922' : '#0b101b';
+      // North Stand
+      drawQuad([[-56,1,-41],[56,1,-41],[58,16,-56],[-58,16,-56]], standBg);
+      drawQuad([[-56,8.2,-48],[56,8.2,-48],[56,9.4,-48.8],[-56,9.4,-48.8]], fasciaBg);
+      drawQuad([[-58,18.5,-44],[58,18.5,-44],[58,20.2,-60],[-58,20.2,-60]], roofBg);
+      // East Stand (behind attacking goal)
+      drawQuad([[59,1,-40],[59,1,40],[74,16,42],[74,16,-42]], standBg);
+      drawQuad([[66,8.2,-40],[66,8.2,40],[66.8,9.4,40],[66.8,9.4,-40]], fasciaBg);
+      drawQuad([[61,18.5,-42],[61,18.5,42],[77,20.2,42],[77,20.2,-42]], roofBg);
+      // West Stand
+      drawQuad([[-59,1,40],[-59,1,-40],[-74,16,-42],[-74,16,42]], standBg);
+
+      // Seated crowd dots (PBR mode)
+      if (!isFlat) {
+        for (const d of CROWD_DOTS) {
+          const q = proj(d.x, d.y, d.z);
+          if (!q || q.x < -10 || q.x > W + 10 || q.y < -10 || q.y > H + 10) continue;
+          const sz = Math.max(1.4, Math.min(4.8, q.s * 0.24));
+          ctx.fillStyle = d.c;
+          ctx.fillRect(q.x - sz * 0.5, q.y - sz * 0.5, sz, sz * 1.15);
+        }
+      }
+
+      // 3. Floodlight Towers + Volumetric Beams (PBR mode)
+      for (const [tx, ty, tz] of TOWERS) {
+        drawSeg([tx, 0, tz], [tx, ty, tz], isFlat ? '#334155' : '#283447', 4.5);
+        const lamp = proj(tx, ty, tz);
+        if (lamp && !isFlat && L.floodInt > 0.3) {
+          const rad = Math.max(18, lamp.s * (3.8 + state.bloom * 6.5));
+          const gr = ctx.createRadialGradient(lamp.x, lamp.y, 2, lamp.x, lamp.y, rad);
+          gr.addColorStop(0, `rgba(245,250,255,${(0.75 * L.floodInt).toFixed(2)})`);
+          gr.addColorStop(0.25, `rgba(190,220,255,${(0.32 * state.bloom * L.floodInt).toFixed(2)})`);
+          gr.addColorStop(1, 'rgba(180,210,255,0)');
+          ctx.fillStyle = gr;
+          ctx.beginPath(); ctx.arc(lamp.x, lamp.y, rad, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // 4. Pitch Surround Apron + 17 Alternating Mowed Grass Stripes
+      drawQuad([[-58,0,-41],[58,0,-41],[58,0,41],[-58,0,41]], isFlat ? '#152b1a' : '#112116');
+      const nStripes = 17, sw = 100 / nStripes;
+      const dampDark = isFlat ? 1.0 : (1.0 - state.wetness * 0.14);
+      const dayGain = (state.lightMode === 'day' ? 1.24 : (state.lightMode === 'dusk' ? 1.06 : 0.94)) * (isFlat ? 1.0 : ev);
+      for (let i = 0; i < nStripes; i++) {
+        const x0 = -50 + i * sw, x1 = x0 + sw + 0.04;
+        let col;
+        if (isFlat) {
+          col = '#1d5a24';
+        } else {
+          const even = (i % 2 === 0);
+          const base = even ? [0.135, 0.345, 0.165] : [0.175, 0.415, 0.205];
+          const warm = state.lightMode === 'dusk' ? [1.14, 0.98, 0.84] : [1, 1, 1];
+          col = rgbCss([base[0]*warm[0], base[1]*warm[1], base[2]*warm[2]], dampDark * dayGain);
+        }
+        drawQuad([[x0,0,-34],[x1,0,-34],[x1,0,34],[x0,0,34]], col);
+      }
+
+      // 5. Broadcast PBR Silky Wet-Turf Floodlight Specular Sheen + LED Bounce
+      if (!isFlat) {
+        ctx.save();
+        // Clip sheen strictly to the playing pitch polygon
+        const p0 = proj(-52,0,-36), p1 = proj(52,0,-36), p2 = proj(52,0,36), p3 = proj(-52,0,36);
+        if (p0 && p1 && p2 && p3) {
+          ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath();
+          ctx.clip();
+        }
+        // Floodlight specular glare pools across damp evening turf
+        const sheenA = (0.08 + state.wetness * 0.26) * (0.45 + 0.55 * L.floodInt) * Math.min(1.3, ev);
+        const sheenSpots = [[36, -6, 26], [16, 8, 22], [44, 4, 18]];
+        for (const [sx, sz, sr] of sheenSpots) {
+          const c = proj(sx, 0, sz);
+          if (!c) continue;
+          const rPx = Math.max(40, c.s * sr);
+          const g = ctx.createRadialGradient(c.x, c.y, 4, c.x, c.y, rPx);
+          const tint = state.lightMode === 'dusk' ? '255,215,175' : '215,238,255';
+          g.addColorStop(0, `rgba(${tint},${(sheenA * 0.85).toFixed(3)})`);
+          g.addColorStop(0.5, `rgba(${tint},${(sheenA * 0.30).toFixed(3)})`);
+          g.addColorStop(1, `rgba(${tint},0)`);
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, W, H);
+        }
+        ctx.restore();
+      }
+
+      // 6. Glowing Perimeter LED Ad-Boards
+      const ledFill = isFlat ? '#152b5e' : '#0f3688';
+      const ledTrim = isFlat ? '#3b82f6' : '#38bdf8';
+      drawQuad([[-52,0,-36.4],[52,0,-36.4],[52,1.1,-36.4],[-52,1.1,-36.4]], ledFill, ledTrim, 1.5);
+      drawQuad([[53.8,0,-36],[53.8,0,-5],[53.8,1.1,-5],[53.8,1.1,-36]], ledFill, ledTrim, 1.5);
+      drawQuad([[53.8,0,5],[53.8,0,36],[53.8,1.1,36],[53.8,1.1,5]], ledFill, ledTrim, 1.5);
+
+      // 7. Crisp Regulation Pitch Chalk Lines
+      const chalk = isFlat ? 'rgba(232,238,232,0.88)' : 'rgba(244,249,246,0.92)';
+      const lw = Math.max(1.3, W * 0.0016);
+      drawSubdivLine(-50,-34, 50,-34, 10, chalk, lw);
+      drawSubdivLine( 50,-34, 50, 34,  8, chalk, lw);
+      drawSubdivLine( 50, 34,-50, 34, 10, chalk, lw);
+      drawSubdivLine(-50, 34,-50,-34,  8, chalk, lw);
+      drawSubdivLine(  0,-34,  0, 34,  8, chalk, lw);
+      drawSubdivArc(0, 0, 9.15, 0, Math.PI * 2, 32, chalk, lw);
+      for (const s of [-1, 1]) {
+        const gx = s * 50, x18 = gx - s * 16.5, x6 = gx - s * 5.5, xPen = gx - s * 11;
+        drawSubdivLine(gx,-20.16, x18,-20.16, 4, chalk, lw);
+        drawSubdivLine(x18,-20.16, x18, 20.16, 6, chalk, lw);
+        drawSubdivLine(x18, 20.16, gx,  20.16, 4, chalk, lw);
+        drawSubdivLine(gx,-9.16, x6,-9.16, 3, chalk, lw);
+        drawSubdivLine(x6,-9.16, x6, 9.16, 4, chalk, lw);
+        drawSubdivLine(x6, 9.16, gx, 9.16, 3, chalk, lw);
+        const pen = proj(xPen, 0.02, 0);
+        if (pen) { ctx.fillStyle = chalk; ctx.beginPath(); ctx.arc(pen.x, pen.y, Math.max(2, pen.s * 0.2), 0, Math.PI * 2); ctx.fill(); }
+        if (s === -1) drawSubdivArc(xPen, 0, 9.15, -0.92, 0.92, 16, chalk, lw);
+        else          drawSubdivArc(xPen, 0, 9.15, Math.PI - 0.92, Math.PI + 0.92, 16, chalk, lw);
+      }
+
+      // 8. Soft Directional Ground Shadows & Contact AO (PBR mode)
+      if (!isFlat && state.shadowsOn) {
+        const lLen = Math.hypot(L.keyDir[0], L.keyDir[2]) || 1;
+        const shDx = -(L.keyDir[0] / lLen) * 1.55;
+        const shDz = -(L.keyDir[2] / lLen) * 1.55;
+        for (let i = 0; i < 22; i++) {
+          const st = pState[i];
+          const pBase = proj(st.x, 0.02, st.z);
+          const pTip  = proj(st.x + shDx, 0.02, st.z + shDz);
+          if (!pBase || !pTip) continue;
+          // Directional cast shadow
+          ctx.strokeStyle = 'rgba(4,12,8,0.42)';
+          ctx.lineWidth = Math.max(3, pBase.s * 0.42);
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(pBase.x, pBase.y); ctx.lineTo(pTip.x, pTip.y); ctx.stroke();
+          // Ground contact AO oval under boots
+          const rA = Math.max(3, pBase.s * 0.36);
+          ctx.fillStyle = 'rgba(3,10,6,0.52)';
+          ctx.beginPath(); ctx.ellipse(pBase.x, pBase.y, rA, rA * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        // Dynamic height-attenuated ball shadow
+        const pb = proj(ball[0], 0.02, ball[2]);
+        if (pb) {
+          const br = Math.max(2.5, pb.s * (0.20 + ball[1] * 0.09));
+          const ba = Math.max(0.14, 0.62 - ball[1] * 0.08);
+          ctx.fillStyle = `rgba(3,10,6,${ba.toFixed(2)})`;
+          ctx.beginPath(); ctx.ellipse(pb.x, pb.y, br, br * 0.48, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // 9. 3D Ball Flight Ribbon
+      if (state.showTrail) {
+        const span = 1.8;
+        for (let i = 1; i <= 32; i++) {
+          const u0 = (i - 1) / 32, u1 = i / 32;
+          const b0 = sampleBall(Math.max(0, state.t - (1 - u0) * span));
+          const b1 = sampleBall(Math.max(0, state.t - (1 - u1) * span));
+          const q0 = proj(b0[0], b0[1], b0[2]), q1 = proj(b1[0], b1[1], b1[2]);
+          if (!q0 || !q1) continue;
+          ctx.strokeStyle = `rgba(96,210,255,${(u1 * 0.72).toFixed(2)})`;
+          ctx.lineWidth = Math.max(1.2, q1.s * (0.04 + 0.10 * u1));
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(q0.x, q0.y); ctx.lineTo(q1.x, q1.y); ctx.stroke();
+        }
+      }
+
+      // 10. Depth-Sorted 3D Entities (22 Articulated Players + Ball + Rippling Attacking Goal)
+      const camDist2 = (x, y, z) => {
+        const dx = x - state.camEye[0], dy = y - state.camEye[1], dz = z - state.camEye[2];
+        return dx*dx + dy*dy + dz*dz;
+      };
+      const items = [];
+      for (let i = 0; i < 22; i++) items.push({ kind: 'player', i, d2: camDist2(pState[i].x, 0.9, pState[i].z) });
+      items.push({ kind: 'ball', d2: camDist2(ball[0], ball[1], ball[2]) });
+      items.push({ kind: 'goalR', d2: camDist2(51.1, 1.2, 0) });
+      items.push({ kind: 'goalL', d2: camDist2(-51.1, 1.2, 0) });
+      items.sort((a, b) => b.d2 - a.d2);
+
+      const drawGoal = (s) => {
+        const gx = s * 50, rx = gx + s * 2.25;
+        const postC = isFlat ? '#dce4ec' : '#f1f5f9';
+        const netC  = isFlat ? 'rgba(210,220,230,0.38)' : 'rgba(235,244,252,0.52)';
+        const hitT = state.t - 13.75;
+        const rip = (s === 1 && hitT > 0 && hitT < 2.2) ? Math.exp(-hitT * 2.1) * Math.sin(hitT * 19.0) * 0.42 : 0;
+        const netPt = (x, y, z) => {
+          if (s === 1 && rip !== 0 && x > 51.5) {
+            const d = Math.hypot(y - 0.62, z - 1.72);
+            const w = Math.exp(-d * d * 0.35) * Math.sin(Math.min(1, y / 2.44) * Math.PI);
+            x += Math.max(-0.1, rip) * w + Math.exp(-hitT * 1.4) * 0.28 * w;
+          }
+          return [x, y, z];
+        };
+        // Back & side net grid lines
+        for (let r = 0; r <= 5; r++) {
+          const y = (r / 5) * 2.44;
+          drawSeg(netPt(rx, y, -3.66), netPt(rx, y, 3.66), netC, 1);
+          drawSeg([gx, y, -3.66], netPt(rx, y, -3.66), netC, 1);
+          drawSeg([gx, y,  3.66], netPt(rx, y,  3.66), netC, 1);
+        }
+        for (let c = 0; c <= 10; c++) {
+          const z = -3.66 + (c / 10) * 7.32;
+          drawSeg(netPt(rx, 0, z), netPt(rx, 2.44, z), netC, 1);
+          drawSeg([gx, 2.44, z], netPt(rx, 2.44, z), netC, 1);
+        }
+        // Main metallic white posts & crossbar
+        const pMid = proj(gx, 1.22, 0);
+        const postW = pMid ? Math.max(2.2, pMid.s * 0.14) : 3;
+        drawSeg([gx,0,-3.66], [gx,2.44,-3.66], postC, postW);
+        drawSeg([gx,0, 3.66], [gx,2.44, 3.66], postC, postW);
+        drawSeg([gx,2.44,-3.66], [gx,2.44,3.66], postC, postW);
+      };
+
+      const drawPlayer = (idx) => {
+        const st = pState[idx];
+        const info = ROSTER[idx];
+        const kit = info.team === 'home'
+          ? (info.pos === 'GK' ? KITS.homeGK : KITS.home)
+          : (info.pos === 'GK' ? KITS.awayGK : KITS.away);
+        const skin = SKIN_TONES[info.skin];
+        const lit = isFlat ? 0.92 : (0.94 * ev);
+        const sy = Math.sin(st.yaw), cy = Math.cos(st.yaw);
+        const diveA = st.dive * 1.12;
+        const cd = Math.cos(diveA), sd = Math.sin(diveA);
+        const rootY = (0.94 + (st.hipBob || 0)) * (1.0 - st.dive * 0.50);
+
+        // Local-to-world point helper (respecting yaw, forward pitch lean, dive roll)
+        const toW = (lx, ly, lz) => {
+          // Roll (dive) in X-Y
+          const rx = lx * cd - ly * sd;
+          const ry = lx * sd + ly * cd;
+          // Pitch lean forward (+Z)
+          const pz = lz + ry * st.pitch;
+          return [st.x + rx * cy + pz * sy, Math.max(0.03, rootY + ry), st.z - rx * sy + pz * cy];
+        };
+
+        const pHip = proj(...toW(0, 0, 0));
+        if (!pHip) return;
+        const sc = pHip.s;
+        const swing = st.swing || 0;
+
+        // Draw 2-bone FK legs
+        for (const side of [-1, 1]) {
+          const lSw = (side === 1 && st.kick > 0.05) ? (-0.95 * st.kick + swing * (1 - st.kick)) : (swing * side);
+          const kb = Math.max(0.08, (lSw > 0 ? lSw * 0.85 : -lSw * 0.45) + st.speed * 0.04);
+          const hx = side * 0.11;
+          const hip  = toW(hx, -0.06, 0);
+          const knee = toW(hx, -0.06 - 0.42 * Math.cos(lSw), -0.42 * Math.sin(lSw));
+          const ank  = toW(hx, -0.06 - 0.42 * Math.cos(lSw) - 0.42 * Math.cos(lSw + kb),
+                               -0.42 * Math.sin(lSw) - 0.42 * Math.sin(lSw + kb));
+          drawSeg(hip, knee, rgbCss(skin, lit), Math.max(1.8, sc * 0.13));
+          drawSeg(knee, ank, rgbCss(kit.socks, lit), Math.max(1.8, sc * 0.12));
+          const pAnk = proj(...ank);
+          if (pAnk) {
+            ctx.fillStyle = rgbCss(kit.boots, isFlat ? 0.95 : 1.15);
+            ctx.beginPath(); ctx.ellipse(pAnk.x, pAnk.y, Math.max(2, sc * 0.10), Math.max(1.5, sc * 0.06), 0, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        // Shorts + Torso + Arms
+        const pSho = proj(...toW(0, 0.56, 0.02));
+        const pPel = proj(...toW(0, -0.04, 0));
+        if (pSho && pPel) {
+          // Shorts
+          ctx.strokeStyle = rgbCss(kit.shorts, lit);
+          ctx.lineWidth = Math.max(3.5, sc * 0.34);
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(pPel.x, pPel.y); ctx.lineTo(pHip.x, pHip.y - sc * 0.06); ctx.stroke();
+
+          // Arms
+          for (const side of [-1, 1]) {
+            const aUp = -swing * side * 0.85 - st.dive * 1.9;
+            const sh = toW(side * 0.23, 0.52, 0.01);
+            const hand = toW(side * (0.28 + st.dive * 0.22), 0.52 - 0.50 * Math.cos(aUp), -0.45 * Math.sin(aUp));
+            drawSeg(sh, hand, rgbCss(info.pos === 'GK' ? kit.trim : skin, lit), Math.max(1.5, sc * 0.095));
+          }
+
+          // Jersey torso with PBR floodlight shoulder rim highlight
+          ctx.strokeStyle = rgbCss(kit.jersey, lit);
+          ctx.lineWidth = Math.max(4.5, sc * 0.40);
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(pHip.x, pHip.y); ctx.lineTo(pSho.x, pSho.y); ctx.stroke();
+
+          if (!isFlat) {
+            ctx.strokeStyle = `rgba(225,240,255,${(0.32 * L.floodInt + 0.1).toFixed(2)})`;
+            ctx.lineWidth = Math.max(1.0, sc * 0.065);
+            ctx.beginPath();
+            ctx.moveTo(pSho.x - sc * 0.15, pSho.y - sc * 0.06);
+            ctx.lineTo(pSho.x + sc * 0.15, pSho.y - sc * 0.06);
+            ctx.stroke();
+          }
+        }
+
+        // Head + Hair cap
+        const pHd = proj(...toW(0, 0.74, 0.02));
+        if (pHd) {
+          const hr = Math.max(2.2, sc * 0.135);
+          ctx.fillStyle = rgbCss(skin, lit);
+          ctx.beginPath(); ctx.arc(pHd.x, pHd.y, hr, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#191412';
+          ctx.beginPath(); ctx.arc(pHd.x, pHd.y - hr * 0.25, hr * 0.92, Math.PI, Math.PI * 2); ctx.fill();
+        }
+      };
+
+      for (const it of items) {
+        if (it.kind === 'player') drawPlayer(it.i);
+        else if (it.kind === 'goalR') drawGoal(1);
+        else if (it.kind === 'goalL') drawGoal(-1);
+        else if (it.kind === 'ball') {
+          const pb = proj(ball[0], ball[1], ball[2]);
+          if (pb) {
+            const br = Math.max(3.2, pb.s * 0.17);
+            const g = ctx.createRadialGradient(pb.x - br * 0.3, pb.y - br * 0.3, br * 0.1, pb.x, pb.y, br);
+            g.addColorStop(0, '#ffffff');
+            g.addColorStop(0.65, '#dbe3ec');
+            g.addColorStop(1, '#58667a');
+            ctx.fillStyle = isFlat ? '#f1f5f9' : g;
+            ctx.beginPath(); ctx.arc(pb.x, pb.y, br, 0, Math.PI * 2); ctx.fill();
+            // Spinning panel dot
+            const px = pb.x + Math.cos(ballSpin) * br * 0.38;
+            const py = pb.y + Math.sin(ballSpin) * br * 0.38;
+            ctx.fillStyle = '#111827';
+            ctx.beginPath(); ctx.arc(px, py, br * 0.28, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+
+      // 11. Subtle Broadcast Telephoto Vignette (PBR mode)
+      if (!isFlat) {
+        const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.34, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, 'rgba(2,6,14,0.42)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, W, H);
+      }
+    };
+
+    if (state.renderMode === 2) {
+      const sx = Math.round(W * state.splitX);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, sx, H); ctx.clip();
+      renderPass(true);
+      ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.rect(sx, 0, W - sx, H); ctx.clip();
+      renderPass(false);
+      ctx.restore();
+    } else {
+      renderPass(state.renderMode === 1);
+    }
+  }
+
+  function renderScene(ball) {
+    if (!gl) { renderScene2D(ball); return; }
+    ensureSize();
+    const L = LIGHTS[state.lightMode];
+
+    // Camera matrices (gently widen vertical FOV on portrait iPad/mobile screens so box stays framed)
+    const aspect = curW / curH;
+    const effFov = aspect < 1.0 ? Math.min(54, state.camFov / Math.pow(aspect, 0.55)) : state.camFov;
+    M4.lookAt(mView, state.camEye, state.camCtr, [0, 1, 0]);
+    M4.perspective(mProj, effFov * Math.PI / 180, aspect, 0.5, 260);
+    M4.multiply(mVP, mProj, mView);
+
+    // Tight light-space ortho matrix centered on attacking half for sharp 2048px shadows
+    const lEye = [22 + L.keyDir[0] * 1.4, L.keyDir[1] * 1.4, L.keyDir[2] * 1.4];
+    M4.lookAt(mLightV, lEye, [22, 0, 0], [0, 1, 0]);
+    M4.ortho(mLightP, -46, 46, -42, 42, 10, 175);
+    M4.multiply(mLightVP, mLightP, mLightV);
+
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.enable(gl.CULL_FACE);
+
+    // --- PASS 1: 2048px SHADOW MAP ---
+    const doShadows = shadowReady && state.shadowsOn && state.renderMode !== 1;
+    if (doShadows) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+      gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(progShadow.p);
+      gl.uniformMatrix4fv(progShadow.u.uLightVP, false, mLightVP);
+      gl.cullFace(gl.FRONT);
+      for (const obj of staticObjs) {
+        if (!obj.castShadow) continue;
+        gl.uniformMatrix4fv(progShadow.u.uModel, false, obj.m);
+        drawMesh(obj.mesh);
+      }
+      for (const part of drawParts) {
+        if (!part.castShadow) continue;
+        gl.uniformMatrix4fv(progShadow.u.uModel, false, part.m);
+        drawMesh(part.mesh);
+      }
+      gl.cullFace(gl.BACK);
+    }
+
+    // --- PASS 2: HDR BROADCAST PBR PASS ---
+    gl.bindFramebuffer(gl.FRAMEBUFFER, rtScene.fbo);
+    gl.viewport(0, 0, curW, curH);
+    const bg = (state.renderMode === 1) ? [0.09, 0.12, 0.16] : L.clearColor;
+    gl.clearColor(bg[0], bg[1], bg[2], 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    gl.useProgram(progPbr.p);
+    const u = progPbr.u;
+    gl.uniformMatrix4fv(u.uVP, false, mVP);
+    gl.uniformMatrix4fv(u.uLightVP, false, mLightVP);
+    gl.uniform3fv(u.uCamPos, state.camEye);
+    gl.uniform2f(u.uResolution, curW, curH);
+    gl.uniform1i(u.uRenderMode, state.renderMode);
+    gl.uniform1f(u.uSplitX, state.splitX);
+    gl.uniform1f(u.uWetness, state.wetness);
+    gl.uniform1f(u.uNormalStr, state.normalStr);
+    gl.uniform1f(u.uShadowsOn, doShadows ? 1.0 : 0.0);
+
+    gl.uniform3fv(u.uSkyZenith, L.skyZenith);
+    gl.uniform3fv(u.uSkyHorizon, L.skyHorizon);
+    gl.uniform3fv(u.uGroundBounce, L.groundBounce);
+    gl.uniform3fv(u.uKeyDir, L.keyDir);
+    gl.uniform3fv(u.uKeyColor, L.keyColor);
+    gl.uniform3fv(u.uFloodColor, L.floodColor);
+    gl.uniform1f(u.uFloodInt, L.floodInt);
+    gl.uniform3fv(u.uFogColor, L.fogColor);
+    gl.uniform1f(u.uFogDensity, L.fogDensity);
+
+    gl.uniform2fv(u.uPlayerPos, playerPosFlat);
+    gl.uniform3fv(u.uBallPos, ball);
+
+    // Bind textures
+    const bindTex = (unit, tex, loc) => {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.uniform1i(loc, unit);
+    };
+    bindTex(0, pitchTex.albedo, u.uPitchAlbedo);
+    bindTex(1, pitchTex.normal, u.uPitchNormal);
+    bindTex(2, shadowTex,       u.uShadowMap);
+    bindTex(3, crowdTex,        u.uCrowdTex);
+    bindTex(4, ledTex,          u.uLedTex);
+
+    // Draw Pitch
+    gl.uniformMatrix4fv(u.uModel, false, mIdent);
+    gl.uniform3f(u.uAlbedo, 1, 1, 1);
+    gl.uniform1f(u.uRoughness, 0.55);
+    gl.uniform1f(u.uMetallic, 0.0);
+    gl.uniform3f(u.uEmissive, 0, 0, 0);
+    gl.uniform1i(u.uMatType, 1);
+    drawMesh(meshes.pitch);
+
+    // Draw Static Stadium & Goals
+    for (const obj of staticObjs) {
+      gl.uniformMatrix4fv(u.uModel, false, obj.m);
+      gl.uniform3fv(u.uAlbedo, obj.albedo);
+      gl.uniform1f(u.uRoughness, obj.rough);
+      gl.uniform1f(u.uMetallic, obj.metal);
+      gl.uniform3fv(u.uEmissive, obj.emissive);
+      gl.uniform1i(u.uMatType, obj.matType);
+      drawMesh(obj.mesh);
+    }
+
+    // Draw 22 Articulated Players + 3D Ball
+    for (const part of drawParts) {
+      gl.uniformMatrix4fv(u.uModel, false, part.m);
+      gl.uniform3fv(u.uAlbedo, part.albedo);
+      gl.uniform1f(u.uRoughness, part.rough);
+      gl.uniform1f(u.uMetallic, part.metal);
+      gl.uniform3f(u.uEmissive, 0, 0, 0);
+      gl.uniform1i(u.uMatType, part.matType);
+      drawMesh(part.mesh);
+    }
+
+    // Draw Attacking Goal Net (double-sided alpha-cutout)
+    gl.disable(gl.CULL_FACE);
+    gl.uniformMatrix4fv(u.uModel, false, mIdent);
+    gl.uniform3f(u.uAlbedo, 0.92, 0.95, 0.98);
+    gl.uniform1f(u.uRoughness, 0.65);
+    gl.uniform1f(u.uMetallic, 0.0);
+    gl.uniform3f(u.uEmissive, 0.05, 0.06, 0.07);
+    gl.uniform1i(u.uMatType, 5);
+    drawMesh(meshes.netRight);
+
+    // --- PASS 2B: ADDITIVE VOLUMETRIC FLOODLIGHT CONES & 3D BALL RIBBON ---
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.depthMask(false);
+    gl.useProgram(progAdd.p);
+    gl.uniformMatrix4fv(progAdd.u.uVP, false, mVP);
+    gl.uniform3fv(progAdd.u.uCamPos, state.camEye);
+
+    if (L.beamAlpha > 0.005 && state.renderMode !== 1) {
+      gl.uniform1i(progAdd.u.uMode, 0);
+      gl.uniform4f(progAdd.u.uColor, L.floodColor[0], L.floodColor[1], L.floodColor[2], L.beamAlpha);
+      for (const bm of towerBeamMats) {
+        gl.uniformMatrix4fv(progAdd.u.uModel, false, bm);
+        drawMesh(meshes.cone);
+      }
+    }
+    if (state.showTrail) {
+      gl.uniform1i(progAdd.u.uMode, 1);
+      gl.uniformMatrix4fv(progAdd.u.uModel, false, mIdent);
+      gl.uniform4f(progAdd.u.uColor, 0.32, 0.78, 1.0, 0.58);
+      drawMesh(meshes.ribbon);
+    }
+
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
+
+    // --- PASS 3: BLOOM EXTRACT + 2-PASS SEPARABLE BLUR ---
+    gl.bindVertexArray(null);
+    if (state.bloom > 0.01 && state.renderMode !== 1) {
+      // Extract bright pixels
+      gl.bindFramebuffer(gl.FRAMEBUFFER, rtBloomA.fbo);
+      gl.viewport(0, 0, rtBloomA.w, rtBloomA.h);
+      gl.useProgram(progExtract.p);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, rtScene.tex);
+      gl.uniform1i(progExtract.u.uTex, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      // Horizontal blur A -> B
+      gl.bindFramebuffer(gl.FRAMEBUFFER, rtBloomB.fbo);
+      gl.useProgram(progBlur.p);
+      gl.bindTexture(gl.TEXTURE_2D, rtBloomA.tex);
+      gl.uniform1i(progBlur.u.uTex, 0);
+      gl.uniform2f(progBlur.u.uDir, 1.8 / rtBloomA.w, 0.0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      // Vertical blur B -> A
+      gl.bindFramebuffer(gl.FRAMEBUFFER, rtBloomA.fbo);
+      gl.bindTexture(gl.TEXTURE_2D, rtBloomB.tex);
+      gl.uniform2f(progBlur.u.uDir, 0.0, 1.8 / rtBloomA.h);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    // --- PASS 4: ACES FILMIC TONE MAPPING & COMPOSITE TO SCREEN ---
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, curW, curH);
+    gl.useProgram(progComp.p);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, rtScene.tex);
+    gl.uniform1i(progComp.u.uScene, 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, rtBloomA.tex);
+    gl.uniform1i(progComp.u.uBloom, 1);
+    gl.uniform1f(progComp.u.uExposure, state.exposure);
+    gl.uniform1f(progComp.u.uBloomAmt, state.bloom);
+    gl.uniform1i(progComp.u.uRenderMode, state.renderMode);
+    gl.uniform1f(progComp.u.uSplitX, state.splitX);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  // =========================================================================
+  // 13. FLOATING BROADCAST NAMEPLATES (STAGGERED SCREEN-SPACE PROJECTION)
+  // =========================================================================
+  const labelsLayer = document.getElementById('labelsLayer');
+  const labelEls = ROSTER.map((r) => {
+    const el = document.createElement('div');
+    el.className = 'nameplate ' + (r.team === 'home' ? 'nameplate-home' : 'nameplate-away');
+    el.textContent = `#${r.num} ${r.name}`;
+    el.style.opacity = '0';
+    labelsLayer.appendChild(el);
+    return el;
+  });
+
+  function updateLabels(ball) {
+    const cw = canvas.clientWidth, ch = canvas.clientHeight;
+    if (state.labelMode === 'off') {
+      for (const el of labelEls) el.style.opacity = '0';
+      return;
+    }
+    // Find closest player to ball (active carrier highlight)
+    let carrierIdx = -1, bestD = 3.2;
+    for (let i = 0; i < 22; i++) {
+      const d = Math.hypot(pState[i].x - ball[0], pState[i].z - ball[2]);
+      if (d < bestD) { bestD = d; carrierIdx = i; }
+    }
+
+    const placed = [];
+    for (let i = 0; i < 22; i++) {
+      const el = labelEls[i];
+      const show = (state.labelMode === 'all') || ROSTER[i].key || (i === carrierIdx);
+      if (!show) { el.style.opacity = '0'; continue; }
+      const x = pState[i].x, y = 2.08, z = pState[i].z;
+      const cx = mVP[0]*x + mVP[4]*y + mVP[8]*z + mVP[12];
+      const cy = mVP[1]*x + mVP[5]*y + mVP[9]*z + mVP[13];
+      const cwClip = mVP[3]*x + mVP[7]*y + mVP[11]*z + mVP[15];
+      if (cwClip <= 0.2) { el.style.opacity = '0'; continue; }
+      const sx = (cx / cwClip * 0.5 + 0.5) * cw;
+      let sy = (1 - (cy / cwClip * 0.5 + 0.5)) * ch;
+      if (sx < 24 || sx > cw - 24 || sy < 24 || sy > ch - 24) { el.style.opacity = '0'; continue; }
+
+      // Screen-space collision stagger
+      for (const prev of placed) {
+        if (Math.abs(prev.x - sx) < 76 && Math.abs(prev.y - sy) < 18) sy -= 19;
+      }
+      placed.push({ x: sx, y: sy });
+
+      const isActive = (i === carrierIdx);
+      el.className = 'nameplate ' + (isActive ? 'nameplate-active' : (ROSTER[i].team === 'home' ? 'nameplate-home' : 'nameplate-away'));
+      if (isActive) {
+        const kmh = (pState[i].speed * 3.6).toFixed(1);
+        el.textContent = `#${ROSTER[i].num} ${ROSTER[i].name} · ${kmh} km/h`;
+      } else {
+        el.textContent = `#${ROSTER[i].num} ${ROSTER[i].name}`;
+      }
+      el.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
+      el.style.opacity = '1';
+    }
+  }
+
+  // =========================================================================
+  // 14. UI WIRING (TRANSPORT, CAMERAS, LIGHTING, SPLIT WIPE, ORBIT)
+  // =========================================================================
+  const btnPlay   = document.getElementById('btnPlay');
+  const scrubber  = document.getElementById('scrubber');
+  const hudClock  = document.getElementById('hudClock');
+  const hudFrame  = document.getElementById('hudFrame');
+  const hudBall   = document.getElementById('hudBallInfo');
+  const beatPill  = document.getElementById('beatPill');
+  const scoreText = document.getElementById('scoreText');
+  const goalBanner= document.getElementById('goalBanner');
+  const fpsBadge  = document.getElementById('fpsBadge');
+
+  // Populate clickable event beat ticks on scrubber
+  const eventTicks = document.getElementById('eventTicks');
+  for (const ev of EVENTS) {
+    const btn = document.createElement('button');
+    const pct = (ev.t / DURATION) * 100;
+    btn.style.left = pct.toFixed(2) + '%';
+    btn.className = 'tick-btn' + (ev.goal ? ' is-goal' : '');
+    btn.textContent = ev.goal ? `★ ${ev.t.toFixed(1)}s` : `${ev.t.toFixed(1)}s`;
+    btn.title = `${ev.label} — ${ev.sub}`;
+    btn.addEventListener('click', () => { state.t = ev.t; syncUI(); });
+    eventTicks.appendChild(btn);
+  }
+
+  function syncUI() {
+    btnPlay.textContent = state.playing ? '❚❚' : '▶';
+    scrubber.value = Math.round(state.t * 100);
+    hudClock.textContent = state.t.toFixed(1).padStart(4, '0') + 's';
+    const fIdx = Math.min(N_FRAMES, Math.floor(state.t * 10) + 1);
+    hudFrame.textContent = 'F' + String(fIdx).padStart(3, '0');
+
+    let curEv = EVENTS[0];
+    for (const ev of EVENTS) if (state.t >= ev.t - 0.15) curEv = ev;
+    beatPill.innerHTML = '<strong>' + curEv.label + '</strong><span class="muted"> · ' + curEv.sub + '</span>';
+
+    const isGoal = state.t >= 13.7;
+    scoreText.textContent = isGoal ? '2–0' : '1–0';
+    goalBanner.style.opacity = (state.t >= 13.4 && state.t <= 15.8) ? '1' : '0';
+  }
+
+  btnPlay.addEventListener('click', () => { state.playing = !state.playing; syncUI(); });
+  scrubber.addEventListener('input', () => { state.t = parseFloat(scrubber.value) / 100; syncUI(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') {
+      e.preventDefault(); state.playing = !state.playing; syncUI();
+    }
+  });
+
+  // Speed buttons
+  document.querySelectorAll('.spd-btn').forEach(b => b.addEventListener('click', () => {
+    state.speed = parseFloat(b.dataset.spd);
+    document.querySelectorAll('.spd-btn').forEach(x => {
+      const on = x === b;
+      x.classList.toggle('is-active', on);
+    });
+  }));
+
+  // Camera buttons
+  function setCamBtn(mode) {
+    state.camMode = mode;
+    if (mode !== 'orbit') state.camSnap = true;
+    document.querySelectorAll('.cam-btn').forEach(x => {
+      const on = x.dataset.cam === mode;
+      x.classList.toggle('is-active', on);
+    });
+  }
+  document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', () => setCamBtn(b.dataset.cam)));
+
+  // Lighting buttons
+  function setLightMode(mode) {
+    state.lightMode = mode;
+    document.querySelectorAll('.light-btn').forEach(x => {
+      const on = x.dataset.light === mode;
+      x.classList.toggle('is-active', on);
+    });
+  }
+  document.querySelectorAll('.light-btn').forEach(b => b.addEventListener('click', () => setLightMode(b.dataset.light)));
+
+  // Render A/B mode buttons & Split Wipe handle
+  const wipeOverlay = document.getElementById('wipeOverlay');
+  const wipeLine    = document.getElementById('wipeLine');
+  const wipeHandle  = document.getElementById('wipeHandle');
+
+  function setRenderMode(m) {
+    state.renderMode = m;
+    wipeOverlay.classList.toggle('hidden', m !== 2);
+    document.querySelectorAll('.rmode-btn').forEach(x => {
+      const on = parseInt(x.dataset.rmode, 10) === m;
+      x.classList.toggle('is-active', on);
+    });
+  }
+  document.querySelectorAll('.rmode-btn').forEach(b => b.addEventListener('click', () => setRenderMode(parseInt(b.dataset.rmode, 10))));
+
+  let draggingWipe = false;
+  wipeHandle.addEventListener('pointerdown', (e) => {
+    draggingWipe = true;
+    wipeHandle.setPointerCapture(e.pointerId);
+    e.stopPropagation();
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!draggingWipe) return;
+    const r = canvas.getBoundingClientRect();
+    state.splitX = Math.max(0.05, Math.min(0.95, (e.clientX - r.left) / Math.max(r.width, 1)));
+    wipeLine.style.left = (state.splitX * 100).toFixed(2) + '%';
+  });
+  window.addEventListener('pointerup', () => { draggingWipe = false; });
+
+  // PBR Inspector drawer
+  const drawer = document.getElementById('inspectorDrawer');
+  document.getElementById('toggleInspector').addEventListener('click', () => drawer.classList.toggle('hidden'));
+  document.getElementById('closeInspector').addEventListener('click', () => drawer.classList.add('hidden'));
+
+  const bindRange = (id, valId, fmt, cb) => {
+    const el = document.getElementById(id), out = document.getElementById(valId);
+    el.addEventListener('input', () => { const v = parseFloat(el.value); out.textContent = fmt(v); cb(v); });
+  };
+  bindRange('slWetness',  'valWetness',  v => Math.round(v) + '%',      v => state.wetness = v / 100);
+  bindRange('slBloom',    'valBloom',    v => Math.round(v) + '%',      v => state.bloom = v / 100);
+  bindRange('slExposure', 'valExposure', v => (v / 100).toFixed(2),     v => state.exposure = v / 100);
+  bindRange('slNormal',   'valNormal',   v => Math.round(v) + '%',      v => state.normalStr = v / 100);
+
+  document.getElementById('chkTrail').addEventListener('change', e => state.showTrail = e.target.checked);
+  document.getElementById('chkShadows').addEventListener('change', e => state.shadowsOn = e.target.checked);
+  document.getElementById('chkAutoSlow').addEventListener('change', e => state.autoSlow = e.target.checked);
+  document.getElementById('selLabels').addEventListener('change', e => state.labelMode = e.target.value);
+
+  // Canvas Free Orbit drag + wheel zoom
+  let draggingCam = false, lastX = 0, lastY = 0;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (draggingWipe) return;
+    draggingCam = true; lastX = e.clientX; lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+    if (state.camMode !== 'orbit') {
+      // Seed orbit from current camera seamlessly
+      const dx = state.camEye[0] - state.camCtr[0];
+      const dy = state.camEye[1] - state.camCtr[1];
+      const dz = state.camEye[2] - state.camCtr[2];
+      state.orbitDist = Math.hypot(dx, dy, dz);
+      state.orbitYaw = Math.atan2(dx, dz);
+      state.orbitPitch = Math.asin(Math.max(-0.9, Math.min(0.9, dy / Math.max(state.orbitDist, 1))));
+      state.orbitTarget = [...state.camCtr];
+      setCamBtn('orbit');
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!draggingCam) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    state.orbitYaw -= dx * 0.006;
+    state.orbitPitch = Math.max(0.05, Math.min(1.42, state.orbitPitch + dy * 0.005));
+  });
+  canvas.addEventListener('pointerup', () => { draggingCam = false; });
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (state.camMode !== 'orbit') setCamBtn('orbit');
+    state.orbitDist = Math.max(10, Math.min(115, state.orbitDist * (1 + e.deltaY * 0.001)));
+  }, { passive: false });
+
+  // =========================================================================
+  // 15. MAIN ANIMATION LOOP
+  // =========================================================================
+  let lastNow = performance.now();
+  let fpsAccum = 0, fpsCount = 0;
+
+  // Expose tiny verification hook
+  window.__FIELD_PBR = {
+    getState: () => ({ backend: gl ? 'webgl2' : 'canvas2d', t: state.t, frames: N_FRAMES, renderMode: state.renderMode, camMode: state.camMode, lightMode: state.lightMode, parts: drawParts.length }),
+    setRenderMode,
+    setCam: setCamBtn,
+    seek: (sec) => { state.t = sec; syncUI(); },
+  };
+
+  function tick(now) {
+    const realDt = Math.max(0, Math.min(0.05, (now - lastNow) / 1000));
+    lastNow = now;
+
+    fpsAccum += realDt; fpsCount++;
+    if (fpsAccum >= 0.5) {
+      fpsBadge.textContent = Math.round(fpsCount / fpsAccum) + (gl ? ' fps · GL2' : ' fps · 2D');
+      fpsAccum = 0; fpsCount = 0;
+    }
+
+    const goalWindow = state.autoSlow && state.t >= 12.6 && state.t <= 14.5;
+    const effSpeed = state.speed * (goalWindow ? 0.35 : 1.0);
+    const simDt = state.playing ? realDt * effSpeed : 0.0;
+
+    if (state.playing) {
+      state.t += simDt;
+      if (state.t >= DURATION) state.t = 0.0;
+      syncUI();
+    }
+
+    const { ball, ballSpeed } = updateSimulation(state.t, simDt);
+    hudBall.textContent = `Ball h: ${ball[1].toFixed(1)}m · ${(ballSpeed * 3.6).toFixed(0)} km/h`;
+
+    updateCamera(ball, realDt);
+    renderScene(ball);
+    updateLabels(ball);
+
+    requestAnimationFrame(tick);
+  }
+
+  syncUI();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
