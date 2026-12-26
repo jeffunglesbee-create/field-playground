@@ -112,11 +112,11 @@ function buildTennis() {
     { mesh: boxMesh,  m: M4.trs(M4.create(),  0.0, 0.46, 0, 0,0,0, 12.1, 0.90, 0.03), albedo: [0.12,0.14,0.18], rough: 0.7, matType: 3, doubleSided: true },
     // Umpire chair
     { mesh: boxMesh,  m: M4.trs(M4.create(), -7.4, 1.1, 0, 0,0,0, 0.85, 2.2, 0.85), albedo: [0.14,0.18,0.24], rough: 0.45, metal: 0.4, castShadow: true },
-    // Stadium bowl stands around court
-    { mesh: boxMesh, m: M4.trs(M4.create(), 0, 3.6, -24, -0.45, 0, 0, 38, 10, 2.0), albedo: [0.10,0.13,0.20], rough: 0.85 },
-    { mesh: boxMesh, m: M4.trs(M4.create(), 0, 3.6,  24,  0.45, 0, 0, 38, 10, 2.0), albedo: [0.10,0.13,0.20], rough: 0.85 },
-    { mesh: boxMesh, m: M4.trs(M4.create(), -17, 3.6, 0, 0.45, -Math.PI/2, 0, 48, 10, 2.0), albedo: [0.10,0.13,0.20], rough: 0.85 },
-    { mesh: boxMesh, m: M4.trs(M4.create(),  17, 3.6, 0, 0.45,  Math.PI/2, 0, 48, 10, 2.0), albedo: [0.10,0.13,0.20], rough: 0.85 },
+    // Packed Animated Championship Stadium Crowd Bowl (matType: 4)
+    { mesh: boxMesh, m: M4.trs(M4.create(), 0, 3.6, -24, -0.45, 0, 0, 38, 10, 2.0), albedo: [0.10,0.13,0.20], rough: 0.85, matType: 4, crowdColA: [0.16,0.44,0.34], crowdColB: [0.92,0.90,0.84], crowdGrid: [88, 16] },
+    { mesh: boxMesh, m: M4.trs(M4.create(), 0, 3.6,  24,  0.45, 0, 0, 38, 10, 2.0), albedo: [0.10,0.13,0.20], rough: 0.85, matType: 4, crowdColA: [0.16,0.44,0.34], crowdColB: [0.92,0.90,0.84], crowdGrid: [88, 16] },
+    { mesh: boxMesh, m: M4.trs(M4.create(), -17, 3.6, 0, 0.45, -Math.PI/2, 0, 48, 10, 2.0), albedo: [0.10,0.13,0.20], rough: 0.85, matType: 4, crowdColA: [0.16,0.44,0.34], crowdColB: [0.92,0.90,0.84], crowdGrid: [108, 16] },
+    { mesh: boxMesh, m: M4.trs(M4.create(),  17, 3.6, 0, 0.45,  Math.PI/2, 0, 48, 10, 2.0), albedo: [0.10,0.13,0.20], rough: 0.85, matType: 4, crowdColA: [0.16,0.44,0.34], crowdColB: [0.92,0.90,0.84], crowdGrid: [108, 16] },
   ];
   for (const [tx, ty, tz] of TOWERS) {
     stadiumStatic.push({ mesh: boxMesh, m: M4.trs(M4.create(), tx, ty, tz, 0.45, Math.atan2(-tx,-tz), 0, 3.2, 1.1, 0.4), albedo: [1,1,1], emissive: [5.5,5.8,6.5], rough: 0.2 });
@@ -165,7 +165,6 @@ function buildTennis() {
     if (ui.camMode === 'baseline') {
       eye = [0, 7.2, 20.5]; ctr = [0, 0.8, -2.5]; fov = 34;
     } else if (ui.camMode === 'hawkeye') {
-      // Dramatic low Hawk-Eye line-call macro zoom right on the bounce mark!
       const b = cur.s.bounce;
       eye = [b[0] + (b[0] >= 0 ? 1.8 : -1.8), 0.72, b[2] + 2.4];
       ctr = [b[0], 0.06, b[2]];
@@ -214,14 +213,34 @@ function buildTennis() {
     const u = Math.min(1, st.t / 1.45);
     const ball = evalServe(cur.s, u);
 
+    // 16-bone GPU-skinned Server & Returner with bone-locked tennis rackets (hidden in Hawk-Eye line-call macro)
+    if (ui.camMode !== 'hawkeye') {
+      const srvProg = Math.min(1, u / 0.25);
+      const srvJump = Math.sin(srvProg * Math.PI) * 0.32;
+      pushPbrPlayer(opaque, {
+        x: cur.s.from[0], y: srvJump, z: 12.15 - srvProg * 0.45, yaw: Math.PI,
+        crouch: 0.06, leanX: 0.14 + srvProg * 0.16, twistY: -0.35 + srvProg * 0.75,
+        armRX: 2.55 - srvProg * 1.45, armRZ: -0.25, elbowR: 0.25 + srvProg * 0.35,
+        armLX: 1.45 - srvProg * 0.95, armLZ: 0.28, elbowL: 0.45,
+        jersey: [0.95, 0.96, 0.98], accent: [0.14, 0.46, 0.86], pants: [0.12, 0.18, 0.30], shoe: [0.94, 0.95, 0.98],
+        racket: true, sleeves: false, skin: [0.78, 0.57, 0.44],
+      });
+      const rxSign = cur.s.from[0] < 0 ? 1 : -1;
+      pushPbrPlayer(opaque, {
+        x: rxSign * 2.2, y: 0, z: -12.4, yaw: 0,
+        crouch: 0.22, leanX: 0.22, stanceSpread: 0.22,
+        armRX: 0.72, armRZ: -0.18, elbowR: 0.85, armLX: 0.70, armLZ: 0.18, elbowL: 0.85,
+        jersey: [0.14, 0.22, 0.42], accent: [0.94, 0.74, 0.18], pants: [0.94, 0.95, 0.97], shoe: [0.22, 0.65, 0.95],
+        racket: true, sleeves: false, skin: [0.64, 0.43, 0.30],
+      });
+    }
+
     const drawList = st.mode === 'all' ? serveObjs : [cur];
     for (const item of drawList) {
       trans.push({ mesh: item.tube, albedo: item.s.col, emissive: item.s.col.map(v=>v*1.5), rough: 0.2, alpha: 0.72, additive: true });
-      // Hawk-Eye elliptical skid mark on bounce
       const b = item.s.bounce;
       const mCol = item.s.isIn ? [0.22, 0.94, 0.55] : [0.98, 0.28, 0.38];
       opaque.push({ mesh: markMesh, m: M4.trs(M4.create(), b[0], 0.015, b[2], 0,0,0, 0.85, 1, 1.55), albedo: mCol, emissive: mCol.map(v=>v*1.2), rough: 0.2 });
-      // Keep Hawk-Eye line-call macro haze-free; show volumetric serve cone in wide views
       if (ui.camMode !== 'hawkeye') {
         trans.push({ mesh: coneMesh, m: M4.trs(M4.create(), b[0], 0.55, b[2], 0,0,0, 1.0, 1.1, 1.0), albedo: item.s.col, emissive: item.s.col.map(v=>v*0.9), rough: 0.2, alpha: 0.22, additive: true, doubleSided: true });
       }
@@ -235,13 +254,17 @@ function buildTennis() {
     hudPrimary.textContent = cur.s.mph + ' MPH · ' + cur.s.rpm + ' RPM · ' + st.surf.toUpperCase();
     hudSecondary.textContent = cur.s.call;
     bannerPill.textContent = 'HAWK-EYE CALL: ' + cur.s.call;
-    bannerTop.style.opacity = (u >= 0.60 && st.mode !== 'all') ? '1' : '0';
+    const isAceCall = (u >= 0.60 && st.mode !== 'all');
+    bannerTop.style.opacity = isAceCall ? '1' : '0';
 
     updateCam(cur, dt);
+    const fDist = ui.camMode === 'hawkeye' ? Math.hypot(ui.camEye[0]-cur.s.bounce[0], ui.camEye[1]-cur.s.bounce[1], ui.camEye[2]-cur.s.bounce[2]) : null;
     renderPbrFrame({
       opaqueList: opaque, transList: trans, towers: TOWERS,
       shadowBounds: [-16, 16, -22, 22, 2, 70], shadowCtr: [0, 0, 0],
       ballPos: ball, ballShadowOn: st.mode !== 'all',
+      excitement: (isAceCall && cur.s.isIn) ? 0.85 : 0.15,
+      focusDist: fDist,
     });
     projectLabels(labels);
     requestAnimationFrame(tick);
@@ -254,7 +277,7 @@ function buildTennis() {
     title: 'FIELD · Tennis Hawk-Eye Serve Cones & Surface PBR (Broadcast PBR)',
     brandSub: 'Tennis Hawk-Eye PBR',
     matchBadgeHtml: `<div class="score-bug mono"><span class="swatch" style="background:#d9f99d"></span><strong>CHAMPIONSHIP COURT</strong><span class="muted">Hard / Clay / Grass</span></div>`,
-    provenanceHtml: `<span class="p-badge p-inf">HAWK-EYE KINEMATICS · ILLUSTRATIVE SERVES</span><span class="p-badge p-proc">SURFACE: PROCEDURAL PBR</span>`,
+    provenanceHtml: `<span class="p-badge p-inf">HAWK-EYE KINEMATICS · ILLUSTRATIVE SERVES</span><span class="p-badge p-proc">SKINNED PLAYERS · CROWD · DoF</span>`,
     camButtonsHtml: `
       <button data-cam="baseline" class="cam-btn is-active">Broadcast Baseline</button>
       <button data-cam="hawkeye" class="cam-btn">Hawk-Eye Line Call</button>
@@ -402,6 +425,9 @@ function buildGolf() {
     { mesh: cupMesh, m: M4.trs(M4.create(), -14.0, 0.725, -76.0, 0,0,0, 1,1,1), albedo: [0.04,0.05,0.06], rough: 0.9 },
     { mesh: pinMesh, m: M4.trs(M4.create(), -14.0, 2.5, -76.0, 0,0,0, 1,1,1), albedo: [0.96,0.97,0.98], rough: 0.25, metal: 0.4, castShadow: true },
     { mesh: flagMesh, m: M4.trs(M4.create(), -13.4, 3.95, -76.0, 0,0,0, 1,1,1), albedo: [0.92,0.16,0.18], emissive: [0.28,0.03,0.03], rough: 0.55 },
+    // Championship 18th-Green Hospitality & Animated Spectator Gallery Grandstands!
+    { mesh: boxMesh, m: M4.trs(M4.create(), -14, 3.4, -90, -0.42, 0, 0, 26, 7.5, 2.0), albedo: [0.14,0.18,0.16], rough: 0.85, matType: 4, crowdColA: [0.16,0.52,0.28], crowdColB: [0.95,0.88,0.68], crowdGrid: [64, 14] },
+    { mesh: boxMesh, m: M4.trs(M4.create(), -31, 3.4, -74, 0.42, -Math.PI/2, 0, 22, 7.5, 2.0), albedo: [0.14,0.18,0.16], rough: 0.85, matType: 4, crowdColA: [0.16,0.52,0.28], crowdColB: [0.95,0.88,0.68], crowdGrid: [54, 14] },
   ];
   // Championship cypress/pine tree corridor framing the hole
   const randT = mulberry32(1818);
@@ -437,11 +463,9 @@ function buildGolf() {
     const wRad = st.windDeg * Math.PI / 180;
     const wx = Math.cos(wRad) * st.windMph;
     const wz = Math.sin(wRad) * st.windMph;
-    // Shot 1 landing shifts modestly within fairway corridor by wind
     const s0 = DATA.shots[0], s1 = DATA.shots[1], s2 = DATA.shots[2];
     const p0 = [...s0.from];
     const p1 = [Math.max(-13, Math.min(5, s0.to[0] + wx * 0.22)), s0.to[1], s0.to[2] + wz * 0.18];
-    // Shot 2 starts EXACTLY at p1 and lands on the green (clamped inside 6.5m of center)
     const gxOff = Math.max(-4.5, Math.min(4.5, (s1.to[0] - (-14)) + wx * 0.14));
     const gzOff = Math.max(-4.5, Math.min(4.5, (s1.to[2] - (-74)) + wz * 0.12));
     const p2 = [-14.0 + gxOff, 0.76, -74.0 + gzOff];
@@ -517,6 +541,24 @@ function buildGolf() {
     const trans = [...greenGridLines];
     const labels = [];
 
+    // 16-Bone GPU-Skinned Golfer swinging on the active shot's tee/approach/green spot!
+    const u = Math.min(1, st.t / (cur.s.dur * 0.85));
+    const sw = Math.min(1, u / 0.18);
+    const gFrom = cur.cs.from;
+    const gTo = cur.cs.to;
+    const shotYaw = Math.atan2(gTo[0] - gFrom[0], gTo[2] - gFrom[2]);
+    const isPutt = cur.s.id === 'g3';
+    pushPbrPlayer(opaque, {
+      scale: 1.45,
+      x: gFrom[0] - Math.cos(shotYaw) * 0.95, y: Math.max(0, gFrom[1] - 0.15), z: gFrom[2] + Math.sin(shotYaw) * 0.95,
+      yaw: shotYaw + Math.PI * 0.5,
+      crouch: 0.12, leanX: isPutt ? 0.36 : 0.24, twistY: isPutt ? 0.0 : (-0.65 + sw * 1.55),
+      armRX: isPutt ? 0.52 : (0.55 + sw * 1.45), armRZ:  0.22, elbowR: isPutt ? 0.45 : (0.45 + sw * 0.45),
+      armLX: isPutt ? 0.52 : (0.55 + sw * 1.35), armLZ: -0.22, elbowL: isPutt ? 0.45 : (0.35 + sw * 0.55),
+      jersey: [0.84, 0.14, 0.18], accent: [0.96, 0.96, 0.98], pants: [0.14, 0.16, 0.20], capCol: [0.95, 0.96, 0.98],
+      shoe: [0.95, 0.96, 0.98], longPants: true, club: true, skin: [0.78, 0.58, 0.45],
+    });
+
     // Draw all 3 chained Eagle-sequence tracers (active brightest, non-stacking label)
     for (let i = 0; i < shotTubes.length; i++) {
       const sh = shotTubes[i];
@@ -529,7 +571,6 @@ function buildGolf() {
     if (st.idx !== 2 && ui.camMode === 'green') {
       labels.push({ x: -14.0, y: 4.4, z: -76.0, text: '18th Pin · 2.1° R→L Slope', cls: 'cyan' });
     }
-    const u = Math.min(1, st.t / (cur.s.dur * 0.85));
     const ball = evalShotPoint(cur.cs, u);
     opaque.push({ mesh: ballMesh, m: M4.trs(M4.create(), ball[0], ball[1], ball[2], 0,0,0, 1.3,1.3,1.3), albedo: [1,1,1], emissive: [1.5,1.4,0.8], rough: 0.2, castShadow: true });
 
@@ -550,10 +591,12 @@ function buildGolf() {
     hudSecondary.textContent = 'Wind: ' + Math.round(st.windMph) + ' mph @ ' + Math.round(st.windDeg) + '° · Green Slope Grid Active';
 
     updateCam(ball, dt);
+    const isEagleCheer = (st.idx === 2 && u > 0.72);
     renderPbrFrame({
       opaqueList: opaque, transList: trans, towers: TOWERS,
       shadowBounds: [-55, 55, -100, 100, 5, 210], shadowCtr: [-5, 0, 0],
       ballPos: ball, ballShadowOn: true,
+      excitement: isEagleCheer ? 1.0 : 0.20,
     });
     projectLabels(labels);
     requestAnimationFrame(tick);

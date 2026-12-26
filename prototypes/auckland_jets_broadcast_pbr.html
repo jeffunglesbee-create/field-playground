@@ -269,7 +269,7 @@
         Flat Baseline · No IBL / No Shadows
       </div>
       <div id="wipeRightBadge" class="wipe-badge" style="right:12px; background:rgba(15,23,42,0.82); color:#38bdf8; border:1px solid rgba(56,189,248,0.45);">
-        Broadcast PBR · GGX + IBL + PCF + ACES
+        Broadcast PBR · Skinned + Crowd + DoF + ACES
       </div>
     </div>
 
@@ -306,7 +306,12 @@
         <div class="ins-lbl"><span class="muted">Normal Map Micro-Detail</span><span id="valNormal" class="mono">85%</span></div>
         <input id="slNormal" type="range" min="0" max="100" value="85" />
       </div>
+      <div class="ins-row">
+        <div class="ins-lbl"><span class="muted">Telephoto Depth-of-Field</span><span id="valDof" class="mono">52%</span></div>
+        <input id="slDof" type="range" min="0" max="100" value="52" />
+      </div>
       <div class="ins-sec">
+        <label class="ins-chk"><span class="muted">Camera Depth-of-Field (Bokeh)</span><input id="chkDof" type="checkbox" checked /></label>
         <label class="ins-chk"><span class="muted">3D Ball Flight Ribbon</span><input id="chkTrail" type="checkbox" checked /></label>
         <label class="ins-chk"><span class="muted">PCF Soft Shadows (2048px)</span><input id="chkShadows" type="checkbox" checked /></label>
         <label class="ins-chk"><span class="muted">Auto Slow-Mo on Goal</span><input id="chkAutoSlow" type="checkbox" checked /></label>
@@ -356,8 +361,8 @@
       </div>
       <div class="prov-strip">
         <span class="p-badge p-meas">MEASURED 10 Hz · SkillCorner 1886347</span>
-        <span class="p-badge p-inf">POSE: INFERRED</span>
-        <span class="p-badge p-proc">VENUE: PROCEDURAL PBR</span>
+        <span class="p-badge p-inf">22 PLAYERS: 16-BONE GPU SKINNED</span>
+        <span class="p-badge p-proc">CROWD · DoF · PBR</span>
       </div>
     </div>
   </footer>
@@ -553,7 +558,7 @@
     return;
   }
 
-  let progShadow, progPbr, progAdd, progExtract, progBlur, progComp;
+  let progShadow, progSkinShadow, progPbr, progSkinPbr, progAdd, progExtract, progBlur, progComp;
   let pitchTex, crowdTex, ledTex, meshes;
   let shadowFBO, shadowTex, shadowReady = false;
   let useHalfFloatRT = false, createRenderTarget;
@@ -594,8 +599,8 @@
   }
 
   // =========================================================================
-  // 4. GLSL ES 3.00 SHADERS (SHADOW, COOK-TORRANCE GGX PBR + IBL, VOLUMETRIC,
-  //    BLOOM BLUR, ACES FILMIC + SPLIT-SCREEN WIPE COMPOSITE)
+  // 4. GLSL ES 3.00 SHADERS (SHADOW + 16-BONE SKINNING + GGX PBR + ANIMATED
+  //    STADIUM CROWD + VOLUMETRIC + BLOOM + TELEPHOTO DoF + ACES COMPOSITE)
   // =========================================================================
   const SHADOW_VS = `#version 300 es
   precision highp float;
@@ -604,6 +609,22 @@
   uniform mat4 uModel;
   void main() {
     gl_Position = uLightVP * uModel * vec4(aPos, 1.0);
+  }`;
+
+  const SKIN_SHADOW_VS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aPos;
+  layout(location=3) in vec4 aJoints;
+  layout(location=4) in vec4 aWeights;
+  uniform mat4 uLightVP;
+  uniform mat4 uModel;
+  uniform mat4 uBones[16];
+  void main() {
+    mat4 sm = aWeights.x * uBones[int(aJoints.x + 0.5)]
+            + aWeights.y * uBones[int(aJoints.y + 0.5)]
+            + aWeights.z * uBones[int(aJoints.z + 0.5)]
+            + aWeights.w * uBones[int(aJoints.w + 0.5)];
+    gl_Position = uLightVP * uModel * sm * vec4(aPos, 1.0);
   }`;
 
   const SHADOW_FS = `#version 300 es
@@ -623,12 +644,45 @@
   out vec3 vNormal;
   out vec2 vUV;
   out vec4 vShadowPos;
+  flat out int vRegion;
   void main() {
     vec4 wp = uModel * vec4(aPos, 1.0);
     vWorldPos = wp.xyz;
-    vNormal = normalize(mat3(uModel) * aNorm);
+    vNormal = normalize(transpose(inverse(mat3(uModel))) * aNorm);
     vUV = aUV;
     vShadowPos = uLightVP * wp;
+    vRegion = -1;
+    gl_Position = uVP * wp;
+  }`;
+
+  const SKIN_PBR_VS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aPos;
+  layout(location=1) in vec3 aNorm;
+  layout(location=2) in vec2 aUV;
+  layout(location=3) in vec4 aJoints;
+  layout(location=4) in vec4 aWeights;
+  layout(location=5) in float aRegion;
+  uniform mat4 uVP;
+  uniform mat4 uModel;
+  uniform mat4 uLightVP;
+  uniform mat4 uBones[16];
+  out vec3 vWorldPos;
+  out vec3 vNormal;
+  out vec2 vUV;
+  out vec4 vShadowPos;
+  flat out int vRegion;
+  void main() {
+    mat4 sm = aWeights.x * uBones[int(aJoints.x + 0.5)]
+            + aWeights.y * uBones[int(aJoints.y + 0.5)]
+            + aWeights.z * uBones[int(aJoints.z + 0.5)]
+            + aWeights.w * uBones[int(aJoints.w + 0.5)];
+    vec4 wp = uModel * sm * vec4(aPos, 1.0);
+    vWorldPos = wp.xyz;
+    vNormal = normalize(mat3(uModel) * mat3(sm) * aNorm);
+    vUV = aUV;
+    vShadowPos = uLightVP * wp;
+    vRegion = int(aRegion + 0.5);
     gl_Position = uVP * wp;
   }`;
 
@@ -638,19 +692,32 @@
   in vec3 vNormal;
   in vec2 vUV;
   in vec4 vShadowPos;
+  flat in int vRegion;
 
   uniform vec3 uCamPos;
   uniform vec3 uAlbedo;
   uniform float uRoughness;
   uniform float uMetallic;
   uniform vec3 uEmissive;
-  uniform int uMatType;      // 0=solid PBR, 1=pitch turf PBR, 2=ball paneled, 3=stadium crowd, 4=LED board, 5=net
+  uniform int uMatType;      // 0=solid PBR, 1=pitch turf PBR, 2=ball paneled, 3=animated stadium crowd, 4=LED board, 5=net
   uniform float uWetness;
   uniform float uNormalStr;
   uniform float uShadowsOn;
   uniform vec2 uResolution;
   uniform int uRenderMode;   // 0=PBR, 1=Flat, 2=Split
   uniform float uSplitX;     // 0..1
+  uniform float uTime;
+  uniform float uExcitement;
+
+  // Skinned Athlete Multi-Region Palette Uniforms (vRegion >= 0)
+  uniform vec3 uKitSkin;
+  uniform vec3 uKitJersey;
+  uniform vec3 uKitAccent;
+  uniform vec3 uKitPants;
+  uniform vec3 uKitSocks;
+  uniform vec3 uKitShoe;
+  uniform vec3 uKitHair;
+  uniform float uSleeves;
 
   // Lighting preset uniforms
   uniform vec3 uSkyZenith;
@@ -676,6 +743,12 @@
   out vec4 fragColor;
 
   const float PI = 3.14159265359;
+
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
 
   // Cook-Torrance GGX
   float D_GGX(float NdotH, float r) {
@@ -766,6 +839,7 @@
     bool isFlat = (uRenderMode == 1) || (uRenderMode == 2 && sx < uSplitX);
 
     vec3 N = normalize(vNormal);
+    if (!gl_FrontFacing) N = -N;
     vec3 V = normalize(uCamPos - vWorldPos);
 
     // Linearize sRGB solid material albedos in PBR mode so kit colors stay rich & saturated
@@ -774,9 +848,28 @@
     float metal = uMetallic;
     vec3 emissive = uEmissive;
     float ao = 1.0;
+    float clothSheen = 0.0;
+    float skinSSS = 0.0;
 
     // --- Material Evaluation ---
-    if (uMatType == 1) {
+    if (vRegion >= 0) {
+      // 16-Bone GPU-Skinned Soccer Athlete Multi-Region PBR (0=skin, 1=jersey, 2=collar, 3=shorts, 4=socks, 5=boots, 6=hair, 7=sleeve)
+      vec3 baseSrgb = uKitSkin;
+      if (vRegion == 0) { baseSrgb = uKitSkin; rough = 0.48; metal = 0.0; skinSSS = 1.0; }
+      else if (vRegion == 1) { baseSrgb = uKitJersey; rough = 0.66; metal = 0.02; clothSheen = 0.28; }
+      else if (vRegion == 2) { baseSrgb = uKitAccent; rough = 0.56; metal = 0.04; clothSheen = 0.22; }
+      else if (vRegion == 3) { baseSrgb = uKitPants; rough = 0.72; metal = 0.02; clothSheen = 0.20; }
+      else if (vRegion == 4) { baseSrgb = uKitSocks; rough = 0.74; metal = 0.02; clothSheen = 0.16; }
+      else if (vRegion == 5) { baseSrgb = uKitShoe; rough = 0.22; metal = 0.26; }
+      else if (vRegion == 6) { baseSrgb = uKitHair; rough = 0.62; metal = 0.04; }
+      else if (vRegion == 7) {
+        if (uSleeves > 0.5) { baseSrgb = uKitJersey; rough = 0.66; clothSheen = 0.26; }
+        else { baseSrgb = uKitSkin; rough = 0.48; skinSSS = 1.0; }
+      }
+      float micro = sin(vUV.y * 90.0) * 0.02 + cos(vUV.x * 60.0) * 0.015;
+      baseSrgb = clamp(baseSrgb + micro * clothSheen, 0.0, 1.0);
+      albedo = isFlat ? baseSrgb : pow(max(baseSrgb, vec3(0.0)), vec3(2.2));
+    } else if (uMatType == 1) {
       // Pitch turf PBR
       vec4 tAlb = texture(uPitchAlbedo, vUV);
       vec4 tNrm = texture(uPitchNormal, vUV);
@@ -826,10 +919,64 @@
       rough = isFlat ? 0.8 : 0.24;
       metal = 0.04;
     } else if (uMatType == 3) {
-      // Stadium seating & crowd
-      vec4 c = texture(uCrowdTex, vUV);
-      albedo = isFlat ? vec3(0.14, 0.17, 0.22) : pow(c.rgb, vec3(2.2));
-      rough = 0.88;
+      // Animated Procedural 3D Go Media Stadium Crowd (Auckland Blue & Black + Cheering Goal Wave + HDR Camera Flashes!)
+      if (isFlat) {
+        albedo = vec3(0.14, 0.17, 0.22);
+      } else {
+        vec2 grid = vec2(28.0, 12.0); // standTier repeats UV 5x1.5 -> 140 seats x 18 rows per tier!
+        vec2 crowdUV = vec2(vUV.x, 1.5 - vUV.y);
+        vec2 cell = floor(crowdUV * grid);
+        vec2 f = fract(crowdUV * grid);
+        float isAisle = step(mod(cell.x, 26.0), 1.4);
+        float isWalk  = step(mod(cell.y, 14.0), 0.7);
+        float h1 = hash21(cell);
+        float h2 = hash21(cell + vec2(17.3, 9.1));
+        float h3 = hash21(cell + vec2(41.7, 23.4));
+        vec3 baseCrowd = vec3(0.075, 0.085, 0.105);
+        if (isAisle > 0.5 || isWalk > 0.5) {
+          float stepShade = 0.75 + 0.25 * smoothstep(0.15, 0.5, f.y);
+          baseCrowd = vec3(0.16, 0.18, 0.22) * stepShade;
+          ao = 0.85;
+        } else {
+          float rowAO = mix(0.46, 1.0, smoothstep(0.0, 0.45, f.y));
+          float wave = sin(uTime * (2.5 + h2 * 2.4) + cell.x * 0.35 + cell.y * 0.7) * (0.045 + 0.12 * uExcitement);
+          float rise = uExcitement * (0.09 + 0.07 * h3);
+          vec2 p = vec2(f.x - 0.5, f.y - 0.5 - wave - rise);
+          float occupied = step(0.08, h1); // Packed Go Media Stadium night!
+          float torso = smoothstep(0.38, 0.22, length(vec2(p.x * 1.15, (p.y + 0.18) * 1.35)));
+          float head  = smoothstep(0.19, 0.11, length(vec2(p.x * 1.25, (p.y - 0.16) * 1.25)));
+          float armsUp = uExcitement * smoothstep(0.11, 0.04, abs(abs(p.x) - 0.27)) * step(-0.04, p.y) * step(p.y, 0.30) * step(0.54, h2);
+
+          vec3 colHome = vec3(0.09, 0.28, 0.92);
+          vec3 colAlt  = vec3(0.92, 0.94, 0.97);
+          vec3 fanShirt = (h2 < 0.44) ? colHome
+                        : (h2 < 0.62) ? colAlt
+                        : (h2 < 0.84) ? vec3(0.12, 0.15, 0.22) + vec3(0.08 * h3)
+                        : vec3(0.88, 0.52, 0.12) * (0.75 + 0.25 * h3);
+          vec3 fanSkin = mix(vec3(0.36, 0.22, 0.15), vec3(0.84, 0.65, 0.52), h3);
+          vec3 seatBack = vec3(0.08, 0.12, 0.22);
+
+          vec3 c = seatBack;
+          if (occupied > 0.5) {
+            c = mix(c, fanShirt, max(torso, armsUp * 0.85));
+            c = mix(c, fanSkin, head);
+          }
+          float deckFade = mix(0.72, 1.10, clamp(1.0 - (crowdUV.y / 1.5) * 0.48, 0.0, 1.0));
+          baseCrowd = c * rowAO * deckFade;
+          ao = rowAO;
+
+          // HDR Camera Flashes erupting across the bowl!
+          float flashSlot = floor(uTime * 5.2 + h1 * 97.0);
+          float flashRnd = hash21(cell + vec2(flashSlot * 13.7, flashSlot * 7.3));
+          float flashThresh = mix(0.9988, 0.9938, uExcitement);
+          if (flashRnd > flashThresh && length(p) < 0.22) {
+            emissive += vec3(5.8, 6.1, 6.8);
+          }
+        }
+        albedo = pow(max(baseCrowd, vec3(0.0)), vec3(2.2));
+        rough = 0.84;
+        emissive += albedo * (0.28 + 0.14 * uFloodInt);
+      }
     } else if (uMatType == 4) {
       // LED perimeter boards
       vec4 l = texture(uLedTex, vUV);
@@ -857,11 +1004,18 @@
 
     // --- FULL BROADCAST PBR PATH ---
     vec3 F0 = mix(vec3(0.04), albedo, metal);
-    float shadow = sampleShadow(vShadowPos, N, normalize(uKeyDir));
+    vec3 keyL = normalize(uKeyDir);
+    float shadow = sampleShadow(vShadowPos, N, keyL);
 
     vec3 Lo = vec3(0.0);
     // 1. Primary Key Light (Sun / Primary Elevated Floodlight with 2048px PCF Shadow)
-    Lo += evalLight(N, V, normalize(uKeyDir), uKeyColor, albedo, rough, metal, F0) * mix(0.28, 1.0, shadow);
+    Lo += evalLight(N, V, keyL, uKeyColor, albedo, rough, metal, F0) * mix(0.28, 1.0, shadow);
+
+    // Warm Subsurface Scattering on organic athlete skin
+    if (skinSSS > 0.5) {
+      float wrapL = max((dot(N, keyL) + 0.38) / 1.38, 0.0);
+      Lo += albedo * vec3(1.15, 0.62, 0.45) * uKeyColor * (wrapL * 0.16 * mix(0.4, 1.0, shadow));
+    }
 
     // 2. Four Stadium Floodlight Towers (balanced multi-angle highlights + turf sheen)
     vec3 towers[4];
@@ -889,10 +1043,13 @@
     float specAtten = mix(0.72, 0.14, rough);
     vec3 ambient = (kD_ibl * irradiance * albedo * 0.58) + prefiltered * F_ibl * specAtten;
 
-    // 4. Broadcast Stadium Rim Light on Players (crisp floodlight shoulder edge highlight)
-    if (uMatType == 0 && vWorldPos.y > 0.05 && vWorldPos.y < 2.2) {
+    // 4. Broadcast Stadium Rim Light + Athletic Fabric Fresnel Sheen on Skinned Players
+    if (vRegion >= 0) {
       float rim = pow(1.0 - NdotV, 3.6) * smoothstep(0.15, 1.5, vWorldPos.y);
-      Lo += uFloodColor * rim * (0.24 * uFloodInt + 0.05);
+      Lo += uFloodColor * rim * (0.20 * uFloodInt + 0.04);
+      if (clothSheen > 0.01) {
+        ambient += (albedo * 0.65 + vec3(0.12)) * uFloodColor * (pow(1.0 - NdotV, 3.6) * clothSheen * (0.35 + 0.45 * uFloodInt));
+      }
     }
 
     // 5. Wet-turf subtle bounce glow from LED perimeter boards
@@ -954,7 +1111,7 @@
     }
   }`;
 
-  // Fullscreen Post-Process Shaders (Bloom Extract + Blur + ACES Filmic Composite)
+  // Fullscreen Post-Process Shaders (Bloom Extract + Blur + Telephoto DoF + ACES Filmic Composite)
   const FULL_VS = `#version 300 es
   precision highp float;
   out vec2 vUV;
@@ -996,15 +1153,30 @@
   in vec2 vUV;
   uniform sampler2D uScene;
   uniform sampler2D uBloom;
+  uniform sampler2D uDepth;
   uniform float uExposure;
   uniform float uBloomAmt;
   uniform int uRenderMode;
   uniform float uSplitX;
+  uniform vec2 uTexelSize;
+  uniform float uNear;
+  uniform float uFar;
+  uniform float uFocusDist;
+  uniform float uDofAmt;
   out vec4 fragColor;
 
   vec3 aces(vec3 x) {
     const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
     return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+  }
+  float linDepth(float d) {
+    float z = d * 2.0 - 1.0;
+    return (2.0 * uNear * uFar) / max(uFar + uNear - z * (uFar - uNear), 0.0001);
+  }
+  float calcCoC(float zLin) {
+    float rel = abs(zLin - uFocusDist) / max(uFocusDist, 2.0);
+    float raw = smoothstep(0.16, 1.15, rel);
+    return clamp(raw * uDofAmt, 0.0, 1.0);
   }
 
   void main() {
@@ -1014,6 +1186,34 @@
       fragColor = vec4(col, 1.0);
       return;
     }
+
+    // Broadcast Telephoto Camera Depth-of-Field (16-tap Golden-Angle Vogel Disk Bokeh)
+    if (uDofAmt > 0.01) {
+      float zCenter = linDepth(texture(uDepth, vUV).r);
+      float coc = calcCoC(zCenter);
+      if (coc > 0.025) {
+        float maxRadPx = coc * (7.5 * uDofAmt);
+        vec3 acc = col;
+        float wSum = 1.0;
+        const float GOLDEN = 2.39996323;
+        for (int i = 1; i <= 16; i++) {
+          float fi = float(i);
+          float r = sqrt(fi / 16.0) * maxRadPx;
+          float ang = fi * GOLDEN;
+          vec2 suv = clamp(vUV + vec2(cos(ang), sin(ang)) * r * uTexelSize, vec2(0.001), vec2(0.999));
+          float zTap = linDepth(texture(uDepth, suv).r);
+          float tapCoc = calcCoC(zTap);
+          float w = (zTap >= zCenter - 1.2) ? 1.0 : smoothstep(0.05, 0.45, tapCoc);
+          vec3 tapCol = texture(uScene, suv).rgb;
+          float lumBoost = 1.0 + 0.35 * smoothstep(0.9, 2.2, max(tapCol.r, max(tapCol.g, tapCol.b)));
+          float wt = w * lumBoost;
+          acc += tapCol * wt;
+          wSum += wt;
+        }
+        col = acc / max(wSum, 0.001);
+      }
+    }
+
     vec3 bloom = texture(uBloom, vUV).rgb;
     col += bloom * (uBloomAmt * 0.72);
     col *= uExposure;
@@ -1029,12 +1229,14 @@
     fragColor = vec4(col, 1.0);
   }`;
 
-  progShadow   = createProgram(SHADOW_VS, SHADOW_FS);
-  progPbr      = createProgram(PBR_VS, PBR_FS);
-  progAdd      = createProgram(ADD_VS, ADD_FS);
-  progExtract  = createProgram(FULL_VS, BLOOM_EXTRACT_FS);
-  progBlur     = createProgram(FULL_VS, BLUR_FS);
-  progComp     = createProgram(FULL_VS, COMPOSITE_FS);
+  progShadow     = createProgram(SHADOW_VS, SHADOW_FS);
+  progSkinShadow = createProgram(SKIN_SHADOW_VS, SHADOW_FS);
+  progPbr        = createProgram(PBR_VS, PBR_FS);
+  progSkinPbr    = createProgram(SKIN_PBR_VS, PBR_FS);
+  progAdd        = createProgram(ADD_VS, ADD_FS);
+  progExtract    = createProgram(FULL_VS, BLOOM_EXTRACT_FS);
+  progBlur       = createProgram(FULL_VS, BLUR_FS);
+  progComp       = createProgram(FULL_VS, COMPOSITE_FS);
 
   // =========================================================================
   // 5. PROCEDURAL PBR TEXTURES (PITCH ALBEDO + NORMAL/MOISTURE + CROWD + LED)
@@ -1454,26 +1656,123 @@
     return { vao, count: idx.length, pBuf, pos };
   }
 
+  function buildSkinnedSoccerMesh() {
+    const pos=[], norm=[], uv=[], jnts=[], wgts=[], regs=[], idx=[];
+    function addLoft(rings, segs=12) {
+      const base = pos.length / 3, nR = rings.length;
+      for (let r = 0; r < nR; r++) {
+        const rg = rings[r];
+        const prev = rings[Math.max(0, r-1)], next = rings[Math.min(nR-1, r+1)];
+        const dy = Math.max(0.001, Math.abs(next.y - prev.y));
+        const drx = (next.rx - prev.rx) / dy, drz = (next.rz - prev.rz) / dy;
+        const vCoord = r / Math.max(1, nR - 1);
+        for (let s = 0; s <= segs; s++) {
+          const a = (s / segs) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+          const px = rg.cx + ca * rg.rx, py = rg.y, pz = (rg.cz || 0) + sa * rg.rz;
+          let nx = ca / Math.max(rg.rx, 0.015), nz = sa / Math.max(rg.rz, 0.015);
+          let ny = -(drx * ca * ca + drz * sa * sa) * (next.y >= prev.y ? 1 : -1) * 0.55;
+          if (rg.capNy !== undefined) { nx = ca * 0.2; ny = rg.capNy; nz = sa * 0.2; }
+          const nl = Math.hypot(nx, ny, nz) || 1;
+          pos.push(px, py, pz); norm.push(nx/nl, ny/nl, nz/nl); uv.push(s/segs, vCoord);
+          jnts.push(rg.j0, rg.j1 ?? rg.j0, 0, 0);
+          wgts.push(rg.w0 ?? 1.0, rg.w1 ?? 0.0, 0, 0);
+          regs.push(rg.reg);
+        }
+      }
+      const stride = segs + 1;
+      for (let r = 0; r < nR - 1; r++) {
+        for (let s = 0; s < segs; s++) {
+          const a = base + r * stride + s, b = a + stride;
+          if (rings[r+1].y >= rings[r].y) idx.push(a, b, a+1, b, b+1, a+1);
+          else                            idx.push(a, a+1, b, b, a+1, b+1);
+        }
+      }
+    }
+    // Continuous Torso + Pelvis + Neck + Head
+    addLoft([
+      { y: 0.78, cx: 0, rx: 0.01, rz: 0.01, j0: 0, w0: 1.0, reg: 3, capNy: -1 },
+      { y: 0.80, cx: 0, rx: 0.16, rz: 0.115, j0: 0, w0: 1.0, reg: 3 },
+      { y: 0.90, cx: 0, rx: 0.175, rz: 0.125, j0: 0, w0: 0.90, j1: 1, w1: 0.10, reg: 3 },
+      { y: 1.00, cx: 0, rx: 0.158, rz: 0.112, j0: 0, w0: 0.55, j1: 1, w1: 0.45, reg: 1 },
+      { y: 1.12, cx: 0, rx: 0.168, rz: 0.118, j0: 0, w0: 0.20, j1: 1, w1: 0.80, reg: 1 },
+      { y: 1.24, cx: 0, rx: 0.195, rz: 0.130, j0: 1, w0: 1.0, reg: 1 },
+      { y: 1.35, cx: 0, rx: 0.215, rz: 0.132, j0: 1, w0: 1.0, reg: 1 },
+      { y: 1.44, cx: 0, rx: 0.228, rz: 0.122, j0: 1, w0: 0.95, j1: 2, w1: 0.05, reg: 1 },
+      { y: 1.50, cx: 0, rx: 0.135, rz: 0.095, j0: 1, w0: 0.55, j1: 2, w1: 0.45, reg: 2 },
+      { y: 1.54, cx: 0, rx: 0.062, rz: 0.060, j0: 1, w0: 0.25, j1: 2, w1: 0.75, reg: 0 },
+      { y: 1.60, cx: 0, rx: 0.060, rz: 0.060, j0: 2, w0: 1.0, reg: 0 },
+      { y: 1.63, cx: 0, cz: 0.012, rx: 0.088, rz: 0.098, j0: 2, w0: 1.0, reg: 0 },
+      { y: 1.69, cx: 0, cz: 0.015, rx: 0.104, rz: 0.114, j0: 2, w0: 1.0, reg: 0 },
+      { y: 1.75, cx: 0, cz: 0.005, rx: 0.102, rz: 0.112, j0: 2, w0: 1.0, reg: 6 },
+      { y: 1.80, cx: 0, cz: 0.000, rx: 0.072, rz: 0.082, j0: 2, w0: 1.0, reg: 6 },
+      { y: 1.825, cx: 0, cz: 0.000, rx: 0.008, rz: 0.008, j0: 2, w0: 1.0, reg: 6, capNy: 1 },
+    ], 14);
+    // Left & Right Arms
+    for (const side of [-1, 1]) {
+      const jSh = side < 0 ? 3 : 6, jEl = side < 0 ? 4 : 7, jHd = side < 0 ? 5 : 8;
+      addLoft([
+        { y: 1.495, cx: side*0.18, rx: 0.01, rz: 0.01, j0: 1, w0: 0.7, j1: jSh, w1: 0.3, reg: 7, capNy: 1 },
+        { y: 1.46,  cx: side*0.215, rx: 0.072, rz: 0.068, j0: 1, w0: 0.35, j1: jSh, w1: 0.65, reg: 7 },
+        { y: 1.36,  cx: side*0.22, rx: 0.062, rz: 0.060, j0: jSh, w0: 1.0, reg: 7 },
+        { y: 1.24,  cx: side*0.22, rx: 0.056, rz: 0.054, j0: jSh, w0: 0.85, j1: jEl, w1: 0.15, reg: 0 },
+        { y: 1.16,  cx: side*0.22, rx: 0.050, rz: 0.048, j0: jSh, w0: 0.50, j1: jEl, w1: 0.50, reg: 0 },
+        { y: 1.06,  cx: side*0.22, rx: 0.050, rz: 0.048, j0: jEl, w0: 0.90, j1: jSh, w1: 0.10, reg: 0 },
+        { y: 0.94,  cx: side*0.22, rx: 0.038, rz: 0.036, j0: jEl, w0: 0.55, j1: jHd, w1: 0.45, reg: 0 },
+        { y: 0.86,  cx: side*0.22, cz: 0.015, rx: 0.044, rz: 0.034, j0: jHd, w0: 1.0, reg: 0 },
+        { y: 0.81,  cx: side*0.22, cz: 0.015, rx: 0.008, rz: 0.008, j0: jHd, w0: 1.0, reg: 0, capNy: -1 },
+      ], 10);
+    }
+    // Left & Right Legs (Shorts -> Muscular Skin Thigh/Knee -> Tall Soccer Socks -> Boots!)
+    for (const side of [-1, 1]) {
+      const jHi = side < 0 ? 9 : 12, jKn = side < 0 ? 10 : 13, jFt = side < 0 ? 11 : 14;
+      const lx = side * 0.105;
+      addLoft([
+        { y: 0.92, cx: lx, rx: 0.01, rz: 0.01, j0: 0, w0: 0.7, j1: jHi, w1: 0.3, reg: 3, capNy: 1 },
+        { y: 0.86, cx: lx, rx: 0.092, rz: 0.092, j0: 0, w0: 0.35, j1: jHi, w1: 0.65, reg: 3 },
+        { y: 0.68, cx: lx, rx: 0.082, rz: 0.084, j0: jHi, w0: 1.0, reg: 3 },
+        { y: 0.56, cx: lx, rx: 0.068, rz: 0.070, j0: jHi, w0: 0.85, j1: jKn, w1: 0.15, reg: 0 }, // bare athletic knee!
+        { y: 0.46, cx: lx, rx: 0.060, rz: 0.062, j0: jHi, w0: 0.50, j1: jKn, w1: 0.50, reg: 0 },
+        { y: 0.36, cx: lx, rx: 0.062, rz: 0.066, j0: jKn, w0: 0.92, j1: jHi, w1: 0.08, reg: 4 }, // tall football socks!
+        { y: 0.16, cx: lx, rx: 0.044, rz: 0.046, j0: jKn, w0: 0.85, j1: jFt, w1: 0.15, reg: 4 },
+        { y: 0.08, cx: lx, cz: 0.02, rx: 0.050, rz: 0.065, j0: jKn, w0: 0.25, j1: jFt, w1: 0.75, reg: 5 },
+        { y: 0.03, cx: lx, cz: 0.055, rx: 0.056, rz: 0.125, j0: jFt, w0: 1.0, reg: 5 },
+        { y: 0.00, cx: lx, cz: 0.055, rx: 0.052, rz: 0.120, j0: jFt, w0: 1.0, reg: 5 },
+        { y: 0.00, cx: lx, cz: 0.055, rx: 0.006, rz: 0.006, j0: jFt, w0: 1.0, reg: 5, capNy: -1 },
+      ], 10);
+    }
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const bind = (loc, arr, sz) => {
+      const b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 0, 0);
+    };
+    bind(0, pos, 3); bind(1, norm, 3); bind(2, uv, 2);
+    bind(3, jnts, 4); bind(4, wgts, 4); bind(5, regs, 1);
+    const ib = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    return { vao, count: idx.length };
+  }
+
   meshes = {
-    pitch:     makePlane(APRON_W, APRON_H),
-    box:       makeBox(1, 1, 1),
-    ledBoard:  makeBox(1, 1, 1, 4, 1),
-    standTier: makeBox(1, 1, 1, 5, 1.5),
-    torso:     makeCylinder(0.21, 0.16, 0.54, 12),
-    shorts:    makeCylinder(0.165, 0.175, 0.24, 10),
-    limb:      makeCylinder(0.068, 0.052, 0.42, 8),
-    arm:       makeCylinder(0.052, 0.042, 0.36, 8),
-    boot:      makeBox(0.11, 0.09, 0.24),
-    head:      makeSphere(0.115, 10, 14),
-    ball:      makeSphere(0.145, 14, 20),
-    post:      makeCylinder(0.062, 0.062, 1.0, 10),
-    cone:      makeCylinder(1.2, 13.5, 48.0, 20, true),
-    netRight:  createDynamicNet(),
-    ribbon:    createBallRibbon(),
+    pitch:         makePlane(APRON_W, APRON_H),
+    box:           makeBox(1, 1, 1),
+    ledBoard:      makeBox(1, 1, 1, 4, 1),
+    standTier:     makeBox(1, 1, 1, 5, 1.5),
+    skinnedPlayer: buildSkinnedSoccerMesh(),
+    ball:          makeSphere(0.145, 14, 20),
+    post:          makeCylinder(0.062, 0.062, 1.0, 10),
+    cone:          makeCylinder(1.2, 13.5, 48.0, 20, true),
+    netRight:      createDynamicNet(),
+    ribbon:        createBallRibbon(),
   };
 
   // =========================================================================
-  // 7. FRAMEBUFFERS (SHADOW MAP + HDR SCENE + PING-PONG BLOOM)
+  // 7. FRAMEBUFFERS (SHADOW MAP + HDR SCENE WITH DEPTH TEX + PING-PONG BLOOM)
   // =========================================================================
   shadowFBO = gl.createFramebuffer();
   shadowTex = gl.createTexture();
@@ -1505,21 +1804,25 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-      let rb = null;
+      let depthTex = null;
       if (withDepth) {
-        rb = gl.createRenderbuffer();
-        gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
-        gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
-        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.FRAMEBUFFER, rb);
+        depthTex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, depthTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, w, h, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depthTex, 0);
       }
       const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       if (!ok) {
         gl.deleteFramebuffer(fbo); gl.deleteTexture(tex);
-        if (rb) gl.deleteRenderbuffer(rb);
+        if (depthTex) gl.deleteTexture(depthTex);
         return null;
       }
-      return { fbo, tex, rb, w, h };
+      return { fbo, tex, depthTex, w, h };
     };
     if (useHalfFloatRT) {
       const rt = build(true);
@@ -1543,7 +1846,7 @@
     for (const rt of [rtScene, rtBloomA, rtBloomB]) {
       if (!rt) continue;
       gl.deleteFramebuffer(rt.fbo); gl.deleteTexture(rt.tex);
-      if (rt.rb) gl.deleteRenderbuffer(rt.rb);
+      if (rt.depthTex) gl.deleteTexture(rt.depthTex);
     }
     rtScene  = createRenderTarget(w, h, true);
     const bw = Math.max(2, Math.floor(w * 0.5)), bh = Math.max(2, Math.floor(h * 0.5));
@@ -1609,6 +1912,8 @@
     bloom: 0.60,
     exposure: 1.10,
     normalStr: 0.85,
+    dof: 0.52,
+    dofOn: true,
     showTrail: true,
     shadowsOn: true,
     labelMode: 'key',
@@ -1714,11 +2019,79 @@
   }
 
   // =========================================================================
-  // 10. PLAYER KINEMATICS & RENDER QUEUE
+  // 10. 16-BONE GPU-SKINNED PLAYER KINEMATICS & RENDER QUEUE
   // =========================================================================
-  const drawParts = []; // pooled per-frame articulated draw list (WebGL2)
+  const drawParts = [];   // rigid dynamic parts (3D ball)
+  const drawSkinned = []; // 22 GPU-skinned soccer athletes (1 draw call each!)
   function pushPart(mesh, mat4, albedo, rough, metal, matType = 0, castShadow = true) {
     drawParts.push({ mesh, m: new Float32Array(mat4), albedo, rough, metal, matType, castShadow });
+  }
+
+  const SKEL_PARENT = [-1, 0, 1, 1, 3, 4, 1, 6, 7, 0, 9, 10, 0, 12, 13, 8];
+  const SKEL_BIND = [
+    [ 0.00, 0.92, 0.00], [ 0.00, 1.18, 0.00], [ 0.00, 1.54, 0.00],
+    [-0.21, 1.44, 0.00], [-0.22, 1.16, 0.00], [-0.22, 0.90, 0.00],
+    [ 0.21, 1.44, 0.00], [ 0.22, 1.16, 0.00], [ 0.22, 0.90, 0.00],
+    [-0.105, 0.88, 0.00], [-0.105, 0.46, 0.00], [-0.105, 0.08, 0.00],
+    [ 0.105, 0.88, 0.00], [ 0.105, 0.46, 0.00], [ 0.105, 0.08, 0.00],
+    [ 0.22, 0.90, 0.00],
+  ];
+  const SKEL_OFF = SKEL_BIND.map((b, i) => {
+    const p = SKEL_PARENT[i];
+    return p < 0 ? [...b] : [b[0]-SKEL_BIND[p][0], b[1]-SKEL_BIND[p][1], b[2]-SKEL_BIND[p][2]];
+  });
+
+  // Pre-allocated per-player 16-bone uniform buffers (zero GC churn at 60 fps!)
+  const playerBonesPool = ROSTER.map(() => new Float32Array(16 * 16));
+  const skWorldB = Array.from({ length: 16 }, () => M4.create());
+  const skLoc = M4.create(), skInv = M4.create(), skOut = M4.create();
+
+  function solveSoccerSkeleton(outFlat, st, spd) {
+    const swing = st.swing;
+    const dive = st.dive;
+    const kick = st.kick;
+    const twist = -swing * 0.24;
+    const crouch = Math.min(0.10, spd * 0.014) + dive * 0.14;
+    const lLeg = -swing;
+    const rLeg = (kick > 0.05) ? (0.95 * kick + swing * (1 - kick)) : swing;
+    const lKnee = Math.max(0.08, (lLeg < 0 ? -lLeg * 0.90 : lLeg * 0.35) + spd * 0.05);
+    const rKnee = Math.max(0.08, (rLeg < 0 ? -rLeg * 0.90 : rLeg * 0.35) + spd * 0.05);
+    const armL = swing * 0.85 + dive * 2.15;
+    const armR = -swing * 0.85 + dive * 2.15;
+    const elBend = dive > 0.2 ? 0.12 : (0.55 + Math.min(0.45, spd * 0.06));
+    const sOut = 0.12 + dive * 0.38;
+
+    const rot = [
+      [st.pitch * 0.45, 0, st.roll + dive * 1.18],           // 0 Pelvis (lean + banking + GK dive!)
+      [st.pitch * 0.55, twist, 0],                           // 1 Spine/Chest
+      [-st.pitch * 0.50, -twist * 0.6, 0],                   // 2 Head
+      [-armL, 0, -sOut],                                     // 3 L Shoulder
+      [-elBend, 0, 0],                                       // 4 L Elbow
+      [0, 0, 0],                                             // 5 L Hand
+      [-armR, 0,  sOut],                                     // 6 R Shoulder
+      [-elBend, 0, 0],                                       // 7 R Elbow
+      [0, 0, 0],                                             // 8 R Hand
+      [-lLeg - crouch * 1.1, 0, -0.06],                      // 9 L Hip
+      [lKnee + crouch * 1.8, 0,  0.03],                      // 10 L Knee
+      [-(lKnee - lLeg) * 0.35, 0, 0],                        // 11 L Foot
+      [-rLeg - crouch * 1.1, 0,  0.06],                      // 12 R Hip
+      [rKnee + crouch * 1.8, 0, -0.03],                      // 13 R Knee
+      [-(rKnee - rLeg) * 0.35, 0, 0],                        // 14 R Foot
+      [0, 0, 0],                                             // 15 Extra
+    ];
+
+    const rootLift = st.hipBob - crouch - dive * 0.42;
+    for (let i = 0; i < 16; i++) {
+      const off = SKEL_OFF[i];
+      const oy = (i === 0) ? (off[1] + rootLift) : off[1];
+      M4.trs(skLoc, off[0], oy, off[2], rot[i][0], rot[i][1], rot[i][2], 1, 1, 1);
+      if (SKEL_PARENT[i] < 0) skWorldB[i].set(skLoc);
+      else M4.multiply(skWorldB[i], skWorldB[SKEL_PARENT[i]], skLoc);
+      const b = SKEL_BIND[i];
+      M4.trs(skInv, -b[0], -b[1], -b[2], 0, 0, 0, 1, 1, 1);
+      M4.multiply(skOut, skWorldB[i], skInv);
+      outFlat.set(skOut, i * 16);
+    }
   }
 
   function wrapAngle(a) {
@@ -1727,7 +2100,7 @@
     return a;
   }
 
-  const mRoot = M4.create(), mLocal = M4.create(), mWorld = M4.create();
+  const mRoot = M4.create();
 
   function updateSimulation(t, simDt) {
     const ball = sampleBall(t);
@@ -1779,8 +2152,9 @@
       }
     }
 
-    // Update 22 Articulated Players
+    // Update 22 GPU-Skinned Organic Players
     drawParts.length = 0;
+    drawSkinned.length = 0;
     const damp = 1 - Math.exp(-10 * Math.max(simDt, 0.016));
 
     for (let i = 0; i < 22; i++) {
@@ -1822,7 +2196,7 @@
 
       const strideAmp = Math.min(0.95, spd * 0.135);
       const swing = Math.sin(st.stride) * strideAmp;
-      const hipBob = Math.abs(Math.sin(st.stride)) * Math.min(0.09, spd * 0.012);
+      const hipBob = Math.abs(Math.sin(st.stride)) * Math.min(0.08, spd * 0.011);
       st.swing = swing;
       st.hipBob = hipBob;
 
@@ -1834,81 +2208,23 @@
         : (info.pos === 'GK' ? KITS.awayGK : KITS.away);
       const skin = SKIN_TONES[info.skin];
 
-      const diveAngle = st.dive * 1.18;
-      const rootY = (0.94 + hipBob) * (1.0 - st.dive * 0.52);
-      M4.trs(mRoot, st.x, rootY, st.z, st.pitch, st.yaw, st.roll + diveAngle, 1, 1, 1);
-
-      // Pelvis / Shorts
-      M4.trs(mLocal, 0, -0.02, 0, 0, 0, 0, 1, 1, 1);
-      M4.multiply(mWorld, mRoot, mLocal);
-      pushPart(meshes.shorts, mWorld, kit.shorts, 0.72, 0.02);
-
-      // Torso (Jersey)
-      const twist = -swing * 0.24;
-      M4.trs(mLocal, 0, 0.34, 0, 0.05, twist, 0, 1, 1, 1);
-      M4.multiply(mWorld, mRoot, mLocal);
-      pushPart(meshes.torso, mWorld, kit.jersey, 0.68, 0.03);
-
-      // Head + Hair cap
-      M4.trs(mLocal, 0, 0.73, 0.02, -st.pitch * 0.45, twist * 0.4, 0, 1, 1.12, 1);
-      M4.multiply(mWorld, mRoot, mLocal);
-      pushPart(meshes.head, mWorld, skin, 0.52, 0.02);
-
-      M4.trs(mLocal, 0, 0.78, -0.01, -st.pitch * 0.45, twist * 0.4, 0, 0.98, 0.72, 1.02);
-      M4.multiply(mWorld, mRoot, mLocal);
-      pushPart(meshes.head, mWorld, [0.09, 0.07, 0.06], 0.62, 0.04);
-
-      // Arms (exact 2-bone shoulder -> elbow -> forearm FK)
-      const LA = 0.30, LF = 0.28;
-      for (const side of [-1, 1]) {
-        const shX = side * 0.23, shY = 0.54, shZ = 0.01;
-        const aUp = -swing * side * 0.85 - st.dive * 1.9;
-        const sOut = side * (0.12 + st.dive * 0.45);
-        const uMidY = shY - (LA * 0.5) * Math.cos(aUp);
-        const uMidZ = shZ - (LA * 0.5) * Math.sin(aUp);
-        M4.trs(mLocal, shX + side * 0.02, uMidY, uMidZ, aUp, twist * 0.5, sOut, 1.0, LA / 0.36, 1.0);
-        M4.multiply(mWorld, mRoot, mLocal);
-        pushPart(meshes.arm, mWorld, kit.jersey, 0.70, 0.02);
-
-        const elY = shY - LA * Math.cos(aUp);
-        const elZ = shZ - LA * Math.sin(aUp);
-        const aFore = aUp - (st.dive > 0.2 ? 0.12 : 0.62);
-        const fMidY = elY - (LF * 0.5) * Math.cos(aFore);
-        const fMidZ = elZ - (LF * 0.5) * Math.sin(aFore);
-        M4.trs(mLocal, shX + side * 0.04, fMidY, fMidZ, aFore, twist * 0.5, sOut * 0.5, 0.84, LF / 0.36, 0.84);
-        M4.multiply(mWorld, mRoot, mLocal);
-        pushPart(meshes.arm, mWorld, info.pos === 'GK' ? kit.trim : skin, 0.55, 0.02);
-      }
-
-      // Legs (exact 2-bone hip -> knee -> ankle FK)
-      const L1 = 0.42, L2 = 0.42;
-      for (const side of [-1, 1]) {
-        const lSw = (side === 1 && st.kick > 0.05) ? (-0.95 * st.kick + swing * (1 - st.kick)) : (swing * side);
-        const kneeBend = Math.max(0.08, (lSw > 0 ? lSw * 0.85 : -lSw * 0.45) + spd * 0.04);
-        const hx = side * 0.105, hipY = -0.08;
-
-        const tMidY = hipY - (L1 * 0.5) * Math.cos(lSw);
-        const tMidZ = -(L1 * 0.5) * Math.sin(lSw);
-        M4.trs(mLocal, hx, tMidY, tMidZ, lSw, 0, 0, 1.02, 1.0, 1.02);
-        M4.multiply(mWorld, mRoot, mLocal);
-        pushPart(meshes.limb, mWorld, skin, 0.54, 0.02);
-
-        const kneeY = hipY - L1 * Math.cos(lSw);
-        const kneeZ = -L1 * Math.sin(lSw);
-
-        const a2 = lSw + kneeBend;
-        const sMidY = kneeY - (L2 * 0.5) * Math.cos(a2);
-        const sMidZ = kneeZ - (L2 * 0.5) * Math.sin(a2);
-        M4.trs(mLocal, hx, sMidY, sMidZ, a2, 0, 0, 0.90, 1.0, 0.90);
-        M4.multiply(mWorld, mRoot, mLocal);
-        pushPart(meshes.limb, mWorld, kit.socks, 0.72, 0.02);
-
-        const ankY = kneeY - L2 * Math.cos(a2);
-        const ankZ = kneeZ - L2 * Math.sin(a2);
-        M4.trs(mLocal, hx, ankY - 0.03, ankZ + 0.055, a2 * 0.25, 0, 0, 1, 1, 1);
-        M4.multiply(mWorld, mRoot, mLocal);
-        pushPart(meshes.boot, mWorld, kit.boots, 0.20, 0.30);
-      }
+      M4.trs(mRoot, st.x, 0.0, st.z, 0, st.yaw, 0, 1.0, 1.0, 1.0);
+      const bones = playerBonesPool[i];
+      solveSoccerSkeleton(bones, st, spd);
+      drawSkinned.push({
+        m: new Float32Array(mRoot),
+        bones,
+        kit: {
+          skin,
+          jersey: kit.jersey,
+          accent: kit.trim,
+          pants:  kit.shorts,
+          socks:  kit.socks,
+          shoe:   kit.boots,
+          hair:   [0.09, 0.07, 0.06],
+          sleeves: true,
+        },
+      });
     }
 
     if (gl) {
@@ -2448,12 +2764,16 @@
     if (!gl) { renderScene2D(ball); return; }
     ensureSize();
     const L = LIGHTS[state.lightMode];
+    const timeSec = performance.now() * 0.001;
+    // Crowd excitement surges as Auckland attacks into the box and ERUPTS on Moreno's 83' goal!
+    const excitement = (state.t >= 12.8) ? 1.0 : Math.min(0.65, Math.max(0.18, (state.t - 6.0) * 0.08));
 
     // Camera matrices (gently widen vertical FOV on portrait iPad/mobile screens so box stays framed)
     const aspect = curW / curH;
     const effFov = aspect < 1.0 ? Math.min(54, state.camFov / Math.pow(aspect, 0.55)) : state.camFov;
+    const zNear = 0.5, zFar = 260.0;
     M4.lookAt(mView, state.camEye, state.camCtr, [0, 1, 0]);
-    M4.perspective(mProj, effFov * Math.PI / 180, aspect, 0.5, 260);
+    M4.perspective(mProj, effFov * Math.PI / 180, aspect, zNear, zFar);
     M4.multiply(mVP, mProj, mView);
 
     // Tight light-space ortho matrix centered on attacking half for sharp 2048px shadows
@@ -2467,15 +2787,15 @@
     gl.disable(gl.BLEND);
     gl.enable(gl.CULL_FACE);
 
-    // --- PASS 1: 2048px SHADOW MAP ---
+    // --- PASS 1: 2048px SHADOW MAP (RIGID + 22 GPU-SKINNED ATHLETES!) ---
     const doShadows = shadowReady && state.shadowsOn && state.renderMode !== 1;
     if (doShadows) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
       gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
       gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.cullFace(gl.FRONT);
       gl.useProgram(progShadow.p);
       gl.uniformMatrix4fv(progShadow.u.uLightVP, false, mLightVP);
-      gl.cullFace(gl.FRONT);
       for (const obj of staticObjs) {
         if (!obj.castShadow) continue;
         gl.uniformMatrix4fv(progShadow.u.uModel, false, obj.m);
@@ -2486,52 +2806,65 @@
         gl.uniformMatrix4fv(progShadow.u.uModel, false, part.m);
         drawMesh(part.mesh);
       }
+      if (drawSkinned.length) {
+        gl.useProgram(progSkinShadow.p);
+        gl.uniformMatrix4fv(progSkinShadow.u.uLightVP, false, mLightVP);
+        for (const sk of drawSkinned) {
+          gl.uniformMatrix4fv(progSkinShadow.u.uModel, false, sk.m);
+          gl.uniformMatrix4fv(progSkinShadow.u.uBones, false, sk.bones);
+          drawMesh(meshes.skinnedPlayer);
+        }
+      }
       gl.cullFace(gl.BACK);
     }
 
-    // --- PASS 2: HDR BROADCAST PBR PASS ---
+    // --- PASS 2: HDR BROADCAST PBR PASS (WITH SAMPLEABLE DEPTH TEXTURE) ---
     gl.bindFramebuffer(gl.FRAMEBUFFER, rtScene.fbo);
     gl.viewport(0, 0, curW, curH);
     const bg = (state.renderMode === 1) ? [0.09, 0.12, 0.16] : L.clearColor;
     gl.clearColor(bg[0], bg[1], bg[2], 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    gl.useProgram(progPbr.p);
-    const u = progPbr.u;
-    gl.uniformMatrix4fv(u.uVP, false, mVP);
-    gl.uniformMatrix4fv(u.uLightVP, false, mLightVP);
-    gl.uniform3fv(u.uCamPos, state.camEye);
-    gl.uniform2f(u.uResolution, curW, curH);
-    gl.uniform1i(u.uRenderMode, state.renderMode);
-    gl.uniform1f(u.uSplitX, state.splitX);
-    gl.uniform1f(u.uWetness, state.wetness);
-    gl.uniform1f(u.uNormalStr, state.normalStr);
-    gl.uniform1f(u.uShadowsOn, doShadows ? 1.0 : 0.0);
-
-    gl.uniform3fv(u.uSkyZenith, L.skyZenith);
-    gl.uniform3fv(u.uSkyHorizon, L.skyHorizon);
-    gl.uniform3fv(u.uGroundBounce, L.groundBounce);
-    gl.uniform3fv(u.uKeyDir, L.keyDir);
-    gl.uniform3fv(u.uKeyColor, L.keyColor);
-    gl.uniform3fv(u.uFloodColor, L.floodColor);
-    gl.uniform1f(u.uFloodInt, L.floodInt);
-    gl.uniform3fv(u.uFogColor, L.fogColor);
-    gl.uniform1f(u.uFogDensity, L.fogDensity);
-
-    gl.uniform2fv(u.uPlayerPos, playerPosFlat);
-    gl.uniform3fv(u.uBallPos, ball);
-
-    // Bind textures
     const bindTex = (unit, tex, loc) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.uniform1i(loc, unit);
     };
-    bindTex(0, pitchTex.albedo, u.uPitchAlbedo);
-    bindTex(1, pitchTex.normal, u.uPitchNormal);
-    bindTex(2, shadowTex,       u.uShadowMap);
-    bindTex(3, crowdTex,        u.uCrowdTex);
-    bindTex(4, ledTex,          u.uLedTex);
+    const bindPbrCommon = (u) => {
+      gl.uniformMatrix4fv(u.uVP, false, mVP);
+      gl.uniformMatrix4fv(u.uLightVP, false, mLightVP);
+      gl.uniform3fv(u.uCamPos, state.camEye);
+      gl.uniform2f(u.uResolution, curW, curH);
+      gl.uniform1i(u.uRenderMode, state.renderMode);
+      gl.uniform1f(u.uSplitX, state.splitX);
+      gl.uniform1f(u.uWetness, state.wetness);
+      gl.uniform1f(u.uNormalStr, state.normalStr);
+      gl.uniform1f(u.uShadowsOn, doShadows ? 1.0 : 0.0);
+      gl.uniform1f(u.uTime, timeSec);
+      gl.uniform1f(u.uExcitement, excitement);
+
+      gl.uniform3fv(u.uSkyZenith, L.skyZenith);
+      gl.uniform3fv(u.uSkyHorizon, L.skyHorizon);
+      gl.uniform3fv(u.uGroundBounce, L.groundBounce);
+      gl.uniform3fv(u.uKeyDir, L.keyDir);
+      gl.uniform3fv(u.uKeyColor, L.keyColor);
+      gl.uniform3fv(u.uFloodColor, L.floodColor);
+      gl.uniform1f(u.uFloodInt, L.floodInt);
+      gl.uniform3fv(u.uFogColor, L.fogColor);
+      gl.uniform1f(u.uFogDensity, L.fogDensity);
+
+      gl.uniform2fv(u.uPlayerPos, playerPosFlat);
+      gl.uniform3fv(u.uBallPos, ball);
+      bindTex(0, pitchTex.albedo, u.uPitchAlbedo);
+      bindTex(1, pitchTex.normal, u.uPitchNormal);
+      bindTex(2, shadowTex,       u.uShadowMap);
+      bindTex(3, crowdTex,        u.uCrowdTex);
+      bindTex(4, ledTex,          u.uLedTex);
+    };
+
+    gl.useProgram(progPbr.p);
+    const u = progPbr.u;
+    bindPbrCommon(u);
 
     // Draw Pitch
     gl.uniformMatrix4fv(u.uModel, false, mIdent);
@@ -2542,7 +2875,7 @@
     gl.uniform1i(u.uMatType, 1);
     drawMesh(meshes.pitch);
 
-    // Draw Static Stadium & Goals
+    // Draw Static Stadium (with Animated Crowd!) & Goals
     for (const obj of staticObjs) {
       gl.uniformMatrix4fv(u.uModel, false, obj.m);
       gl.uniform3fv(u.uAlbedo, obj.albedo);
@@ -2553,7 +2886,7 @@
       drawMesh(obj.mesh);
     }
 
-    // Draw 22 Articulated Players + 3D Ball
+    // Draw Rigid Dynamic Parts (3D Soccer Ball)
     for (const part of drawParts) {
       gl.uniformMatrix4fv(u.uModel, false, part.m);
       gl.uniform3fv(u.uAlbedo, part.albedo);
@@ -2562,6 +2895,29 @@
       gl.uniform3f(u.uEmissive, 0, 0, 0);
       gl.uniform1i(u.uMatType, part.matType);
       drawMesh(part.mesh);
+    }
+
+    // Draw 22 GPU-Skinned Organic Soccer Athletes (1 draw call each!)
+    if (drawSkinned.length) {
+      gl.useProgram(progSkinPbr.p);
+      const us = progSkinPbr.u;
+      bindPbrCommon(us);
+      gl.uniform1i(us.uMatType, 0);
+      gl.uniform3f(us.uEmissive, 0, 0, 0);
+      for (const sk of drawSkinned) {
+        gl.uniformMatrix4fv(us.uModel, false, sk.m);
+        gl.uniformMatrix4fv(us.uBones, false, sk.bones);
+        gl.uniform3fv(us.uKitSkin,   sk.kit.skin);
+        gl.uniform3fv(us.uKitJersey, sk.kit.jersey);
+        gl.uniform3fv(us.uKitAccent, sk.kit.accent);
+        gl.uniform3fv(us.uKitPants,  sk.kit.pants);
+        gl.uniform3fv(us.uKitSocks,  sk.kit.socks);
+        gl.uniform3fv(us.uKitShoe,   sk.kit.shoe);
+        gl.uniform3fv(us.uKitHair,   sk.kit.hair);
+        gl.uniform1f(us.uSleeves,    sk.kit.sleeves ? 1.0 : 0.0);
+        drawMesh(meshes.skinnedPlayer);
+      }
+      gl.useProgram(progPbr.p);
     }
 
     // Draw Attacking Goal Net (double-sided alpha-cutout)
@@ -2628,7 +2984,9 @@
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
-    // --- PASS 4: ACES FILMIC TONE MAPPING & COMPOSITE TO SCREEN ---
+    // --- PASS 4: TELEPHOTO CAMERA DEPTH-OF-FIELD BOKEH + BLOOM + ACES COMPOSITE ---
+    const focusDist = Math.hypot(state.camEye[0] - state.camCtr[0], state.camEye[1] - state.camCtr[1], state.camEye[2] - state.camCtr[2]);
+    const effDof = (state.dofOn && state.renderMode !== 1 && rtScene.depthTex) ? state.dof : 0.0;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, curW, curH);
     gl.useProgram(progComp.p);
@@ -2638,10 +2996,18 @@
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, rtBloomA.tex);
     gl.uniform1i(progComp.u.uBloom, 1);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, rtScene.depthTex || shadowTex);
+    gl.uniform1i(progComp.u.uDepth, 2);
     gl.uniform1f(progComp.u.uExposure, state.exposure);
     gl.uniform1f(progComp.u.uBloomAmt, state.bloom);
     gl.uniform1i(progComp.u.uRenderMode, state.renderMode);
     gl.uniform1f(progComp.u.uSplitX, state.splitX);
+    gl.uniform2f(progComp.u.uTexelSize, 1.0 / Math.max(curW, 1), 1.0 / Math.max(curH, 1));
+    gl.uniform1f(progComp.u.uNear, zNear);
+    gl.uniform1f(progComp.u.uFar, zFar);
+    gl.uniform1f(progComp.u.uFocusDist, Math.max(2.0, focusDist));
+    gl.uniform1f(progComp.u.uDofAmt, effDof);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
@@ -2826,7 +3192,9 @@
   bindRange('slBloom',    'valBloom',    v => Math.round(v) + '%',      v => state.bloom = v / 100);
   bindRange('slExposure', 'valExposure', v => (v / 100).toFixed(2),     v => state.exposure = v / 100);
   bindRange('slNormal',   'valNormal',   v => Math.round(v) + '%',      v => state.normalStr = v / 100);
+  bindRange('slDof',      'valDof',      v => Math.round(v) + '%',      v => state.dof = v / 100);
 
+  document.getElementById('chkDof').addEventListener('change', e => state.dofOn = e.target.checked);
   document.getElementById('chkTrail').addEventListener('change', e => state.showTrail = e.target.checked);
   document.getElementById('chkShadows').addEventListener('change', e => state.shadowsOn = e.target.checked);
   document.getElementById('chkAutoSlow').addEventListener('change', e => state.autoSlow = e.target.checked);
@@ -2872,7 +3240,7 @@
 
   // Expose tiny verification hook
   window.__FIELD_PBR = {
-    getState: () => ({ backend: gl ? 'webgl2' : 'canvas2d', t: state.t, frames: N_FRAMES, renderMode: state.renderMode, camMode: state.camMode, lightMode: state.lightMode, parts: drawParts.length }),
+    getState: () => ({ backend: gl ? 'webgl2' : 'canvas2d', t: state.t, frames: N_FRAMES, renderMode: state.renderMode, camMode: state.camMode, lightMode: state.lightMode, parts: drawParts.length, skinned: drawSkinned.length }),
     setRenderMode,
     setCam: setCamBtn,
     seek: (sec) => { state.t = sec; syncUI(); },

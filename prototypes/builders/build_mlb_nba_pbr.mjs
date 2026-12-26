@@ -159,9 +159,13 @@ function buildMlb() {
     staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), x, 1.9, z, 0, am, 0, segW, 3.8, 1.2), albedo: [0.07, 0.18, 0.14], rough: 0.65 });
     // Yellow HR top rail
     staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), x, 3.85, z, 0, am, 0, segW, 0.22, 1.3), albedo: [0.98,0.80,0.10], rough: 0.35, emissive: [0.3,0.22,0.02] });
-    // Bleacher seating tier behind wall
+    // Packed Animated Bleacher Crowd Tier behind outfield wall (matType: 4)
     const sx = Math.sin(am) * (rad + 8), sz = Math.cos(am) * (rad + 8);
-    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), sx, 7.5, sz, -0.35, am, 0, segW + 1, 10.5, 4.0), albedo: [0.10, 0.14, 0.22], rough: 0.85 });
+    staticList.push({
+      mesh: boxMesh, m: M4.trs(M4.create(), sx, 7.5, sz, -0.35, am, 0, segW + 1, 10.5, 4.0),
+      albedo: [0.10, 0.14, 0.22], rough: 0.85, matType: 4,
+      crowdColA: [0.10, 0.24, 0.58], crowdColB: [0.85, 0.16, 0.22], crowdGrid: [36, 16],
+    });
   }
   // Procedural Statcast Center-Field Scoreboard Texture
   function buildScoreboardTex() {
@@ -207,91 +211,88 @@ function buildMlb() {
   const HOME_KIT = { jersey: [0.93, 0.94, 0.96], pants: [0.92, 0.93, 0.95], accent: [0.08, 0.19, 0.46], capCol: [0.08, 0.16, 0.42], shoe: [0.08, 0.12, 0.22], longPants: true };
   const AWAY_KIT = { jersey: [0.76, 0.79, 0.84], pants: [0.76, 0.79, 0.84], accent: [0.84, 0.14, 0.18], helmetCol: [0.78, 0.11, 0.16], shoe: [0.14, 0.10, 0.12], longPants: true };
   const FIELDERS = [
-    { pos: [21.5, 0, 23.0],  skin: [0.80,0.58,0.44] }, // 1B
-    { pos: [11.5, 0, 35.5],  skin: [0.58,0.38,0.26] }, // 2B
-    { pos: [-12.0, 0, 34.8], skin: [0.74,0.52,0.38] }, // SS
-    { pos: [-21.2, 0, 22.8], skin: [0.46,0.29,0.20] }, // 3B
-    { pos: [-44.0, 0, 74.0], skin: [0.78,0.56,0.42] }, // LF
-    { pos: [  0.0, 0, 92.0], skin: [0.54,0.35,0.24] }, // CF
-    { pos: [ 44.0, 0, 74.0], skin: [0.82,0.61,0.47] }, // RF
+    { pos: [21.5, 0, 23.0],  skin: [0.80,0.58,0.44] },
+    { pos: [11.5, 0, 35.5],  skin: [0.58,0.38,0.26] },
+    { pos: [-12.0, 0, 34.8], skin: [0.74,0.52,0.38] },
+    { pos: [-21.2, 0, 22.8], skin: [0.46,0.29,0.20] },
+    { pos: [-44.0, 0, 74.0], skin: [0.78,0.56,0.42] },
+    { pos: [  0.0, 0, 92.0], skin: [0.54,0.35,0.24] },
+    { pos: [ 44.0, 0, 74.0], skin: [0.82,0.61,0.47] },
   ];
 
-  // Emit articulated PBR baseball players synced to pitch/swing phase
+  // Emit 16-bone GPU-skinned PBR baseball players with real torso torque & bent joints
   function emitBaseballPlayers(opaque, tFlight, isHrMode, tCycle, hrDur) {
-    // 1. Pitcher on the mound (z = 18.44 -> strides down mound toward z = 16.9 on delivery)
+    // 1. Skinned Pitcher on mound (stride + torso rotation + whip arm follow-through)
     const pPhase = Math.min(1, tFlight / 0.28);
     const stride = Math.sin(pPhase * Math.PI * 0.5);
-    const armThrow = -1.65 + pPhase * 2.85; // over-the-top release -> follow-through
+    const armThrow = -1.35 + pPhase * 2.55;
     pushPbrPlayer(opaque, {
       ...HOME_KIT,
       x: 0.18, y: 0.25 - stride * 0.08, z: 18.15 - stride * 1.15,
-      yaw: Math.PI, crouch: 0.08 + stride * 0.10, leanX: 0.12 + stride * 0.28,
-      legL: -0.25 - stride * 0.35, legR: 0.18 + stride * 0.38, stanceSpread: 0.14,
-      armLX: armThrow, armLZ: 0.35, // pitching arm (right arm when facing -Z is -X side)
-      armRX: 0.55 - stride * 0.35, armRZ: -0.28, gloveSide: 'R',
+      yaw: Math.PI, crouch: 0.08 + stride * 0.10, leanX: 0.10 + stride * 0.26, twistY: -0.45 + stride * 0.95,
+      legL: -0.22 - stride * 0.38, kneeL: 0.35 + stride * 0.40,
+      legR:  0.18 + stride * 0.38, kneeR: 0.28 + stride * 0.25, stanceSpread: 0.15,
+      armLX: armThrow, armLZ: 0.32, elbowL: 0.65 - pPhase * 0.45,
+      armRX: 0.65 - stride * 0.30, armRZ: -0.32, elbowR: 0.85, gloveSide: 'R',
       skin: [0.78, 0.56, 0.42],
     });
 
-    // 2. Right-Handed Batter in left batter's box (x = -0.96, z = 0.08) with PBR maple bat!
+    // 2. Skinned Right-Handed Batter with hip/shoulder torque & bone-locked maple bat!
     let swingProg = 0;
     if (isHrMode) {
       swingProg = Math.max(0, Math.min(1, (tCycle - (hrDur - 0.16)) / 0.28));
     } else {
-      // Subtle load & check-take during pitch tunnel
-      swingProg = Math.max(0, Math.min(0.28, (tFlight - 0.24) / 0.22));
+      swingProg = Math.max(0, Math.min(0.24, (tFlight - 0.24) / 0.22));
     }
-    const hipTurn = swingProg * 1.45;
+    const hipTurn = swingProg * 1.35;
     pushPbrPlayer(opaque, {
       ...AWAY_KIT,
       x: -0.98, y: 0.0, z: 0.05,
-      yaw: Math.PI * 0.46 + hipTurn,
-      crouch: 0.12, leanX: 0.10, stanceSpread: 0.19,
-      legL: -0.18, legR: 0.18,
-      armLX: 1.05 + swingProg * 0.55, armLZ: 0.25 - swingProg * 0.55,
-      armRX: 1.15 + swingProg * 0.45, armRZ: -0.18 - swingProg * 0.65,
+      yaw: Math.PI * 0.46 + hipTurn * 0.65,
+      twistY: -0.35 + swingProg * 1.15, headYaw: -0.35,
+      crouch: 0.11, leanX: 0.10, stanceSpread: 0.19,
+      legL: -0.16, legR: 0.16,
+      armLX: 0.95 + swingProg * 0.65, armLZ: -0.24 - swingProg * 0.25, elbowL: 1.05 - swingProg * 0.55,
+      armRX: 1.05 + swingProg * 0.55, armRZ:  0.22 - swingProg * 0.30, elbowR: 1.15 - swingProg * 0.65,
       bat: true,
-      batYaw: 0.4 - swingProg * 2.1,
-      batRoll: -0.85 - swingProg * 0.65,
-      batPitch: 0.18 + swingProg * 0.22,
-      batOffX: 0.14 - swingProg * 0.22,
-      batOffY: 0.22 - swingProg * 0.10,
-      batOffZ: 0.16 + swingProg * 0.24,
+      batYaw: 0.25 - swingProg * 1.65,
+      batRoll: -0.42 - swingProg * 0.65,
+      batPitch: 2.15 - swingProg * 0.95,
       skin: [0.62, 0.41, 0.28],
     });
 
-    // 3. Catcher crouching behind home plate (hidden only if camera would clip through head)
+    // 3. Skinned Catcher crouching behind home plate
     if (ui.camMode !== 'catcher') {
       pushPbrPlayer(opaque, {
         ...HOME_KIT,
         x: 0.06, y: 0.0, z: -1.48,
-        yaw: 0.0, crouch: 0.40, leanX: 0.22, stanceSpread: 0.20,
+        yaw: 0.0, crouch: 0.36, leanX: 0.22, stanceSpread: 0.20,
         chestPad: true, helmetCol: [0.08, 0.16, 0.42], capCol: null,
-        armLX: 1.08, armLZ: 0.10, gloveSide: 'L',
-        armRX: 0.45, armRZ: -0.25,
+        armLX: 0.95, armLZ: 0.12, elbowL: 0.65, gloveSide: 'L',
+        armRX: 0.45, armRZ: -0.25, elbowR: 0.85,
         skin: [0.76, 0.55, 0.41],
       });
     } else {
-      // Positioned cleanly in lower-right foreground below Catcher Tunnel lens
       pushPbrPlayer(opaque, {
         ...HOME_KIT,
-        x: 0.52, y: -0.12, z: -1.55,
-        yaw: -0.25, crouch: 0.44, leanX: 0.24, stanceSpread: 0.20,
+        x: 0.54, y: -0.14, z: -1.55,
+        yaw: -0.24, crouch: 0.38, leanX: 0.24, stanceSpread: 0.20,
         chestPad: true, helmetCol: [0.08, 0.16, 0.42], capCol: null,
-        armLX: 1.12, armLZ: 0.18, gloveSide: 'L',
-        armRX: 0.38, armRZ: -0.22,
+        armLX: 1.00, armLZ: 0.16, elbowL: 0.60, gloveSide: 'L',
+        armRX: 0.38, armRZ: -0.22, elbowR: 0.85,
         skin: [0.76, 0.55, 0.41],
       });
     }
 
-    // 4. Defensive Infielders & Outfielders ready in athletic fielding stance
+    // 4. Skinned Defensive Fielders
     for (const f of FIELDERS) {
       const yaw = Math.atan2(-f.pos[0], -f.pos[2]);
       pushPbrPlayer(opaque, {
         ...HOME_KIT,
         x: f.pos[0], y: f.pos[1], z: f.pos[2],
-        yaw, crouch: 0.16, leanX: 0.18, stanceSpread: 0.18,
-        armLX: 0.45, armLZ: 0.22, gloveSide: 'L',
-        armRX: 0.42, armRZ: -0.22,
+        yaw, crouch: 0.15, leanX: 0.16, stanceSpread: 0.18,
+        armLX: 0.42, armLZ: 0.22, elbowL: 0.65, gloveSide: 'L',
+        armRX: 0.40, armRZ: -0.22, elbowR: 0.65,
         skin: f.skin,
       });
     }
@@ -452,10 +453,13 @@ function buildMlb() {
     }
 
     updateCam(focusBall, dt);
+    const mlbExc = (st.mode === 'hr' && st.t > 0.5) ? 1.0 : 0.18;
+    const mlbFocus = ui.camMode === 'catcher' ? 9.5 : (ui.camMode === 'side' ? 17.5 : null);
     renderPbrFrame({
       opaqueList: opaque, transList: trans, towers: TOWERS,
       shadowBounds: [-65, 65, -20, 110, 5, 220], shadowCtr: [0, 0, 35],
       ballPos: focusBall, ballShadowOn: true,
+      excitement: mlbExc, focusDist: mlbFocus,
     });
     projectLabels(labels);
     requestAnimationFrame(tick);
@@ -607,11 +611,11 @@ function buildNba() {
     // Overhead hanging Jumbotron casting specular reflection onto the varnished hardwood!
     { mesh: boxMesh, m: M4.trs(M4.create(), 0, 34, 0, 0,0,0, 16, 7, 10), albedo: [0.06,0.08,0.14], rough: 0.25, emissive: [0.45, 0.72, 1.15] },
   ];
-  // Arena bowl seating stands + Court-side LED ribbon boards + Hoops
+  // Arena bowl animated crowd stands + Court-side LED ribbon boards + Hoops
   for (const s of [-1, 1]) {
     staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 1.4, s*30.5, 0, s < 0 ? 0 : Math.PI, 0, 96, 2.6, 0.4), texA: ledTex, matType: 2, albedo: [1,1,1], rough: 0.3, emissive: [0.14, 0.06, 0.04] });
-    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 8.5, s*44, s*0.48, 0, 0, 124, 22, 2.5), albedo: [0.08, 0.10, 0.15], rough: 0.85 });
-    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), s*66, 8.5, 0, 0.48, s*Math.PI/2, 0, 84, 22, 2.5), albedo: [0.08, 0.10, 0.15], rough: 0.85 });
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 8.5, s*44, s*0.48, 0, 0, 124, 22, 2.5), albedo: [0.08, 0.10, 0.15], rough: 0.85, matType: 4, crowdColA: [0.62,0.08,0.24], crowdColB: [0.92,0.72,0.22], crowdGrid: [130, 22] });
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), s*66, 8.5, 0, 0.48, s*Math.PI/2, 0, 84, 22, 2.5), albedo: [0.08, 0.10, 0.15], rough: 0.85, matType: 4, crowdColA: [0.62,0.08,0.24], crowdColB: [0.92,0.72,0.22], crowdGrid: [92, 22] });
     // Stanchion, orange rim, net
     const hx = s * 41.75, bx = s * 43.0, px = s * 49.0;
     staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), px, 5.5, 0, 0,0,0, 1.4, 11, 1.4), albedo: [0.12,0.14,0.18], rough: 0.35, metal: 0.6, castShadow: true });
@@ -629,7 +633,7 @@ function buildNba() {
   const NYK_KIT = { jersey: [0.11, 0.27, 0.58], pants: [0.11, 0.27, 0.58], accent: [0.96, 0.50, 0.14], shoe: [0.96, 0.52, 0.16], sleeves: false };
   const SKINS = [[0.45,0.28,0.19], [0.60,0.40,0.27], [0.38,0.23,0.16], [0.74,0.53,0.39], [0.52,0.34,0.23]];
 
-  // Emit 5v5 articulated PBR basketball players (active shooter at exact measured ESPN coordinate!)
+  // Emit 5v5 16-bone GPU-skinned PBR basketball players (active shooter at exact measured ESPN coordinate!)
   function emitNbaPlayers(opaque, ev, u) {
     const offKit = ev.side === 'home' ? CLE_KIT : NYK_KIT;
     const defKit = ev.side === 'home' ? NYK_KIT : CLE_KIT;
@@ -640,21 +644,23 @@ function buildNba() {
     const dist = Math.hypot(dx, dz) || 1;
     const yawToRim = Math.atan2(dx, dz);
 
-    // 1. Active Shooter at measured ESPN (sx, sz) with jump-shot elevation & follow-through release
+    // 1. Skinned Active Shooter with authentic jump-shot knee load & gooseneck shooting elbow!
     const jumpCurve = Math.sin(Math.min(1, u / 0.42) * Math.PI);
     const yJump = ev.isDunk ? jumpCurve * 2.8 : jumpCurve * 1.45;
     const armUp = u < 0.55 ? 2.45 : Math.max(0.6, 2.45 - (u - 0.55) * 3.0);
+    const shootElbow = u < 0.15 ? 1.15 : 0.22;
     pushPbrPlayer(opaque, {
       ...offKit, scale: 3.38,
       x: sx, y: yJump, z: sz, yaw: yawToRim,
       crouch: u < 0.08 ? 0.14 : 0.0,
-      armRX: armUp, armRZ: -0.10,
-      armLX: Math.min(2.0, armUp * 0.82), armLZ: 0.16,
-      legL: -jumpCurve * 0.18, legR: jumpCurve * 0.15,
+      armRX: armUp, armRZ: -0.08, elbowR: shootElbow,
+      armLX: Math.min(2.0, armUp * 0.80), armLZ: 0.16, elbowL: 0.65,
+      legL: -jumpCurve * 0.22, kneeL: jumpCurve * 0.45,
+      legR:  jumpCurve * 0.14, kneeR: jumpCurve * 0.35,
       skin: SKINS[0],
     });
 
-    // 2. Closeout Defender contesting ~3.8 ft rim-side with hand high
+    // 2. Skinned Closeout Defender contesting ~3.8 ft rim-side
     const closeDist = Math.min(dist * 0.55, 3.9);
     const cx = sx + (dx / dist) * closeDist;
     const cz = sz + (dz / dist) * closeDist;
@@ -663,17 +669,18 @@ function buildNba() {
       ...defKit, scale: 3.35,
       x: cx, y: contestJump, z: cz, yaw: yawToRim + Math.PI,
       crouch: contestJump > 0.1 ? 0.0 : 0.14,
-      armLX: 2.35, armLZ: 0.15, armRX: 0.65, armRZ: -0.35,
+      armLX: 2.38, armLZ: 0.14, elbowL: 0.18,
+      armRX: 0.65, armRZ: -0.35, elbowR: 0.65,
       skin: SKINS[1],
     });
 
-    // 3. Illustrative Half-Court 4 Offensive Teammates + 4 Help Defenders (avoiding overlap with shooter)
+    // 3. Illustrative Half-Court 4 Offensive Teammates + 4 Help Defenders
     const offSpots = [
-      [s * 18.0,  -4.0], // top of key / ball handler
-      [s * 28.0,  21.0], // right wing / corner
-      [s * 28.0, -21.0], // left wing / corner
-      [s * 36.5,  -7.5], // dunker spot / weakside post
-      [s * 22.0,  13.5], // fallback slot
+      [s * 18.0,  -4.0],
+      [s * 28.0,  21.0],
+      [s * 28.0, -21.0],
+      [s * 36.5,  -7.5],
+      [s * 22.0,  13.5],
     ];
     let placed = 0;
     for (let i = 0; i < offSpots.length && placed < 4; i++) {
@@ -683,16 +690,17 @@ function buildNba() {
       pushPbrPlayer(opaque, {
         ...offKit, scale: 3.30 + (placed % 2) * 0.12,
         x: ox, y: 0, z: oz, yaw: oYaw, crouch: 0.08,
-        armLX: 0.55, armLZ: 0.25, armRX: 0.55, armRZ: -0.25,
+        armLX: 0.52, armLZ: 0.22, elbowL: 0.72,
+        armRX: 0.52, armRZ: -0.22, elbowR: 0.72,
         skin: SKINS[(placed + 2) % SKINS.length],
       });
-      // Paired help defender shaded toward the paint
       const ddx = (hx - ox) * 0.26, ddz = (hz - oz) * 0.26;
       const dxp = ox + ddx, dzp = oz + ddz;
       pushPbrPlayer(opaque, {
         ...defKit, scale: 3.32,
-        x: dxp, y: 0, z: dzp, yaw: Math.atan2(sx - dxp, sz - dzp), crouch: 0.16, stanceSpread: 0.16,
-        armLX: 0.45, armLZ: 0.48, armRX: 0.45, armRZ: -0.48,
+        x: dxp, y: 0, z: dzp, yaw: Math.atan2(sx - dxp, sz - dzp), crouch: 0.16, stanceSpread: 0.18,
+        armLX: 0.42, armLZ: 0.48, elbowL: 0.55,
+        armRX: 0.42, armRZ: -0.48, elbowR: 0.55,
         skin: SKINS[(placed + 3) % SKINS.length],
       });
       placed++;
@@ -702,7 +710,6 @@ function buildNba() {
   // Filter out non-shot events (e.g. turnovers) so every arc is a genuine measured shot attempt!
   const realShots = DATA.events.filter(ev => ev.made || ev.isMiss);
 
-  // Build exact parabolic 3D shot arc tubes for all real ESPN shots
   function evalShot(ev, u) {
     const x0 = ev.from[0], z0 = ev.from[1], x1 = ev.to[0], z1 = ev.to[1];
     const y0 = ev.isDunk ? 8.8 : 7.8;
@@ -779,6 +786,7 @@ function buildNba() {
     const cur = shotObjs[st.idx];
     const u = Math.min(1, st.t / (shotDur * 0.78));
     const ball = evalShot(cur.ev, u);
+    const isSplash = (st.mode !== 'all' && u > 0.78 && cur.ev.made);
 
     if (st.mode === 'all') {
       for (const s of shotObjs) {
@@ -790,7 +798,6 @@ function buildNba() {
       hudSecondary.textContent = 'Gold = CLE Make · Cyan = NYK Make · Rose = Miss';
       bannerTop.style.opacity = '0';
     } else {
-      // Articulated 5v5 PBR players on the active half-court!
       emitNbaPlayers(opaque, cur.ev, u);
       const showCount = st.mode === 'barrage' ? 5 : 1;
       for (let k = 0; k < showCount; k++) {
@@ -807,17 +814,20 @@ function buildNba() {
       const shotKind = cur.ev.isDunk ? 'DUNK' : (cur.ev.is3 ? '3PT' : '2PT');
       const astStr = cur.ev.assister ? ' (Ast: ' + cur.ev.assister + ')' : '';
       hudSecondary.textContent = cur.ev.shooter + ' · ' + cur.ev.distFt.toFixed(0) + ' ft ' + shotKind + (cur.ev.made ? ' MAKE' : ' MISS') + astStr;
-      if (u > 0.82 && cur.ev.made) {
+      if (isSplash) {
         bannerPill.textContent = (cur.ev.is3 ? 'SPLASH 3PT · ' : 'BUCKET · ') + cur.ev.shooter + ' (' + cur.ev.distFt.toFixed(0) + ' ft)';
         bannerTop.style.opacity = '1';
       } else bannerTop.style.opacity = '0';
     }
 
     updateCam(st.mode === 'all' ? [0, 5, 0] : ball, dt);
+    const nbaFocus = (st.mode !== 'all' && ui.camMode === 'baseline') ? Math.hypot(ui.camEye[0]-cur.ev.from[0], ui.camEye[1]-5.0, ui.camEye[2]-cur.ev.from[1]) : null;
     renderPbrFrame({
       opaqueList: opaque, transList: trans, towers: TOWERS,
       shadowBounds: [-58, 58, -36, 36, 4, 120], shadowCtr: [0, 0, 0],
       ballPos: ball, ballShadowOn: st.mode !== 'all',
+      excitement: isSplash ? 1.0 : 0.25,
+      focusDist: nbaFocus,
     });
     projectLabels(labels);
     requestAnimationFrame(tick);
@@ -830,7 +840,7 @@ function buildNba() {
     title: 'FIELD · NBA Varnished-Hardwood 3D Shot Barrage (Broadcast PBR)',
     brandSub: 'NBA Hardwood PBR',
     matchBadgeHtml: `<div class="score-bug mono"><span class="swatch" style="background:#38bdf8"></span><strong>NYK</strong><span style="color:var(--primary);font-weight:700;">@</span><strong>CLE</strong><span class="swatch" style="background:#e5a93c"></span><span class="muted">Rocket Arena</span></div>`,
-    provenanceHtml: `<span class="p-badge p-meas">SHOOTER & SHOTS: MEASURED ESPN 401910160</span><span class="p-badge p-inf">9 OTHERS: ILLUSTRATIVE SPACING</span><span class="p-badge p-proc">ARENA: PBR</span>`,
+    provenanceHtml: `<span class="p-badge p-meas">SHOOTER & SHOTS: MEASURED ESPN 401910160</span><span class="p-badge p-inf">9 OTHERS: SKINNED SPACING</span><span class="p-badge p-proc">CROWD · DoF</span>`,
     camButtonsHtml: `
       <button data-cam="arena" class="cam-btn is-active">Broadcast Arena</button>
       <button data-cam="baseline" class="cam-btn">Baseline Gloss</button>

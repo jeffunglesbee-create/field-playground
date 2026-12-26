@@ -97,10 +97,10 @@ function buildSoccerAR() {
   // Anfield-inspired crimson & slate architectural bowl + LED boards + Goals
   for (const s of [-1, 1]) {
     staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 0.55, s*36.5, 0,0,0, 104, 1.05, 0.35), albedo: [0.65,0.08,0.12], emissive: [0.45,0.06,0.10], rough: 0.3 });
-    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 5.2, s*47, s*0.44, 0, 0, 114, 13, 2.5), albedo: [0.18,0.07,0.09], rough: 0.85 });
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 5.2, s*47, s*0.44, 0, 0, 114, 13, 2.5), albedo: [0.18,0.07,0.09], rough: 0.85, matType: 4, crowdColA: [0.84,0.10,0.14], crowdColB: [0.95,0.96,0.98], crowdGrid: [150, 22] });
     staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 21.0, s*57, s*-0.08, 0, 0, 118, 0.7, 16), albedo: [0.09,0.11,0.15], rough: 0.45, metal: 0.55 });
     const ry = s * Math.PI * 0.5;
-    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), s*64.5, 5.2, 0, 0.44, ry, 0, 86, 13, 2.5), albedo: [0.22,0.07,0.09], rough: 0.85 });
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), s*64.5, 5.2, 0, 0.44, ry, 0, 86, 13, 2.5), albedo: [0.22,0.07,0.09], rough: 0.85, matType: 4, crowdColA: [0.84,0.10,0.14], crowdColB: [0.95,0.96,0.98], crowdGrid: [115, 22] });
     staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), s*72, 21.0, 0, -0.08, ry, 0, 90, 0.7, 16), albedo: [0.09,0.11,0.15], rough: 0.45, metal: 0.55 });
 
     // 3D Goal frame + fine net box
@@ -250,10 +250,14 @@ function buildSoccerAR() {
     }
 
     updateCam(cur.ev, dt);
+    const isGoalCheer = (st.mode !== 'all' && cur.ev.outcome === 'goal' && u > 0.72);
+    const socFocus = Math.hypot(ui.camEye[0]-cur.ev.from[0], ui.camEye[1]-1.2, ui.camEye[2]-cur.ev.from[1]);
     renderPbrFrame({
       opaqueList: opaque, transList: trans, towers: TOWERS,
       shadowBounds: [-60, 60, -40, 40, 5, 160], shadowCtr: [0, 0, 0],
       ballPos: ball, ballShadowOn: st.mode !== 'all',
+      excitement: isGoalCheer ? 1.0 : 0.22,
+      focusDist: st.mode === 'all' ? null : socFocus,
     });
     projectLabels(labels);
     requestAnimationFrame(tick);
@@ -411,23 +415,25 @@ function buildNflWeatherTwin() {
   const dropMesh = makeBox(0.08, 1.0, 0.08);
 
   const TOWERS = [[-68, 44, -44], [68, 44, -44], [-68, 44, 44], [68, 44, 44]];
-  const stadiumList = [];
+  const stadiumStands = [];
+  const stadiumStatic = [];
   for (const s of [-1, 1]) {
-    stadiumList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 7.5, s*56, s*0.46, 0, 0, 146, 18, 3), albedo: [0.11,0.14,0.20], rough: 0.85 });
-    stadiumList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 22, s*60, s*-0.08, 0, 0, 150, 0.9, 20), albedo: [0.09,0.11,0.16], rough: 0.45, metal: 0.55 });
+    stadiumStands.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 7.5, s*56, s*0.46, 0, 0, 146, 18, 3), albedo: [0.11,0.14,0.20], rough: 0.85, matType: 4, crowdGrid: [180, 24] });
+    stadiumStatic.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 22, s*60, s*-0.08, 0, 0, 150, 0.9, 20), albedo: [0.09,0.11,0.16], rough: 0.45, metal: 0.55 });
     const ry = s * Math.PI * 0.5;
-    stadiumList.push({ mesh: boxMesh, m: M4.trs(M4.create(), s*80, 7.5, 0, 0.46, ry, 0, 96, 18, 3), albedo: [0.11,0.14,0.20], rough: 0.85 });
+    stadiumStands.push({ mesh: boxMesh, m: M4.trs(M4.create(), s*80, 7.5, 0, 0.46, ry, 0, 96, 18, 3), albedo: [0.11,0.14,0.20], rough: 0.85, matType: 4, crowdGrid: [120, 24] });
     const gx = s * 60;
     const yp = [0.98, 0.82, 0.10], ye = [0.22, 0.16, 0.01];
-    stadiumList.push({ mesh: postMesh, m: M4.trs(M4.create(), gx, 1.65, 0, 0,0,0, 1.2, 3.3, 1.2), albedo: yp, emissive: ye, rough: 0.28, metal: 0.4, castShadow: true });
-    stadiumList.push({ mesh: postMesh, m: M4.trs(M4.create(), gx, 3.3, 0, Math.PI/2,0,0, 1.0, 6.2, 1.0), albedo: yp, emissive: ye, rough: 0.28, metal: 0.4 });
-    stadiumList.push({ mesh: postMesh, m: M4.trs(M4.create(), gx, 8.3, -3.1, 0,0,0, 0.85, 10.0, 0.85), albedo: yp, emissive: ye, rough: 0.28, metal: 0.4, castShadow: true });
-    stadiumList.push({ mesh: postMesh, m: M4.trs(M4.create(), gx, 8.3,  3.1, 0,0,0, 0.85, 10.0, 0.85), albedo: yp, emissive: ye, rough: 0.28, metal: 0.4, castShadow: true });
+    stadiumStatic.push({ mesh: postMesh, m: M4.trs(M4.create(), gx, 1.65, 0, 0,0,0, 1.2, 3.3, 1.2), albedo: yp, emissive: ye, rough: 0.28, metal: 0.4, castShadow: true });
+    stadiumStatic.push({ mesh: postMesh, m: M4.trs(M4.create(), gx, 3.3, 0, Math.PI/2,0,0, 1.0, 6.2, 1.0), albedo: yp, emissive: ye, rough: 0.28, metal: 0.4 });
+    stadiumStatic.push({ mesh: postMesh, m: M4.trs(M4.create(), gx, 8.3, -3.1, 0,0,0, 0.85, 10.0, 0.85), albedo: yp, emissive: ye, rough: 0.28, metal: 0.4, castShadow: true });
+    stadiumStatic.push({ mesh: postMesh, m: M4.trs(M4.create(), gx, 8.3,  3.1, 0,0,0, 0.85, 10.0, 0.85), albedo: yp, emissive: ye, rough: 0.28, metal: 0.4, castShadow: true });
   }
   for (const [tx, ty, tz] of TOWERS) {
-    stadiumList.push({ mesh: postMesh, m: M4.trs(M4.create(), tx, ty*0.5, tz, 0,0,0, 5, ty, 5), albedo: [0.18,0.20,0.25], rough: 0.45, metal: 0.7 });
-    stadiumList.push({ mesh: boxMesh, m: M4.trs(M4.create(), tx, ty, tz, 0.4, Math.atan2(-tx,-tz), 0, 7, 2.8, 1.0), albedo: [1,1,1], emissive: [6.5,6.8,7.6], rough: 0.2 });
+    stadiumStatic.push({ mesh: postMesh, m: M4.trs(M4.create(), tx, ty*0.5, tz, 0,0,0, 5, ty, 5), albedo: [0.18,0.20,0.25], rough: 0.45, metal: 0.7 });
+    stadiumStatic.push({ mesh: boxMesh, m: M4.trs(M4.create(), tx, ty, tz, 0.4, Math.atan2(-tx,-tz), 0, 7, 2.8, 1.0), albedo: [1,1,1], emissive: [6.5,6.8,7.6], rough: 0.2 });
   }
+  const stadiumList = [...stadiumStands, ...stadiumStatic];
 
   // Interactive Weather, View Mode & Game State
   const st = { gameIdx: 0, mode: 'all', windMph: 14, windDeg: 25, precip: 'clear', t: 0.35, animPhase: 0 };
@@ -439,6 +445,10 @@ function buildNflWeatherTwin() {
     const bug = document.getElementById('nflScoreBug');
     if (bug) {
       bug.innerHTML = '<span class="swatch" style="background:' + g.awayPal.hex + '"></span><strong>' + g.away + ' @ ' + g.home + '</strong><span class="swatch" style="background:' + g.homePal.hex + '"></span><span class="muted">2022 W2</span>';
+    }
+    for (const sb of stadiumStands) {
+      sb.crowdColA = g.homePal.rgb;
+      sb.crowdColB = g.awayPal.rgb;
     }
   }
   function rebuildGameMeshes() {
@@ -666,6 +676,7 @@ function buildNflWeatherTwin() {
     renderPbrFrame({
       opaqueList: opaque, transList: trans, towers: TOWERS,
       shadowBounds: [-72, 72, -45, 45, 5, 190], shadowCtr: [0, 0, 0],
+      excitement: focusD.isTD ? 0.95 : 0.22,
     });
     projectLabels(labels.slice(0, 6));
     requestAnimationFrame(tick);
@@ -678,7 +689,7 @@ function buildNflWeatherTwin() {
     title: 'FIELD · NFL 3D Drive/EPA Sculpture & Skycam Weather Twin (Broadcast PBR)',
     brandSub: 'NFL Drive + Weather PBR',
     matchBadgeHtml: `<div id="nflScoreBug" class="score-bug mono"><span class="swatch" style="background:#06b6d4"></span><strong>MIA @ BAL</strong><span class="swatch" style="background:#a855f7"></span><span class="muted">2022 W2</span></div>`,
-    provenanceHtml: `<span class="p-badge p-meas">MEASURED DRIVES & EPA · NFLVERSE 2022 W2</span><span class="p-badge p-inf">WEATHER TWIN: INTERACTIVE</span>`,
+    provenanceHtml: `<span class="p-badge p-meas">MEASURED DRIVES & EPA · NFLVERSE 2022 W2</span><span class="p-badge p-inf">WEATHER TWIN · CROWD · DoF</span>`,
     camButtonsHtml: `
       <button data-cam="skycam" class="cam-btn is-active">Skycam Orbit</button>
       <button data-cam="broadcast" class="cam-btn">Broadcast 50</button>
