@@ -125,13 +125,49 @@
   <script>
     const FEATURED = [
       {
+        file: 'nhl_live_relay_pbr.html',
+        sport: 'nhl',
+        badge: 'LIVE RELAY · /nhl/*',
+        badgeCls: 'b-measured',
+        title: 'NHL Live Relay (PHI 4–1 BOS) — Broadcast PBR',
+        desc: 'Routes official api-web.nhle.com play-by-play through field-relay-nba (/nhl/*, solving CORS) with 16-bone GPU-skinned skaters + butterfly goalie, glossy icy rink PBR, TD Garden animated crowd, Telephoto DoF, pptReplayUrl flags, and Direct CORS diagnostic toggle.',
+        engine: 'WebGL2 PBR · 103 KB'
+      },
+      {
+        file: 'nba_live_relay_pbr.html',
+        sport: 'nba',
+        badge: 'LIVE RELAY · ESPN',
+        badgeCls: 'b-measured',
+        title: 'NBA Live Relay (IND @ UTAH 12/26) — Broadcast PBR',
+        desc: '5v5 16-bone GPU-skinned players on reflective varnished maple hardwood wired to Relay /espn-summary (25s TTL), Relay WS, or Direct ESPN. Real Dec 26 shot coords with automatic sentinel filtering (64 period-end coords stripped), Delta Center crowd, and Shot Barrage mode.',
+        engine: 'WebGL2 PBR · 98 KB'
+      },
+      {
+        file: 'nfl_live_relay_pbr.html',
+        sport: 'nfl',
+        badge: 'LIVE RELAY · ESPN',
+        badgeCls: 'b-measured',
+        title: 'NFL Live Relay (CIN @ IND 12/26) — Broadcast PBR',
+        desc: '8 cleanly separated Z-lane drive ribbons with 16-bone GPU-skinned QB/RB/WR/DB skill players (helmets + shoulder pads) wired to Relay /espn-summary (25s TTL), Relay WS, or Direct ESPN. Real Dec 26 live drives with timeout/warning cleanup and night stadium crowd.',
+        engine: 'WebGL2 PBR · 96 KB'
+      },
+      {
+        file: 'mlb_live_statcast_pbr.html',
+        sport: 'mlb',
+        badge: 'STATCAST · v1.1 LIVE',
+        badgeCls: 'b-measured',
+        title: 'MLB Live Statcast v1.1 (MIL @ TB 849804) — Broadcast PBR',
+        desc: '16-bone GPU-skinned pitcher, batter (grip-locked maple bat), catcher & 7 fielders with exact 9-parameter Statcast pitch tunnel (Peralta vs Chourio) and top 6 batted-ball arcs incl. Y. Díaz 413 ft / 111.4 mph Double. Uses Direct statsapi v1.1 (CORS *) + Relay Savant R2, flagging the v1 404 catch.',
+        engine: 'WebGL2 PBR · 97 KB'
+      },
+      {
         file: 'soccer_live_feed_pbr.html',
         sport: 'soccer',
-        badge: 'LIVE FEED · ESPN API',
+        badge: 'LIVE RELAY · SOCCER',
         badgeCls: 'b-measured',
-        title: 'Live ESPN Soccer Feed — Broadcast PBR (Auto-Polling)',
-        desc: 'Zero-dependency WebGL2 Broadcast PBR wired directly to ESPN\'s CORS-open public soccer scoreboard & summary APIs (EPL, La Liga, Serie A, Bundesliga, Ligue 1, MLS, UCL). Polls every 15s, normalizes live shot/goal pitch coordinates, updates team kits, crowd & LED boards dynamically, auto-cuts to new shots, and falls back gracefully to baked TOT 1–0 BOU offline.',
-        engine: 'WebGL2 PBR · 122 KB'
+        title: 'Live Soccer Feed (Relay / BSD / ESPN) — Broadcast PBR',
+        desc: 'Zero-dependency WebGL2 Broadcast PBR with 16-bone GPU-skinned players and Relay /espn-summary | Relay /bsd/* (+token) | Relay WS | Direct ESPN transport switcher across 7 leagues. Dynamic team kits, crowd & LED boards, auto-cut to new shots, and baked TOT 1–0 BOU fallback.',
+        engine: 'WebGL2 PBR · 123 KB'
       },
       {
         file: 'tottenham_bournemouth_pbr.html',

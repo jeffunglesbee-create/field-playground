@@ -1,0 +1,1978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<link rel="icon" href="data:," />
+<title>FIELD · MLB Live Statcast v1.1 (MIL @ TB 849804) — Broadcast PBR</title>
+<style>
+  :root {
+    --bg: #080d17; --card: #0f1726; --card2: #162135; --border: #24334d;
+    --fg: #edf3fa; --muted: #8ea1bd; --primary: #38bdf8; --primary-fg: #04131f;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden;
+    background: var(--bg); color: var(--fg);
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 12px; -webkit-font-smoothing: antialiased; user-select: none;
+  }
+  body { display: flex; flex-direction: column; }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+  header {
+    flex-shrink: 0; border-bottom: 1px solid var(--border); background: var(--card);
+    padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top));
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .h-left, .h-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .back-link { color: var(--primary); text-decoration: none; font-weight: 600; padding-right: 4px; }
+  .back-link:hover { text-decoration: underline; }
+  .brand { display: flex; align-items: center; gap: 6px; font-weight: 700; letter-spacing: -0.01em; }
+  .dot-live { width: 8px; height: 8px; border-radius: 999px; background: #34d399; display: inline-block; box-shadow: 0 0 8px rgba(52,211,153,0.65); }
+  .score-bug {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px;
+  }
+  .swatch { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+  #calloutPill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 3px 9px;
+    max-width: 440px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  @media (max-width: 900px) { #calloutPill { display: none; } }
+  .seg { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 2px; gap: 2px; }
+  button {
+    font: inherit; cursor: pointer; border: none; background: transparent; color: var(--muted);
+    border-radius: 5px; transition: 120ms ease; -webkit-tap-highlight-color: transparent;
+  }
+  button:hover { color: var(--fg); }
+  .rmode-btn { padding: 4px 8px; font-weight: 500; }
+  .rmode-btn.is-active, .spd-btn.is-active, .mode-btn.is-active {
+    background: var(--primary); color: var(--primary-fg); font-weight: 700;
+  }
+  #toggleInspector {
+    padding: 5px 10px; border: 1px solid var(--border); background: var(--bg); color: var(--fg); font-weight: 500; border-radius: 7px;
+  }
+  #toggleInspector:hover { background: var(--card2); }
+  #fpsBadge { color: var(--muted); padding: 0 4px; }
+
+  main { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; background: #000; }
+  canvas#gl { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas#gl:active { cursor: grabbing; }
+  #labelsLayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
+  .tag3d {
+    position: absolute; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap;
+    font-size: 11px; line-height: 1.2; font-weight: 600; padding: 2px 7px; border-radius: 5px;
+    background: rgba(10,17,32,0.84); border: 1px solid rgba(148,163,184,0.38); color: #f8fafc;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.85); will-change: transform;
+  }
+  .tag3d.gold { background: rgba(250,204,21,0.92); border-color: #fff; color: #09111f; text-shadow: none; }
+  .tag3d.cyan { background: rgba(14,116,144,0.88); border-color: rgba(56,189,248,0.75); color: #f0f9ff; }
+  .tag3d.rose { background: rgba(136,19,55,0.86); border-color: rgba(251,113,133,0.7); color: #fff1f2; }
+
+  .wipe-line {
+    position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,0.92);
+    box-shadow: 0 0 12px rgba(0,0,0,0.75), 0 0 2px #fff; pointer-events: none; z-index: 20;
+  }
+  .wipe-handle {
+    position: absolute; top: 50%; transform: translate(-50%, -50%);
+    width: 36px; height: 36px; border-radius: 9999px; background: rgba(15,23,42,0.9); color: #fff;
+    border: 2px solid rgba(255,255,255,0.92); display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; letter-spacing: -1px; cursor: ew-resize; pointer-events: auto;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.55); touch-action: none;
+  }
+  .wipe-badge {
+    position: absolute; top: 12px; padding: 4px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+    pointer-events: none; z-index: 21; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  #bannerTop {
+    pointer-events: none; position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 25; transition: opacity 260ms ease;
+  }
+  .banner-pill {
+    padding: 5px 14px; border-radius: 999px; font-weight: 700; letter-spacing: 0.04em;
+    display: flex; align-items: center; gap: 8px; white-space: nowrap;
+    background: rgba(11,18,32,0.86); color: #f8fafc;
+    border: 1px solid rgba(56,189,248,0.45); box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  #telemetryHud {
+    pointer-events: none; position: absolute; bottom: 12px; left: 12px; z-index: 20;
+    display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 24px);
+  }
+  .hud-pill {
+    padding: 3px 8px; border-radius: 5px; background: rgba(11,18,32,0.80); color: #e2e8f0;
+    border: 1px solid rgba(148,163,184,0.3); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  }
+  .hud-pill-blue { color: #93c5fd; border-color: rgba(56,189,248,0.35); }
+  .hud-pill-gold { color: #fde047; border-color: rgba(250,204,21,0.4); }
+
+  #inspectorDrawer {
+    position: absolute; top: 12px; right: 12px; z-index: 30;
+    width: 272px; max-width: calc(100% - 24px); max-height: calc(100% - 24px); overflow-y: auto;
+    border-radius: 10px; border: 1px solid var(--border); background: rgba(15,23,38,0.94); padding: 12px;
+    box-shadow: 0 18px 42px rgba(0,0,0,0.6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .ins-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 6px; font-weight: 600; }
+  .ins-row { display: flex; flex-direction: column; gap: 3px; }
+  .ins-lbl { display: flex; justify-content: space-between; align-items: center; }
+  .ins-sec { border-top: 1px solid var(--border); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .ins-chk { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+  select {
+    background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+    border-radius: 5px; padding: 3px 6px; font: inherit;
+  }
+  input[type="range"] { accent-color: var(--primary); width: 100%; margin: 0; }
+  #errBox {
+    position: absolute; inset: 16px; z-index: 50; border-radius: 8px;
+    border: 1px solid rgba(239,68,68,0.6); background: rgba(6,10,18,0.95);
+    padding: 16px; color: #fecaca; overflow: auto;
+  }
+
+  footer {
+    flex-shrink: 0; border-top: 1px solid var(--border); background: var(--card);
+    padding: 8px 12px; padding-bottom: max(8px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .tr-row1 { display: flex; align-items: center; gap: 10px; }
+  #btnPlay {
+    width: 34px; height: 28px; flex-shrink: 0; border-radius: 6px;
+    background: var(--primary); color: var(--primary-fg); font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .scrub-wrap { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+  input[type="range"].scrubber { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
+  input[type="range"].scrubber::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: rgba(148,163,184,0.32); }
+  input[type="range"].scrubber::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 15px; height: 15px; border-radius: 999px;
+    background: var(--primary); border: 2px solid #fff; margin-top: -4.5px; box-shadow: 0 1px 5px rgba(0,0,0,0.45);
+  }
+  .spd-btn, .mode-btn { padding: 3px 7px; }
+  .tr-row2 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .cam-strip { display: flex; align-items: center; gap: 5px; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  .cam-strip::-webkit-scrollbar { display: none; }
+  .cam-btn, .light-btn, .chip-btn {
+    flex-shrink: 0; padding: 3px 9px; border-radius: 5px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+  }
+  .cam-btn.is-active, .light-btn.is-active, .chip-btn.is-active {
+    border-color: var(--primary); background: var(--primary); color: var(--primary-fg); font-weight: 700;
+  }
+  .prov-strip { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; font-size: 11px; }
+  .prov-strip::-webkit-scrollbar { display: none; }
+  .p-badge { padding: 2px 7px; border-radius: 4px; white-space: nowrap; border: 1px solid transparent; }
+  .p-meas { background: rgba(16,185,129,0.14); color: #34d399; border-color: rgba(16,185,129,0.32); font-weight: 600; }
+  .p-inf  { background: rgba(245,158,11,0.14); color: #fbbf24; border-color: rgba(245,158,11,0.32); }
+  .p-proc { background: rgba(56,189,248,0.14); color: #38bdf8; border-color: rgba(56,189,248,0.32); }
+</style>
+</head>
+<body>
+  <header>
+    <div class="h-left">
+      <a class="back-link" href="./" title="Back to FIELD 3D Gallery">← Gallery</a>
+      <div class="brand">
+        <span class="dot-live"></span>
+        <span>FIELD</span>
+        <span class="muted" style="font-weight:400;">MLB STATCAST · v1.1 PBR</span>
+      </div>
+      <div class="score-bug mono"><span class="swatch" style="background:#002d62"></span><strong>MIL 2–3 TB</strong><span class="swatch" style="background:#38bdf8"></span><span class="muted">849804</span></div>
+      <div id="calloutPill"><span class="muted">Live PBR Scene</span></div>
+    </div>
+    <div class="h-right">
+      <div class="seg" role="group" aria-label="Render mode">
+        <button data-rmode="0" class="rmode-btn is-active">Broadcast PBR</button>
+        <button data-rmode="2" class="rmode-btn">Split A/B</button>
+        <button data-rmode="1" class="rmode-btn">Flat Baseline</button>
+      </div>
+      <button id="toggleInspector">PBR Controls</button>
+      <span id="fpsBadge" class="mono">-- fps</span>
+    </div>
+  </header>
+
+  <main>
+    <canvas id="gl"></canvas>
+    <div id="labelsLayer"></div>
+    <div id="wipeOverlay" class="hidden">
+      <div id="wipeLine" class="wipe-line" style="left:50%">
+        <div id="wipeHandle" class="wipe-handle" title="Drag to compare Flat Baseline vs Broadcast PBR">◀▶</div>
+      </div>
+      <div class="wipe-badge" style="left:12px; background:rgba(15,23,42,0.76); color:#cbd5e1; border:1px solid rgba(148,163,184,0.35);">
+        Flat Baseline · No IBL / No Shadows
+      </div>
+      <div class="wipe-badge" style="right:12px; background:rgba(15,23,42,0.82); color:#38bdf8; border:1px solid rgba(56,189,248,0.45);">
+        Broadcast PBR · Skinned + Crowd + DoF + ACES
+      </div>
+    </div>
+    <div id="bannerTop" style="opacity:0;"><div id="bannerPill" class="banner-pill"></div></div>
+    <div id="telemetryHud" class="mono">
+      <span id="hudPrimary" class="hud-pill">--</span>
+      <span id="hudSecondary" class="hud-pill hud-pill-blue">--</span>
+    </div>
+    <aside id="inspectorDrawer" class="hidden">
+      <div class="ins-head">
+        <span>Broadcast PBR Controls</span>
+        <button id="closeInspector" style="padding:2px 6px;">✕</button>
+      </div>
+      <div class="ins-row">
+        <div class="ins-lbl"><span class="muted">Dew / Dirt Sheen</span><span id="valWetness" class="mono">46%</span></div>
+        <input id="slWetness" type="range" min="0" max="100" value="46" />
+      </div>
+      <div class="ins-row">
+        <div class="ins-lbl"><span class="muted">HDR Bloom</span><span id="valBloom" class="mono">58%</span></div>
+        <input id="slBloom" type="range" min="0" max="100" value="58" />
+      </div>
+      <div class="ins-row">
+        <div class="ins-lbl"><span class="muted">Exposure (EV)</span><span id="valExposure" class="mono">1.10</span></div>
+        <input id="slExposure" type="range" min="65" max="165" value="110" />
+      </div>
+      <div class="ins-row">
+        <div class="ins-lbl"><span class="muted">Telephoto Depth-of-Field</span><span id="valDof" class="mono">44%</span></div>
+        <input id="slDof" type="range" min="0" max="100" value="44" />
+      </div>
+      
+      <div class="ins-sec">
+        <label class="ins-chk"><span class="muted">Camera Depth-of-Field (Bokeh)</span><input id="chkDof" type="checkbox" checked /></label>
+        <label class="ins-chk"><span class="muted">PCF Soft Shadows (2048px)</span><input id="chkShadows" type="checkbox" checked /></label>
+        <label class="ins-chk"><span class="muted">3D Callout Labels</span><input id="chkLabels" type="checkbox" checked /></label>
+      </div>
+      <div class="ins-sec muted" style="font-size:11px;line-height:1.35;">
+        Drag canvas to orbit · Scroll/pinch to zoom · Space to play/pause
+      </div>
+    </aside>
+    <div id="errBox" class="hidden mono"></div>
+  </main>
+
+  <footer>
+    <div class="tr-row1">
+      <button id="btnPlay" title="Play / Pause (Space)">❚❚</button>
+      <div class="scrub-wrap">
+        <input id="scrubber" type="range" min="0" max="1000" value="0" class="scrubber" />
+      </div>
+      
+      <select id="selSource">
+        <option value="direct" selected>Direct v1.1 (200 CORS *)</option>
+        <option value="relay_savant">Relay Savant R2 + v1.1</option>
+        <option value="relay_v1">Relay /mlb-stats/v1 (404 !)</option>
+      </select>
+      <button id="btnPoll" class="mode-btn">↻ Poll</button>
+      <div class="seg">
+        <button data-mode="tunnel" class="mode-btn is-active">Pitch Tunnel (5)</button>
+        <button data-mode="hits" class="mode-btn">Batted Balls (6)</button>
+      </div>
+    </div>
+    <div class="tr-row2">
+      <div class="cam-strip">
+        <span class="muted">Cam:</span>
+        
+      <button data-cam="ump" class="cam-btn is-active">Umpire Tunnel</button>
+      <button data-cam="side" class="cam-btn">Side Release</button>
+      <button data-cam="of" class="cam-btn">413ft Hit Arc</button>
+      <button data-cam="top" class="cam-btn">Ballpark Top</button>
+      <button data-cam="orbit" class="cam-btn">Free Orbit</button>
+        <span style="color:var(--border);margin:0 2px;">|</span>
+        <span class="muted">Light:</span>
+        <button data-light="night" class="light-btn is-active">Night</button>
+        <button data-light="dusk" class="light-btn">Dusk</button>
+        <button data-light="day" class="light-btn">Daylight</button>
+      </div>
+      <div class="prov-strip"><span class="p-badge p-meas">DIRECT statsapi.mlb.com/api/v1.1/feed/live (CORS *)</span><span class="p-badge p-inf">16-BONE SKINNED PITCHER/BATTER/FIELDERS</span><span class="p-badge p-proc">CROWD · DoF</span></div>
+    </div>
+  </footer>
+
+<script>
+(function () {
+  'use strict';
+  const DATA = {"meta":{"gamePk":"849804","ab":"F. Peralta vs J. Chourio","label":"MIL 2–3 TB · 849804"},"pitches":[{"ty":"FF","nm":"4-Seam FB","res":"Ball","mph":96.9,"x0":-3.559,"y0":50.003,"z0":5.467,"vx":5.944,"vy":-141.018,"vz":-2.263,"ax":-9.679,"ay":32.143,"az":-12.345,"px":-2.049,"pz":3.857},{"ty":"FF","nm":"4-Seam FB","res":"Called Strike","mph":95.7,"x0":-3.336,"y0":50.007,"z0":5.27,"vx":11.023,"vy":-138.93,"vz":-4.713,"ax":-9.385,"ay":31.696,"az":-12.426,"px":0.062,"pz":2.723},{"ty":"FF","nm":"4-Seam FB","res":"Foul","mph":97.5,"x0":-3.312,"y0":50.002,"z0":5.246,"vx":10.92,"vy":-141.455,"vz":-6.35,"ax":-7.614,"ay":33.573,"az":-11.252,"px":0.116,"pz":2.244},{"ty":"CH","nm":"Changeup","res":"Ball","mph":90.3,"x0":-3.343,"y0":50.006,"z0":5.026,"vx":15.667,"vy":-130.359,"vz":-6.68,"ax":-21.526,"ay":28.987,"az":-25.493,"px":1.127,"pz":0.489},{"ty":"FF","nm":"4-Seam FB","res":"In Play","mph":97.5,"x0":-3.341,"y0":50.005,"z0":5.342,"vx":10.26,"vy":-141.583,"vz":-4.426,"ax":-9.443,"ay":35.505,"az":-10.469,"px":-0.263,"pz":3.075}],"hits":[{"ev":"Double","p":"B. Woodruff","b":"Y. Díaz","dist":413,"mph":111.4,"la":19,"cx":112.14,"cy":49.6},{"ev":"Flyout","p":"C. Sulser","b":"C. Yelich","dist":385,"mph":104.7,"la":29,"cx":120.95,"cy":43.66},{"ev":"Double","p":"C. Sulser","b":"J. Chourio","dist":353,"mph":99,"la":24,"cx":176.91,"cy":66.16},{"ev":"Lineout","p":"R. Gasser","b":"V. Mesa Jr.","dist":349,"mph":100.7,"la":18,"cx":100.15,"cy":61.19},{"ev":"Flyout","p":"F. Peralta","b":"J. Bauers","dist":334,"mph":94.3,"la":25,"cx":51.23,"cy":86.56},{"ev":"Lineout","p":"F. Peralta","b":"S. Frelick","dist":324,"mph":90.7,"la":31,"cx":38.76,"cy":105.27}]};
+  const errBox = document.getElementById('errBox');
+  function showErr(m) { errBox.textContent = String(m); errBox.classList.remove('hidden'); }
+  window.addEventListener('error', (e) => showErr('Runtime error: ' + (e.message || e.error)));
+
+  // ---- Linear Algebra ----
+  const M4 = {
+    create: () => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]),
+    identity(o) { o.fill(0); o[0]=o[5]=o[10]=o[15]=1; return o; },
+    multiply(o, a, b) {
+      const a00=a[0],a01=a[1],a02=a[2],a03=a[3], a10=a[4],a11=a[5],a12=a[6],a13=a[7],
+            a20=a[8],a21=a[9],a22=a[10],a23=a[11], a30=a[12],a31=a[13],a32=a[14],a33=a[15];
+      for (let i = 0; i < 4; i++) {
+        const b0=b[i*4], b1=b[i*4+1], b2=b[i*4+2], b3=b[i*4+3];
+        o[i*4]   = b0*a00 + b1*a10 + b2*a20 + b3*a30;
+        o[i*4+1] = b0*a01 + b1*a11 + b2*a21 + b3*a31;
+        o[i*4+2] = b0*a02 + b1*a12 + b2*a22 + b3*a32;
+        o[i*4+3] = b0*a03 + b1*a13 + b2*a23 + b3*a33;
+      }
+      return o;
+    },
+    perspective(o, fovy, aspect, near, far) {
+      const f = 1.0 / Math.tan(fovy * 0.5);
+      o.fill(0);
+      o[0] = f / aspect; o[5] = f;
+      o[10] = (far + near) / (near - far); o[11] = -1;
+      o[14] = (2 * far * near) / (near - far);
+      return o;
+    },
+    ortho(o, l, r, b, t, n, f) {
+      o.fill(0);
+      o[0] = 2/(r-l); o[5] = 2/(t-b); o[10] = -2/(f-n);
+      o[12] = -(r+l)/(r-l); o[13] = -(t+b)/(t-b); o[14] = -(f+n)/(f-n); o[15] = 1;
+      return o;
+    },
+    lookAt(o, eye, ctr, up) {
+      let zx=eye[0]-ctr[0], zy=eye[1]-ctr[1], zz=eye[2]-ctr[2];
+      let rl=1/(Math.hypot(zx,zy,zz)||1); zx*=rl; zy*=rl; zz*=rl;
+      let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx;
+      rl=1/(Math.hypot(xx,xy,xz)||1); xx*=rl; xy*=rl; xz*=rl;
+      let yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+      o[0]=xx; o[1]=yx; o[2]=zx; o[3]=0;
+      o[4]=xy; o[5]=yy; o[6]=zy; o[7]=0;
+      o[8]=xz; o[9]=yz; o[10]=zz; o[11]=0;
+      o[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
+      o[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
+      o[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
+      o[15]=1;
+      return o;
+    },
+    trs(o, tx, ty, tz, rx, ry, rz, sx, sy, sz) {
+      const cy=Math.cos(ry), sy_=Math.sin(ry), cx=Math.cos(rx), sx_=Math.sin(rx), cz=Math.cos(rz), sz_=Math.sin(rz);
+      const r00 = cy*cz + sy_*sx_*sz_, r01 = -cy*sz_ + sy_*sx_*cz, r02 = sy_*cx;
+      const r10 = cx*sz_,              r11 = cx*cz,                r12 = -sx_;
+      const r20 = -sy_*cz + cy*sx_*sz_,r21 = sy_*sz_ + cy*sx_*cz,  r22 = cy*cx;
+      o[0]=r00*sx; o[1]=r10*sx; o[2]=r20*sx; o[3]=0;
+      o[4]=r01*sy; o[5]=r11*sy; o[6]=r21*sy; o[7]=0;
+      o[8]=r02*sz; o[9]=r12*sz; o[10]=r22*sz; o[11]=0;
+      o[12]=tx;    o[13]=ty;    o[14]=tz;    o[15]=1;
+      return o;
+    },
+    mulPoint(m, x, y, z) {
+      const cx = m[0]*x + m[4]*y + m[8]*z + m[12];
+      const cy = m[1]*x + m[5]*y + m[9]*z + m[13];
+      const cw = m[3]*x + m[7]*y + m[11]*z + m[15];
+      return { cx, cy, cw };
+    }
+  };
+
+  function mulberry32(a) {
+    return function() {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---- WebGL2 Broadcast PBR Engine ----
+  const canvas = document.getElementById('gl');
+  let gl = null;
+  try {
+    gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: true, stencil: false })
+      || canvas.getContext('webgl2');
+  } catch (_) { gl = null; }
+  if (!gl) {
+    showErr('WebGL2 is required for GPU Broadcast PBR. Open this HTTPS link in Safari, Chrome, or Edge.');
+    return;
+  }
+
+  const hasHalfFloat = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+  const anisoExt = gl.getExtension('EXT_texture_filter_anisotropic');
+  const maxAniso = anisoExt ? Math.min(8, gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1;
+
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error('Shader error: ' + gl.getShaderInfoLog(sh));
+    return sh;
+  }
+  function createProgram(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('Link error: ' + gl.getProgramInfoLog(p));
+    const u = {};
+    const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) {
+      const name = gl.getActiveUniform(p, i).name.replace(/\[0\]$/, '');
+      u[name] = gl.getUniformLocation(p, name);
+    }
+    return { p, u };
+  }
+
+  const SHADOW_VS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aPos;
+  uniform mat4 uLightVP;
+  uniform mat4 uModel;
+  void main() { gl_Position = uLightVP * uModel * vec4(aPos, 1.0); }`;
+  const SKIN_SHADOW_VS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aPos;
+  layout(location=3) in vec4 aJoints;
+  layout(location=4) in vec4 aWeights;
+  uniform mat4 uLightVP;
+  uniform mat4 uModel;
+  uniform mat4 uBones[16];
+  void main() {
+    mat4 sm = aWeights.x * uBones[int(aJoints.x + 0.5)]
+            + aWeights.y * uBones[int(aJoints.y + 0.5)]
+            + aWeights.z * uBones[int(aJoints.z + 0.5)]
+            + aWeights.w * uBones[int(aJoints.w + 0.5)];
+    gl_Position = uLightVP * uModel * sm * vec4(aPos, 1.0);
+  }`;
+  const SHADOW_FS = `#version 300 es
+  precision mediump float;
+  out vec4 o;
+  void main() { o = vec4(1.0); }`;
+
+  const PBR_VS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aPos;
+  layout(location=1) in vec3 aNorm;
+  layout(location=2) in vec2 aUV;
+  uniform mat4 uVP;
+  uniform mat4 uModel;
+  uniform mat4 uLightVP;
+  out vec3 vWorldPos;
+  out vec3 vNormal;
+  out vec2 vUV;
+  out vec4 vShadowPos;
+  flat out int vRegion;
+  void main() {
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    vWorldPos = wp.xyz;
+    vNormal = normalize(transpose(inverse(mat3(uModel))) * aNorm);
+    vUV = aUV;
+    vShadowPos = uLightVP * wp;
+    vRegion = -1;
+    gl_Position = uVP * wp;
+  }`;
+
+  const SKIN_PBR_VS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aPos;
+  layout(location=1) in vec3 aNorm;
+  layout(location=2) in vec2 aUV;
+  layout(location=3) in vec4 aJoints;
+  layout(location=4) in vec4 aWeights;
+  layout(location=5) in float aRegion;
+  uniform mat4 uVP;
+  uniform mat4 uModel;
+  uniform mat4 uLightVP;
+  uniform mat4 uBones[16];
+  out vec3 vWorldPos;
+  out vec3 vNormal;
+  out vec2 vUV;
+  out vec4 vShadowPos;
+  flat out int vRegion;
+  void main() {
+    mat4 sm = aWeights.x * uBones[int(aJoints.x + 0.5)]
+            + aWeights.y * uBones[int(aJoints.y + 0.5)]
+            + aWeights.z * uBones[int(aJoints.z + 0.5)]
+            + aWeights.w * uBones[int(aJoints.w + 0.5)];
+    vec4 lp = sm * vec4(aPos, 1.0);
+    vec4 wp = uModel * lp;
+    mat3 nm = mat3(uModel) * mat3(sm);
+    vWorldPos = wp.xyz;
+    vNormal = normalize(nm * aNorm);
+    vUV = aUV;
+    vShadowPos = uLightVP * wp;
+    vRegion = int(aRegion + 0.5);
+    gl_Position = uVP * wp;
+  }`;
+
+  const PBR_FS = `#version 300 es
+  precision highp float;
+  in vec3 vWorldPos;
+  in vec3 vNormal;
+  in vec2 vUV;
+  in vec4 vShadowPos;
+  flat in int vRegion;
+
+  uniform vec3 uCamPos;
+  uniform vec3 uAlbedo;
+  uniform float uRoughness;
+  uniform float uMetallic;
+  uniform vec3 uEmissive;
+  uniform float uAlpha;
+  uniform int uMatType; // 0=solid PBR, 1=textured surface PBR, 2=textured sign, 3=net grid, 4=animated stadium crowd
+  uniform float uWetness;
+  uniform float uShadowsOn;
+  uniform vec2 uResolution;
+  uniform int uRenderMode;
+  uniform float uSplitX;
+  uniform float uTime;
+  uniform float uExcitement;
+
+  // Stadium Crowd Uniforms (matType == 4)
+  uniform vec3 uCrowdColA;
+  uniform vec3 uCrowdColB;
+  uniform vec2 uCrowdGrid;
+
+  // Skinned Athlete Multi-Region Palette Uniforms (vRegion >= 0)
+  uniform vec3 uKitSkin;
+  uniform vec3 uKitJersey;
+  uniform vec3 uKitAccent;
+  uniform vec3 uKitPants;
+  uniform vec3 uKitSocks;
+  uniform vec3 uKitShoe;
+  uniform vec3 uKitHair;
+  uniform float uSleeves;
+
+  uniform vec3 uSkyZenith;
+  uniform vec3 uSkyHorizon;
+  uniform vec3 uGroundBounce;
+  uniform vec3 uKeyDir;
+  uniform vec3 uKeyColor;
+  uniform vec3 uFloodColor;
+  uniform float uFloodInt;
+  uniform vec3 uFogColor;
+  uniform float uFogDensity;
+  uniform vec3 uTowers[4];
+  uniform vec3 uBallPos;
+  uniform float uBallShadowOn;
+
+  uniform sampler2D uTexAlbedo;
+  uniform sampler2D uTexNormal;
+  uniform sampler2D uShadowMap;
+
+  out vec4 fragColor;
+  const float PI = 3.14159265359;
+
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+  float D_GGX(float NdotH, float r) {
+    float a = r * r; float a2 = a * a;
+    float d = NdotH * NdotH * (a2 - 1.0) + 1.0;
+    return a2 / max(PI * d * d, 0.0001);
+  }
+  float G_Schlick(float NdotV, float r) {
+    float k = (r + 1.0); k = k * k * 0.125;
+    return NdotV / max(NdotV * (1.0 - k) + k, 0.0001);
+  }
+  float G_Smith(float NdotV, float NdotL, float r) { return G_Schlick(NdotV, r) * G_Schlick(NdotL, r); }
+  vec3 F_Schlick(float c, vec3 F0) { return F0 + (1.0 - F0) * pow(clamp(1.0 - c, 0.0, 1.0), 5.0); }
+  vec3 F_SchlickR(float c, vec3 F0, float r) { return F0 + (max(vec3(1.0 - r), F0) - F0) * pow(clamp(1.0 - c, 0.0, 1.0), 5.0); }
+
+  vec3 sampleIBL(vec3 dir, float rough) {
+    float y = clamp(dir.y, -1.0, 1.0);
+    vec3 sky = mix(uSkyHorizon, uSkyZenith, pow(max(y, 0.0), 0.55));
+    vec3 env = mix(uGroundBounce, sky, smoothstep(-0.18, 0.14, y));
+    float specExp = mix(130.0, 8.0, rough * rough);
+    float gain = mix(2.2, 0.08, rough);
+    for (int i = 0; i < 4; i++) {
+      vec3 td = normalize(uTowers[i] - vWorldPos);
+      env += uFloodColor * (pow(max(dot(dir, td), 0.0), specExp) * gain * uFloodInt);
+    }
+    return env;
+  }
+
+  float sampleShadow(vec4 sp, vec3 N, vec3 L) {
+    if (uShadowsOn < 0.5) return 1.0;
+    vec3 proj = sp.xyz / sp.w * 0.5 + 0.5;
+    if (proj.x < 0.01 || proj.x > 0.99 || proj.y < 0.01 || proj.y > 0.99 || proj.z > 0.999) return 1.0;
+    float bias = max(0.002 * (1.0 - dot(N, L)), 0.0006);
+    vec2 txl = vec2(1.0 / 2048.0);
+    float s = 0.0;
+    const vec2 offs[9] = vec2[9](
+      vec2(-1.0,-1.0), vec2(0.0,-1.2), vec2(1.0,-1.0),
+      vec2(-1.2, 0.0), vec2(0.0, 0.0), vec2(1.2, 0.0),
+      vec2(-1.0, 1.0), vec2(0.0, 1.2), vec2(1.0, 1.0)
+    );
+    for (int i = 0; i < 9; i++) {
+      float d = texture(uShadowMap, proj.xy + offs[i] * txl * 1.4).r;
+      s += (proj.z - bias <= d) ? 1.0 : 0.0;
+    }
+    return s / 9.0;
+  }
+
+  vec3 evalLight(vec3 N, vec3 V, vec3 L, vec3 rad, vec3 alb, float r, float m, vec3 F0) {
+    float NdotL = max(dot(N, L), 0.0);
+    if (NdotL <= 0.0) return vec3(0.0);
+    float NdotV = max(dot(N, V), 0.001);
+    vec3 H = normalize(V + L);
+    float D = D_GGX(max(dot(N, H), 0.0), r);
+    float G = G_Smith(NdotV, NdotL, r);
+    vec3  F = F_Schlick(max(dot(H, V), 0.0), F0);
+    vec3 spec = (D * G * F) / max(4.0 * NdotV * NdotL, 0.001);
+    vec3 kD = (vec3(1.0) - F) * (1.0 - m);
+    return (kD * alb / PI + spec) * rad * NdotL;
+  }
+
+  void main() {
+    float sx = gl_FragCoord.x / max(uResolution.x, 1.0);
+    bool isFlat = (uRenderMode == 1) || (uRenderMode == 2 && sx < uSplitX);
+
+    vec3 N = normalize(vNormal);
+    if (!gl_FrontFacing) N = -N;
+    vec3 V = normalize(uCamPos - vWorldPos);
+
+    vec3 albedo = isFlat ? uAlbedo : pow(max(uAlbedo, vec3(0.0)), vec3(2.2));
+    float rough = uRoughness;
+    float metal = uMetallic;
+    vec3 emissive = uEmissive;
+    float ao = 1.0;
+    float clothSheen = 0.0;
+    float skinSSS = 0.0;
+
+    // Skinned Organic Athlete Per-Region PBR Material (0=skin, 1=jersey, 2=accent, 3=pants, 4=socks, 5=shoe, 6=hair, 7=sleeve)
+    if (vRegion >= 0) {
+      vec3 baseSrgb = uKitSkin;
+      if (vRegion == 0) { baseSrgb = uKitSkin; rough = 0.48; metal = 0.0; skinSSS = 1.0; }
+      else if (vRegion == 1) { baseSrgb = uKitJersey; rough = 0.66; metal = 0.02; clothSheen = 0.28; }
+      else if (vRegion == 2) { baseSrgb = uKitAccent; rough = 0.54; metal = 0.06; clothSheen = 0.22; }
+      else if (vRegion == 3) { baseSrgb = uKitPants; rough = 0.72; metal = 0.02; clothSheen = 0.20; }
+      else if (vRegion == 4) { baseSrgb = uKitSocks; rough = 0.74; metal = 0.02; clothSheen = 0.18; }
+      else if (vRegion == 5) { baseSrgb = uKitShoe; rough = 0.24; metal = 0.22; }
+      else if (vRegion == 6) { baseSrgb = uKitHair; rough = 0.62; metal = 0.04; }
+      else if (vRegion == 7) {
+        if (uSleeves > 0.5) { baseSrgb = uKitJersey; rough = 0.66; clothSheen = 0.26; }
+        else { baseSrgb = uKitSkin; rough = 0.48; skinSSS = 1.0; }
+      }
+      // Subtle cloth weave / jersey seam variation
+      float micro = sin(vUV.y * 90.0) * 0.025 + cos(vUV.x * 60.0) * 0.015;
+      baseSrgb = clamp(baseSrgb + micro * clothSheen, 0.0, 1.0);
+      albedo = isFlat ? baseSrgb : pow(max(baseSrgb, vec3(0.0)), vec3(2.2));
+    } else if (uMatType == 1) {
+      vec4 tA = texture(uTexAlbedo, vUV);
+      vec4 tN = texture(uTexNormal, vUV);
+      if (isFlat) {
+        albedo = mix(tA.rgb * 0.88, vec3(0.92), tN.b * 0.85);
+      } else {
+        albedo = pow(tA.rgb, vec3(2.2));
+        float lineMask = tN.b;
+        float roughMap = tN.a;
+        vec2 nXY = (tN.rg * 2.0 - 1.0) * 0.16;
+        N = normalize(vec3(nXY.x, 1.0, nXY.y));
+        float surfR = mix(rough, max(0.10, rough * 0.28), uWetness) + roughMap * 0.14;
+        rough = mix(clamp(surfR, 0.09, 0.94), max(0.35, rough), lineMask);
+        albedo *= mix(1.0, 0.88, uWetness * (1.0 - lineMask));
+        if (uBallShadowOn > 0.5) {
+          vec2 bd = vWorldPos.xz - uBallPos.xz;
+          float bRad = 0.25 + max(uBallPos.y, 0.0) * 0.12;
+          float bFade = clamp(0.70 - max(uBallPos.y, 0.0) * 0.05, 0.15, 0.72);
+          ao *= mix(1.0 - bFade, 1.0, smoothstep(0.015, bRad * bRad, dot(bd, bd)));
+        }
+      }
+    } else if (uMatType == 2) {
+      vec4 tA = texture(uTexAlbedo, vUV);
+      albedo = isFlat ? tA.rgb : pow(tA.rgb, vec3(2.2));
+    } else if (uMatType == 3) {
+      vec2 grid = abs(fract(vUV * vec2(30.0, 12.0) - 0.5) - 0.5);
+      float line = 1.0 - smoothstep(0.024, 0.058, min(grid.x, grid.y));
+      if (line < 0.14) discard;
+      albedo = isFlat ? uAlbedo : pow(max(uAlbedo, vec3(0.0)), vec3(2.2));
+      rough = 0.68;
+      emissive = vec3(0.03) * uFloodInt;
+    } else if (uMatType == 4) {
+      // Animated Procedural 3D Stadium Crowd (Stepped Tiers + Concrete Aisles + Team Fans + Camera Flashes)
+      if (!isFlat) {
+        vec2 grid = max(uCrowdGrid, vec2(80.0, 16.0));
+        vec2 crowdUV = vec2(vUV.x, 1.0 - vUV.y);
+        vec2 cell = floor(crowdUV * grid);
+        vec2 f = fract(crowdUV * grid);
+        float isAisle = step(mod(cell.x, 26.0), 1.4);
+        float isWalk  = step(mod(cell.y, 13.0), 0.7);
+        float h1 = hash21(cell);
+        float h2 = hash21(cell + vec2(17.3, 9.1));
+        float h3 = hash21(cell + vec2(41.7, 23.4));
+        // Concrete tier riser / aisle
+        vec3 baseCrowd = vec3(0.075, 0.085, 0.105);
+        if (isAisle > 0.5 || isWalk > 0.5) {
+          float stepShade = 0.75 + 0.25 * smoothstep(0.15, 0.5, f.y);
+          baseCrowd = vec3(0.16, 0.18, 0.21) * stepShade;
+          ao = 0.85;
+        } else {
+          // Tiered row depth shadow
+          float rowAO = mix(0.45, 1.0, smoothstep(0.0, 0.45, f.y));
+          // Animated fan bobbing & standing cheer wave on excitement!
+          float wave = sin(uTime * (2.4 + h2 * 2.2) + cell.x * 0.35 + cell.y * 0.7) * (0.045 + 0.11 * uExcitement);
+          float rise = uExcitement * (0.08 + 0.07 * h3);
+          vec2 p = vec2(f.x - 0.5, f.y - 0.5 - wave - rise);
+          float occupied = step(0.11, h1);
+          // Fan torso & shoulders silhouette
+          float torso = smoothstep(0.38, 0.22, length(vec2(p.x * 1.15, (p.y + 0.18) * 1.35)));
+          // Fan head silhouette
+          float head  = smoothstep(0.19, 0.11, length(vec2(p.x * 1.25, (p.y - 0.16) * 1.25)));
+          // Raised cheering arms when excitement surges (natural subset of fans waving!)
+          float armsUp = uExcitement * smoothstep(0.11, 0.04, abs(abs(p.x) - 0.27)) * step(-0.04, p.y) * step(p.y, 0.30) * step(0.58, h2);
+
+          // Authentic spectator wardrobe distribution (home team, secondary/away, dark jackets, light shirts)
+          vec3 fanShirt = (h2 < 0.40) ? uCrowdColA
+                        : (h2 < 0.62) ? uCrowdColB
+                        : (h2 < 0.82) ? vec3(0.14, 0.16, 0.22) + vec3(0.08 * h3)
+                        : vec3(0.76, 0.79, 0.84) * (0.75 + 0.25 * h3);
+          vec3 fanSkin = mix(vec3(0.36, 0.22, 0.15), vec3(0.84, 0.65, 0.52), h3);
+          vec3 seatBack = mix(vec3(0.09, 0.11, 0.16), uCrowdColA * 0.25, 0.35);
+
+          vec3 c = seatBack;
+          if (occupied > 0.5) {
+            c = mix(c, fanShirt, max(torso, armsUp * 0.85));
+            c = mix(c, fanSkin, head);
+          }
+          // Subtle upper-deck roof shadow gradient
+          float deckFade = mix(0.72, 1.10, clamp(1.0 - crowdUV.y * 0.48, 0.0, 1.0));
+          baseCrowd = c * rowAO * deckFade;
+          ao = rowAO;
+
+          // Stadium Camera Flashes (short HDR burst -> blooms into bokeh!)
+          float flashSlot = floor(uTime * 5.0 + h1 * 97.0);
+          float flashRnd = hash21(cell + vec2(flashSlot * 13.7, flashSlot * 7.3));
+          float flashThresh = mix(0.9988, 0.9945, uExcitement);
+          if (flashRnd > flashThresh && length(p) < 0.22) {
+            emissive += vec3(5.5, 5.8, 6.5);
+          }
+        }
+        albedo = pow(max(baseCrowd, vec3(0.0)), vec3(2.2));
+        rough = 0.82;
+        // Subtle ambient stadium spill light so night crowds stay richly legible
+        emissive += albedo * (0.28 + 0.14 * uFloodInt);
+      }
+    }
+
+    if (isFlat) {
+      vec3 L = normalize(vec3(0.4, 0.85, 0.35));
+      vec3 lin = albedo * (0.45 + 0.55 * max(dot(N, L), 0.0)) + emissive * 0.45;
+      fragColor = vec4(clamp(lin, 0.0, 1.0), uAlpha);
+      return;
+    }
+
+    vec3 F0 = mix(vec3(0.04), albedo, metal);
+    float shad = sampleShadow(vShadowPos, N, normalize(uKeyDir));
+    vec3 keyL = normalize(uKeyDir);
+    vec3 Lo = evalLight(N, V, keyL, uKeyColor, albedo, rough, metal, F0) * mix(0.28, 1.0, shad);
+
+    // Warm Subsurface Scattering approximation on organic athlete skin
+    if (skinSSS > 0.5) {
+      float wrapL = max((dot(N, keyL) + 0.38) / 1.38, 0.0);
+      Lo += albedo * vec3(1.15, 0.62, 0.45) * uKeyColor * (wrapL * 0.16 * mix(0.4, 1.0, shad));
+    }
+
+    for (int i = 0; i < 4; i++) {
+      vec3 toL = uTowers[i] - vWorldPos;
+      float dist = length(toL);
+      float atten = 900.0 / (dist * dist + 620.0);
+      Lo += evalLight(N, V, toL / max(dist, 0.001), uFloodColor * (uFloodInt * atten), albedo, rough, metal, F0);
+    }
+
+    float NdotV = max(dot(N, V), 0.001);
+    vec3 R = reflect(-V, N);
+    vec3 F_ibl = F_SchlickR(NdotV, F0, rough);
+    vec3 kD = (vec3(1.0) - F_ibl) * (1.0 - metal);
+    vec3 ambient = kD * sampleIBL(N, 0.94) * albedo * 0.55 + sampleIBL(R, rough) * F_ibl * mix(0.82, 0.14, rough);
+
+    // Athletic fabric Fresnel rim sheen on skinned jerseys & shorts
+    if (clothSheen > 0.01) {
+      float rim = pow(1.0 - NdotV, 3.6);
+      ambient += (albedo * 0.65 + vec3(0.12)) * uFloodColor * (rim * clothSheen * (0.35 + 0.45 * uFloodInt));
+    }
+
+    vec3 color = (ambient * ao) + Lo * mix(0.65, 1.0, ao) + emissive;
+    float camDist = length(uCamPos - vWorldPos);
+    float fog = 1.0 - exp(-camDist * uFogDensity);
+    color = mix(color, uFogColor, clamp(fog, 0.0, 0.62));
+    fragColor = vec4(color, uAlpha);
+  }`;
+
+  const FULL_VS = `#version 300 es
+  precision highp float;
+  out vec2 vUV;
+  void main() {
+    vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+    vUV = p;
+    gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+  }`;
+  const BLOOM_EX_FS = `#version 300 es
+  precision highp float;
+  in vec2 vUV; uniform sampler2D uTex; out vec4 o;
+  void main() {
+    vec3 c = texture(uTex, vUV).rgb;
+    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    o = vec4(c * smoothstep(0.85, 1.75, l), 1.0);
+  }`;
+  const BLUR_FS = `#version 300 es
+  precision highp float;
+  in vec2 vUV; uniform sampler2D uTex; uniform vec2 uDir; out vec4 o;
+  void main() {
+    vec3 s = texture(uTex, vUV).rgb * 0.227027;
+    s += texture(uTex, vUV + uDir * 1.3846).rgb * 0.316216;
+    s += texture(uTex, vUV - uDir * 1.3846).rgb * 0.316216;
+    s += texture(uTex, vUV + uDir * 3.2307).rgb * 0.070270;
+    s += texture(uTex, vUV - uDir * 3.2307).rgb * 0.070270;
+    o = vec4(s, 1.0);
+  }`;
+  const COMP_FS = `#version 300 es
+  precision highp float;
+  in vec2 vUV;
+  uniform sampler2D uScene; uniform sampler2D uBloom; uniform sampler2D uDepth;
+  uniform float uExposure; uniform float uBloomAmt;
+  uniform int uRenderMode; uniform float uSplitX;
+  uniform vec2 uTexelSize;
+  uniform float uNear; uniform float uFar;
+  uniform float uFocusDist; uniform float uDofAmt;
+  out vec4 o;
+
+  vec3 aces(vec3 x) { return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
+  float linDepth(float d) {
+    float z = d * 2.0 - 1.0;
+    return (2.0 * uNear * uFar) / max(uFar + uNear - z * (uFar - uNear), 0.0001);
+  }
+  float calcCoC(float zLin) {
+    // Physical focal dead-zone (±16% around uFocusDist stays 100% tack-sharp!)
+    float rel = abs(zLin - uFocusDist) / max(uFocusDist, 2.0);
+    float raw = smoothstep(0.16, 1.15, rel);
+    return clamp(raw * uDofAmt, 0.0, 1.0);
+  }
+
+  void main() {
+    bool isFlat = (uRenderMode == 1) || (uRenderMode == 2 && vUV.x < uSplitX);
+    vec3 col = texture(uScene, vUV).rgb;
+    if (isFlat) { o = vec4(col, 1.0); return; }
+
+    // Broadcast Telephoto Camera Depth-of-Field (16-tap Golden-Angle Vogel Disk Bokeh)
+    if (uDofAmt > 0.01) {
+      float zCenter = linDepth(texture(uDepth, vUV).r);
+      float coc = calcCoC(zCenter);
+      if (coc > 0.025) {
+        float maxRadPx = coc * (7.5 * uDofAmt);
+        vec3 acc = col;
+        float wSum = 1.0;
+        const float GOLDEN = 2.39996323;
+        for (int i = 1; i <= 16; i++) {
+          float fi = float(i);
+          float r = sqrt(fi / 16.0) * maxRadPx;
+          float ang = fi * GOLDEN;
+          vec2 suv = clamp(vUV + vec2(cos(ang), sin(ang)) * r * uTexelSize, vec2(0.001), vec2(0.999));
+          float zTap = linDepth(texture(uDepth, suv).r);
+          float tapCoc = calcCoC(zTap);
+          // Prevent sharp foreground silhouettes from bleeding into blurred background
+          float w = (zTap >= zCenter - 1.2) ? 1.0 : smoothstep(0.05, 0.45, tapCoc);
+          // Slight bokeh highlight weight boost so floodlights & crowd flashes form creamy discs
+          vec3 tapCol = texture(uScene, suv).rgb;
+          float lumBoost = 1.0 + 0.35 * smoothstep(0.9, 2.2, max(tapCol.r, max(tapCol.g, tapCol.b)));
+          float wt = w * lumBoost;
+          acc += tapCol * wt;
+          wSum += wt;
+        }
+        col = acc / max(wSum, 0.001);
+      }
+    }
+
+    col += texture(uBloom, vUV).rgb * (uBloomAmt * 0.72);
+    col = aces(col * uExposure);
+    vec2 d = vUV - 0.5;
+    col *= clamp(1.0 - dot(d, d) * 0.38, 0.74, 1.0);
+    o = vec4(pow(max(col, 0.0), vec3(1.0 / 2.2)), 1.0);
+  }`;
+
+  const progShadow     = createProgram(SHADOW_VS, SHADOW_FS);
+  const progSkinShadow = createProgram(SKIN_SHADOW_VS, SHADOW_FS);
+  const progPbr        = createProgram(PBR_VS, PBR_FS);
+  const progSkinPbr    = createProgram(SKIN_PBR_VS, PBR_FS);
+  const progEx         = createProgram(FULL_VS, BLOOM_EX_FS);
+  const progBlur       = createProgram(FULL_VS, BLUR_FS);
+  const progComp       = createProgram(FULL_VS, COMP_FS);
+
+  // ---- Geometry Builders (Outward CCW) ----
+  function createMesh(pos, norm, uv, idx) {
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const bind = (loc, arr, sz) => {
+      const b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 0, 0);
+    };
+    bind(0, pos, 3); bind(1, norm, 3); bind(2, uv, 2);
+    const ib = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    const use32 = (pos.length / 3) > 65000;
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, use32 ? new Uint32Array(idx) : new Uint16Array(idx), gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    return { vao, count: idx.length, idxType: use32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT };
+  }
+
+  function makePlane(w, h) {
+    const hw = w * 0.5, hh = h * 0.5;
+    return createMesh([-hw,0,-hh, hw,0,-hh, hw,0,hh, -hw,0,hh], [0,1,0,0,1,0,0,1,0,0,1,0], [0,0,1,0,1,1,0,1], [0,2,1, 0,3,2]);
+  }
+  function makeBox(w=1, h=1, d=1, uvX=1, uvY=1) {
+    const x=w*0.5, y=h*0.5, z=d*0.5;
+    const faces = [
+      [[ x,-y, z],[ x,-y,-z],[ x, y,-z],[ x, y, z], [ 1,0,0]],
+      [[-x,-y,-z],[-x,-y, z],[-x, y, z],[-x, y,-z], [-1,0,0]],
+      [[-x, y, z],[ x, y, z],[ x, y,-z],[-x, y,-z], [ 0,1,0]],
+      [[-x,-y,-z],[ x,-y,-z],[ x,-y, z],[-x,-y, z], [ 0,-1,0]],
+      [[-x,-y, z],[ x,-y, z],[ x, y, z],[-x, y, z], [ 0,0,1]],
+      [[ x,-y,-z],[-x,-y,-z],[-x, y,-z],[ x, y,-z], [ 0,0,-1]],
+    ];
+    const p=[], n=[], uv=[], idx=[]; let v=0;
+    for (const f of faces) {
+      for (let i=0;i<4;i++) { p.push(...f[i]); n.push(...f[4]); }
+      uv.push(0,uvY, uvX,uvY, uvX,0, 0,0);
+      idx.push(v,v+1,v+2, v,v+2,v+3); v+=4;
+    }
+    return createMesh(p, n, uv, idx);
+  }
+  function makeCylinder(rTop, rBot, h, seg=14, openEnded=false) {
+    const p=[], n=[], uv=[], idx=[]; const hh=h*0.5, slope=(rBot-rTop)/h;
+    for (let i=0;i<=seg;i++) {
+      const a=(i/seg)*Math.PI*2, ca=Math.cos(a), sa=Math.sin(a), nl=1/Math.hypot(ca,slope,sa);
+      p.push(rTop*ca,hh,rTop*sa, rBot*ca,-hh,rBot*sa);
+      n.push(ca*nl,slope*nl,sa*nl, ca*nl,slope*nl,sa*nl);
+      uv.push(i/seg,0, i/seg,1);
+    }
+    for (let i=0;i<seg;i++) { const k=i*2; idx.push(k,k+2,k+1, k+2,k+3,k+1); }
+    if (!openEnded) {
+      const cap = (y, r, ny) => {
+        const c = p.length/3; p.push(0,y,0); n.push(0,ny,0); uv.push(0.5,0.5);
+        for (let i=0;i<=seg;i++) {
+          const a=(i/seg)*Math.PI*2; p.push(r*Math.cos(a),y,r*Math.sin(a)); n.push(0,ny,0); uv.push(0.5,0.5);
+        }
+        for (let i=0;i<seg;i++) {
+          if (ny>0) idx.push(c,c+1+i+1,c+1+i); else idx.push(c,c+1+i,c+1+i+1);
+        }
+      };
+      if (rTop>0.001) cap(hh,rTop,1); if (rBot>0.001) cap(-hh,rBot,-1);
+    }
+    return createMesh(p, n, uv, idx);
+  }
+  function makeSphere(r=1, lat=12, lon=18) {
+    const p=[], n=[], uv=[], idx=[];
+    for (let y=0;y<=lat;y++) {
+      const v=y/lat, phi=v*Math.PI, sp=Math.sin(phi), cp=Math.cos(phi);
+      for (let x=0;x<=lon;x++) {
+        const u=x/lon, th=u*Math.PI*2, nx=sp*Math.cos(th), ny=cp, nz=sp*Math.sin(th);
+        p.push(r*nx,r*ny,r*nz); n.push(nx,ny,nz); uv.push(u,v);
+      }
+    }
+    for (let y=0;y<lat;y++) for (let x=0;x<lon;x++) {
+      const a=y*(lon+1)+x, b=a+lon+1;
+      idx.push(a,a+1,b, b,a+1,b+1);
+    }
+    return createMesh(p, n, uv, idx);
+  }
+  // 3D Tube along array of [x,y,z] points with per-point radius (great for pitch/shot/pass/wind arcs!)
+  function makeTube(pts, rFn, seg=8) {
+    const p=[], n=[], uv=[], idx=[];
+    const N = pts.length;
+    for (let i=0;i<N;i++) {
+      const prev = pts[Math.max(0,i-1)], next = pts[Math.min(N-1,i+1)], cur = pts[i];
+      let tx=next[0]-prev[0], ty=next[1]-prev[1], tz=next[2]-prev[2];
+      const tl=Math.hypot(tx,ty,tz)||1; tx/=tl; ty/=tl; tz/=tl;
+      let ux=0, uy=1, uz=0;
+      if (Math.abs(ty) > 0.92) { ux=1; uy=0; }
+      let bx=ty*uz-tz*uy, by=tz*ux-tx*uz, bz=tx*uy-ty*ux;
+      const bl=Math.hypot(bx,by,bz)||1; bx/=bl; by/=bl; bz/=bl;
+      let nx=by*tz-bz*ty, ny=bz*tx-bx*tz, nz=bx*ty-by*tx;
+      const r = typeof rFn === 'function' ? rFn(i/(N-1)) : rFn;
+      for (let s=0;s<=seg;s++) {
+        const a=(s/seg)*Math.PI*2, ca=Math.cos(a), sa=Math.sin(a);
+        const dx=bx*ca+nx*sa, dy=by*ca+ny*sa, dz=bz*ca+nz*sa;
+        p.push(cur[0]+dx*r, cur[1]+dy*r, cur[2]+dz*r);
+        n.push(dx,dy,dz);
+        uv.push(i/(N-1), s/seg);
+      }
+    }
+    const row = seg + 1;
+    for (let i=0;i<N-1;i++) for (let s=0;s<seg;s++) {
+      const a=i*row+s, b=(i+1)*row+s;
+      idx.push(a,b,a+1, b,b+1,a+1);
+    }
+    return createMesh(p, n, uv, idx);
+  }
+
+  function makeTextureFromCanvas(cvs, repeat=false) {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cvs);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+    if (anisoExt) gl.texParameterf(gl.TEXTURE_2D, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, maxAniso);
+    return tex;
+  }
+
+  function makeDefaultTex(r, g, b, a=255) {
+    const c = document.createElement('canvas'); c.width=2; c.height=2;
+    const x = c.getContext('2d'); x.fillStyle=`rgba(${r},${g},${b},${a/255})`; x.fillRect(0,0,2,2);
+    return makeTextureFromCanvas(c, false);
+  }
+  const texWhite = makeDefaultTex(255,255,255,255);
+  const texFlatNrm = makeDefaultTex(128,128,0,128);
+
+  // ---- Framebuffers (2048px Shadow + HDR + Bloom) ----
+  const SHADOW_SIZE = 2048;
+  const shadowFBO = gl.createFramebuffer();
+  const shadowTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
+  gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+  const shadowReady = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  let useHalf = hasHalfFloat;
+  function createRT(w, h, withDepth) {
+    const build = (hdr) => {
+      const fbo = gl.createFramebuffer(), tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, hdr ? gl.RGBA16F : gl.RGBA8, w, h, 0, gl.RGBA, hdr ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      let depthTex = null;
+      if (withDepth) {
+        depthTex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, depthTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, w, h, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depthTex, 0);
+      }
+      const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      if (!ok) { gl.deleteFramebuffer(fbo); gl.deleteTexture(tex); if (depthTex) gl.deleteTexture(depthTex); return null; }
+      return { fbo, tex, depthTex, w, h };
+    };
+    if (useHalf) { const r = build(true); if (r) return r; useHalf = false; }
+    return build(false);
+  }
+
+  let rtScene=null, rtBloomA=null, rtBloomB=null, curW=0, curH=0;
+  function ensureSize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(2, Math.floor(canvas.clientWidth * dpr));
+    const h = Math.max(2, Math.floor(canvas.clientHeight * dpr));
+    if (w === curW && h === curH) return;
+    curW = w; curH = h; canvas.width = w; canvas.height = h;
+    for (const rt of [rtScene, rtBloomA, rtBloomB]) {
+      if (!rt) continue; gl.deleteFramebuffer(rt.fbo); gl.deleteTexture(rt.tex); if (rt.depthTex) gl.deleteTexture(rt.depthTex);
+    }
+    rtScene = createRT(w, h, true);
+    const bw = Math.max(2, Math.floor(w * 0.5)), bh = Math.max(2, Math.floor(h * 0.5));
+    rtBloomA = createRT(bw, bh, false);
+    rtBloomB = createRT(bw, bh, false);
+  }
+
+  const LIGHTS = {
+    night: { skyZ:[0.014,0.025,0.06], skyH:[0.05,0.08,0.14], gnd:[0.03,0.065,0.04], keyDir:[36,38,-32], keyCol:[1.5,1.62,1.86], flCol:[0.95,0.98,1.08], flInt:1.35, fogCol:[0.035,0.055,0.10], fogD:0.0038, bg:[0.015,0.026,0.058] },
+    dusk:  { skyZ:[0.065,0.11,0.25], skyH:[0.56,0.26,0.14], gnd:[0.06,0.09,0.05], keyDir:[-44,18,-30], keyCol:[2.55,1.42,0.80], flCol:[1.0,0.96,0.92], flInt:0.92, fogCol:[0.24,0.145,0.13], fogD:0.0032, bg:[0.09,0.095,0.18] },
+    day:   { skyZ:[0.25,0.45,0.72], skyH:[0.58,0.68,0.78], gnd:[0.11,0.16,0.09], keyDir:[30,48,-24], keyCol:[2.35,2.28,2.14], flCol:[0.96,0.98,1.0], flInt:0.20, fogCol:[0.48,0.56,0.66], fogD:0.0020, bg:[0.30,0.47,0.70] },
+  };
+
+  const ui = {
+    playing: true, renderMode: 0, splitX: 0.5, lightMode: 'night',
+    wetness: 0.46, bloom: 0.58, exposure: 1.1,
+    dof: 0.44, dofOn: true,
+    shadowsOn: true, labelsOn: true,
+    camMode: 'default', camSnap: true,
+    camEye: [0, 12, 30], camCtr: [0, 1, 0], camFov: 32,
+    orbitYaw: 0.4, orbitPitch: 0.35, orbitDist: 38, orbitTarget: [0, 1, 0],
+  };
+
+  // ---- Shared UI Wiring ----
+  const btnPlay = document.getElementById('btnPlay');
+  const scrubber = document.getElementById('scrubber');
+  const fpsBadge = document.getElementById('fpsBadge');
+  const labelsLayer = document.getElementById('labelsLayer');
+  const calloutPill = document.getElementById('calloutPill');
+  const bannerTop = document.getElementById('bannerTop');
+  const bannerPill = document.getElementById('bannerPill');
+  const hudPrimary = document.getElementById('hudPrimary');
+  const hudSecondary = document.getElementById('hudSecondary');
+
+  const wipeOverlay = document.getElementById('wipeOverlay');
+  const wipeLine = document.getElementById('wipeLine');
+  const wipeHandle = document.getElementById('wipeHandle');
+  function setRenderMode(m) {
+    ui.renderMode = m;
+    wipeOverlay.classList.toggle('hidden', m !== 2);
+    document.querySelectorAll('.rmode-btn').forEach(b => b.classList.toggle('is-active', parseInt(b.dataset.rmode,10) === m));
+  }
+  document.querySelectorAll('.rmode-btn').forEach(b => b.addEventListener('click', () => setRenderMode(parseInt(b.dataset.rmode,10))));
+
+  let draggingWipe = false;
+  wipeHandle.addEventListener('pointerdown', (e) => { draggingWipe=true; wipeHandle.setPointerCapture(e.pointerId); e.stopPropagation(); });
+  window.addEventListener('pointermove', (e) => {
+    if (!draggingWipe) return;
+    const r = canvas.getBoundingClientRect();
+    ui.splitX = Math.max(0.05, Math.min(0.95, (e.clientX - r.left) / Math.max(r.width, 1)));
+    wipeLine.style.left = (ui.splitX * 100).toFixed(2) + '%';
+  });
+  window.addEventListener('pointerup', () => { draggingWipe = false; });
+
+  const drawer = document.getElementById('inspectorDrawer');
+  document.getElementById('toggleInspector').addEventListener('click', () => drawer.classList.toggle('hidden'));
+  document.getElementById('closeInspector').addEventListener('click', () => drawer.classList.add('hidden'));
+  const bindSlider = (id, vid, fmt, fn) => {
+    const el = document.getElementById(id), v = document.getElementById(vid);
+    if (!el) return;
+    el.addEventListener('input', () => { const n = parseFloat(el.value); if (v) v.textContent = fmt(n); fn(n); });
+  };
+  bindSlider('slWetness', 'valWetness', n => Math.round(n)+'%', n => ui.wetness = n/100);
+  bindSlider('slBloom',   'valBloom',   n => Math.round(n)+'%', n => ui.bloom = n/100);
+  bindSlider('slExposure','valExposure',n => (n/100).toFixed(2), n => ui.exposure = n/100);
+  bindSlider('slDof',     'valDof',     n => Math.round(n)+'%', n => ui.dof = n/100);
+  document.getElementById('chkDof').addEventListener('change', e => ui.dofOn = e.target.checked);
+  document.getElementById('chkShadows').addEventListener('change', e => ui.shadowsOn = e.target.checked);
+  document.getElementById('chkLabels').addEventListener('change', e => { ui.labelsOn = e.target.checked; if (!ui.labelsOn) labelsLayer.innerHTML = ''; });
+
+  function syncOrbitFromCam() {
+    const dx = ui.camEye[0]-ui.camCtr[0], dy = ui.camEye[1]-ui.camCtr[1], dz = ui.camEye[2]-ui.camCtr[2];
+    ui.orbitDist = Math.max(4, Math.hypot(dx, dy, dz));
+    ui.orbitYaw = Math.atan2(dx, dz);
+    ui.orbitPitch = Math.max(0.05, Math.min(1.45, Math.asin(Math.max(-0.92, Math.min(0.92, dy / ui.orbitDist)))));
+    ui.orbitTarget = [...ui.camCtr];
+  }
+  function setCamBtn(mode) {
+    if (mode === 'orbit' && ui.camMode !== 'orbit') syncOrbitFromCam();
+    ui.camMode = mode;
+    if (mode !== 'orbit') ui.camSnap = true;
+    document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('is-active', b.dataset.cam === mode));
+  }
+  document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', () => setCamBtn(b.dataset.cam)));
+  function setLightMode(mode) {
+    ui.lightMode = mode;
+    document.querySelectorAll('.light-btn').forEach(b => b.classList.toggle('is-active', b.dataset.light === mode));
+  }
+  document.querySelectorAll('.light-btn').forEach(b => b.addEventListener('click', () => setLightMode(b.dataset.light)));
+
+  btnPlay.addEventListener('click', () => { ui.playing = !ui.playing; btnPlay.textContent = ui.playing ? '❚❚' : '▶'; });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') {
+      e.preventDefault(); ui.playing = !ui.playing; btnPlay.textContent = ui.playing ? '❚❚' : '▶';
+    }
+  });
+
+  // Free orbit drag + scroll zoom
+  let dragCam = false, lx = 0, ly = 0;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (draggingWipe) return;
+    dragCam = true; lx = e.clientX; ly = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+    if (ui.camMode !== 'orbit') setCamBtn('orbit');
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragCam) return;
+    ui.orbitYaw -= (e.clientX - lx) * 0.006;
+    ui.orbitPitch = Math.max(0.04, Math.min(1.48, ui.orbitPitch + (e.clientY - ly) * 0.005));
+    lx = e.clientX; ly = e.clientY;
+  });
+  canvas.addEventListener('pointerup', () => { dragCam = false; });
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (ui.camMode !== 'orbit') setCamBtn('orbit');
+    ui.orbitDist = Math.max(4, Math.min(220, ui.orbitDist * (1 + e.deltaY * 0.001)));
+  }, { passive: false });
+
+  // ---- Generic Multi-Pass PBR Frame Renderer ----
+  const mView = M4.create(), mProj = M4.create(), mVP = M4.create();
+  const mLightV = M4.create(), mLightP = M4.create(), mLightVP = M4.create();
+  const mIdent = M4.create();
+
+  function drawMesh(m) {
+    gl.bindVertexArray(m.vao);
+    gl.drawElements(gl.TRIANGLES, m.count, m.idxType, 0);
+  }
+
+  function bindSharedPbrUniforms(u, L, doShad, towers, ballPos, ballShadowOn, timeSec, excitement) {
+    gl.uniformMatrix4fv(u.uVP, false, mVP);
+    gl.uniformMatrix4fv(u.uLightVP, false, mLightVP);
+    gl.uniform3fv(u.uCamPos, ui.camEye);
+    gl.uniform2f(u.uResolution, curW, curH);
+    gl.uniform1i(u.uRenderMode, ui.renderMode);
+    gl.uniform1f(u.uSplitX, ui.splitX);
+    gl.uniform1f(u.uWetness, ui.wetness);
+    gl.uniform1f(u.uShadowsOn, doShad ? 1.0 : 0.0);
+    gl.uniform1f(u.uTime, timeSec);
+    gl.uniform1f(u.uExcitement, excitement);
+    gl.uniform3fv(u.uSkyZenith, L.skyZ);
+    gl.uniform3fv(u.uSkyHorizon, L.skyH);
+    gl.uniform3fv(u.uGroundBounce, L.gnd);
+    gl.uniform3fv(u.uKeyDir, L.keyDir);
+    gl.uniform3fv(u.uKeyColor, L.keyCol);
+    gl.uniform3fv(u.uFloodColor, L.flCol);
+    gl.uniform1f(u.uFloodInt, L.flInt);
+    gl.uniform3fv(u.uFogColor, L.fogCol);
+    gl.uniform1f(u.uFogDensity, L.fogD);
+    const tFlat = new Float32Array(12);
+    for (let i=0;i<4;i++) { tFlat[i*3]=towers[i][0]; tFlat[i*3+1]=towers[i][1]; tFlat[i*3+2]=towers[i][2]; }
+    gl.uniform3fv(u.uTowers, tFlat);
+    gl.uniform3fv(u.uBallPos, ballPos);
+    gl.uniform1f(u.uBallShadowOn, ballShadowOn ? 1.0 : 0.0);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, shadowTex); gl.uniform1i(u.uShadowMap, 2);
+  }
+
+  function renderPbrFrame({ opaqueList, transList = [], towers, shadowBounds = [-45,45,-45,45,5,160], shadowCtr = [0,0,0], ballPos = [0,-10,0], ballShadowOn = false, excitement = 0.0, focusDist = null }) {
+    ensureSize();
+    const L = LIGHTS[ui.lightMode];
+    const timeSec = performance.now() * 0.001;
+    const aspect = curW / curH;
+    const effFov = aspect < 1.0 ? Math.min(58, ui.camFov / Math.pow(aspect, 0.52)) : ui.camFov;
+    const zNear = 0.25, zFar = 420.0;
+    M4.lookAt(mView, ui.camEye, ui.camCtr, [0,1,0]);
+    M4.perspective(mProj, effFov * Math.PI / 180, aspect, zNear, zFar);
+    M4.multiply(mVP, mProj, mView);
+
+    const lEye = [shadowCtr[0] + L.keyDir[0]*1.5, shadowCtr[1] + L.keyDir[1]*1.5, shadowCtr[2] + L.keyDir[2]*1.5];
+    M4.lookAt(mLightV, lEye, shadowCtr, [0,1,0]);
+    M4.ortho(mLightP, shadowBounds[0], shadowBounds[1], shadowBounds[2], shadowBounds[3], shadowBounds[4], shadowBounds[5]);
+    M4.multiply(mLightVP, mLightP, mLightV);
+
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
+
+    const rigidOpaque = [];
+    const skinnedOpaque = [];
+    for (const o of opaqueList) {
+      if (o.isSkinned) skinnedOpaque.push(o);
+      else rigidOpaque.push(o);
+    }
+
+    // ---- Pass 1: 2048px PCF Shadow Map (Rigid + GPU-Skinned Athletes!) ----
+    const doShad = shadowReady && ui.shadowsOn && ui.renderMode !== 1;
+    if (doShad) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+      gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.cullFace(gl.FRONT);
+      gl.useProgram(progShadow.p);
+      gl.uniformMatrix4fv(progShadow.u.uLightVP, false, mLightVP);
+      for (const o of rigidOpaque) {
+        if (!o.castShadow) continue;
+        gl.uniformMatrix4fv(progShadow.u.uModel, false, o.m || mIdent);
+        drawMesh(o.mesh);
+      }
+      if (skinnedOpaque.length) {
+        gl.useProgram(progSkinShadow.p);
+        gl.uniformMatrix4fv(progSkinShadow.u.uLightVP, false, mLightVP);
+        for (const o of skinnedOpaque) {
+          if (!o.castShadow) continue;
+          gl.uniformMatrix4fv(progSkinShadow.u.uModel, false, o.m || mIdent);
+          gl.uniformMatrix4fv(progSkinShadow.u.uBones, false, o.bones);
+          drawMesh(o.mesh);
+        }
+      }
+      gl.cullFace(gl.BACK);
+    }
+
+    // ---- Pass 2: HDR Scene + Depth Texture ----
+    gl.bindFramebuffer(gl.FRAMEBUFFER, rtScene.fbo);
+    gl.viewport(0, 0, curW, curH);
+    const bg = ui.renderMode === 1 ? [0.09, 0.12, 0.16] : L.bg;
+    gl.clearColor(bg[0], bg[1], bg[2], 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    // 2a. Rigid Opaque Objects + Animated Stadium Crowds
+    gl.useProgram(progPbr.p);
+    const u = progPbr.u;
+    bindSharedPbrUniforms(u, L, doShad, towers, ballPos, ballShadowOn, timeSec, excitement);
+
+    const drawObj = (o) => {
+      if (o.doubleSided) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.texA || texWhite); gl.uniform1i(u.uTexAlbedo, 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, o.texN || texFlatNrm); gl.uniform1i(u.uTexNormal, 1);
+      gl.uniformMatrix4fv(u.uModel, false, o.m || mIdent);
+      gl.uniform3fv(u.uAlbedo, o.albedo || [1,1,1]);
+      gl.uniform1f(u.uRoughness, o.rough ?? 0.55);
+      gl.uniform1f(u.uMetallic, o.metal ?? 0.0);
+      gl.uniform3fv(u.uEmissive, o.emissive || [0,0,0]);
+      gl.uniform1f(u.uAlpha, o.alpha ?? 1.0);
+      gl.uniform1i(u.uMatType, o.matType ?? 0);
+      if (o.matType === 4) {
+        gl.uniform3fv(u.uCrowdColA, o.crowdColA || [0.16, 0.36, 0.78]);
+        gl.uniform3fv(u.uCrowdColB, o.crowdColB || [0.85, 0.22, 0.24]);
+        gl.uniform2fv(u.uCrowdGrid, o.crowdGrid || [140.0, 22.0]);
+      }
+      drawMesh(o.mesh);
+    };
+
+    for (const o of rigidOpaque) drawObj(o);
+
+    // 2b. GPU Linear-Blend Skinned Organic Athletes
+    if (skinnedOpaque.length) {
+      gl.enable(gl.CULL_FACE);
+      gl.useProgram(progSkinPbr.p);
+      const us = progSkinPbr.u;
+      bindSharedPbrUniforms(us, L, doShad, towers, ballPos, ballShadowOn, timeSec, excitement);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texWhite); gl.uniform1i(us.uTexAlbedo, 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texFlatNrm); gl.uniform1i(us.uTexNormal, 1);
+      gl.uniform1i(us.uMatType, 0);
+      gl.uniform1f(us.uAlpha, 1.0);
+      gl.uniform3fv(us.uEmissive, [0,0,0]);
+      for (const o of skinnedOpaque) {
+        gl.uniformMatrix4fv(us.uModel, false, o.m || mIdent);
+        gl.uniformMatrix4fv(us.uBones, false, o.bones);
+        gl.uniform3fv(us.uKitSkin,   o.kit.skin);
+        gl.uniform3fv(us.uKitJersey, o.kit.jersey);
+        gl.uniform3fv(us.uKitAccent, o.kit.accent);
+        gl.uniform3fv(us.uKitPants,  o.kit.pants);
+        gl.uniform3fv(us.uKitSocks,  o.kit.socks);
+        gl.uniform3fv(us.uKitShoe,   o.kit.shoe);
+        gl.uniform3fv(us.uKitHair,   o.kit.hair);
+        gl.uniform1f(us.uSleeves,    o.kit.sleeves ? 1.0 : 0.0);
+        drawMesh(o.mesh);
+      }
+      gl.useProgram(progPbr.p);
+    }
+
+    // 2c. Translucent & Additive Broadcast AR Overlays
+    if (transList.length) {
+      gl.enable(gl.BLEND);
+      gl.depthMask(false);
+      for (const o of transList) {
+        if (o.additive) gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        drawObj(o);
+      }
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+    }
+
+    gl.disable(gl.DEPTH_TEST);
+    gl.bindVertexArray(null);
+
+    // ---- Pass 3: Separable HDR Bloom ----
+    if (ui.bloom > 0.01 && ui.renderMode !== 1) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, rtBloomA.fbo);
+      gl.viewport(0, 0, rtBloomA.w, rtBloomA.h);
+      gl.useProgram(progEx.p);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rtScene.tex); gl.uniform1i(progEx.u.uTex, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, rtBloomB.fbo);
+      gl.useProgram(progBlur.p);
+      gl.bindTexture(gl.TEXTURE_2D, rtBloomA.tex); gl.uniform1i(progBlur.u.uTex, 0);
+      gl.uniform2f(progBlur.u.uDir, 1.8 / rtBloomA.w, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, rtBloomA.fbo);
+      gl.bindTexture(gl.TEXTURE_2D, rtBloomB.tex);
+      gl.uniform2f(progBlur.u.uDir, 0, 1.8 / rtBloomA.h);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    // ---- Pass 4: Telephoto Camera Depth-of-Field Bokeh + Bloom + ACES Composite ----
+    const autoFocus = focusDist ?? Math.hypot(ui.camEye[0]-ui.camCtr[0], ui.camEye[1]-ui.camCtr[1], ui.camEye[2]-ui.camCtr[2]);
+    const effDof = (ui.dofOn && ui.renderMode !== 1 && rtScene.depthTex) ? ui.dof : 0.0;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, curW, curH);
+    gl.useProgram(progComp.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rtScene.tex); gl.uniform1i(progComp.u.uScene, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, rtBloomA.tex); gl.uniform1i(progComp.u.uBloom, 1);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, rtScene.depthTex || texWhite); gl.uniform1i(progComp.u.uDepth, 2);
+    gl.uniform1f(progComp.u.uExposure, ui.exposure);
+    gl.uniform1f(progComp.u.uBloomAmt, ui.bloom);
+    gl.uniform1i(progComp.u.uRenderMode, ui.renderMode);
+    gl.uniform1f(progComp.u.uSplitX, ui.splitX);
+    gl.uniform2f(progComp.u.uTexelSize, 1.0 / Math.max(curW, 1), 1.0 / Math.max(curH, 1));
+    gl.uniform1f(progComp.u.uNear, zNear);
+    gl.uniform1f(progComp.u.uFar, zFar);
+    gl.uniform1f(progComp.u.uFocusDist, Math.max(2.0, autoFocus));
+    gl.uniform1f(progComp.u.uDofAmt, effDof);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function projectLabels(tags) {
+    if (!ui.labelsOn) { labelsLayer.innerHTML = ''; return; }
+    const cw = canvas.clientWidth, ch = canvas.clientHeight;
+    let html = '';
+    const placed = [];
+    for (const tg of tags) {
+      const p = M4.mulPoint(mVP, tg.x, tg.y, tg.z);
+      if (p.cw <= 0.25) continue;
+      const sx = (p.cx / p.cw * 0.5 + 0.5) * cw;
+      let sy = (1 - (p.cy / p.cw * 0.5 + 0.5)) * ch;
+      if (sx < 20 || sx > cw - 20 || sy < 20 || sy > ch - 20) continue;
+      for (const q of placed) if (Math.abs(q.x - sx) < 92 && Math.abs(q.y - sy) < 20) sy -= 20;
+      placed.push({ x: sx, y: sy });
+      html += `<div class="tag3d ${tg.cls||''}" style="left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;">${tg.text}</div>`;
+    }
+    labelsLayer.innerHTML = html;
+  }
+
+  // ============================================================================
+  // TRUE 16-BONE GPU-SKINNED ORGANIC ATHLETE MESH + HIERARCHICAL FK POSE SOLVER
+  // ============================================================================
+  // Bones: 0=Pelvis, 1=Chest, 2=Head, 3=LUpArm, 4=LForearm, 5=LHand,
+  //        6=RUpArm, 7=RForearm, 8=RHand, 9=LThigh, 10=LShin, 11=LFoot,
+  //        12=RThigh, 13=RShin, 14=RFoot, 15=Extra
+  const SKEL_PARENT = [-1, 0, 1, 1, 3, 4, 1, 6, 7, 0, 9, 10, 0, 12, 13, 8];
+  const SKEL_BIND = [
+    [ 0.00, 0.92, 0.00], // 0 Pelvis
+    [ 0.00, 1.18, 0.00], // 1 Spine/Chest
+    [ 0.00, 1.54, 0.00], // 2 Neck/Head
+    [-0.21, 1.44, 0.00], // 3 L Shoulder
+    [-0.22, 1.16, 0.00], // 4 L Elbow
+    [-0.22, 0.90, 0.00], // 5 L Wrist/Hand
+    [ 0.21, 1.44, 0.00], // 6 R Shoulder
+    [ 0.22, 1.16, 0.00], // 7 R Elbow
+    [ 0.22, 0.90, 0.00], // 8 R Wrist/Hand
+    [-0.105, 0.88, 0.00], // 9 L Hip
+    [-0.105, 0.46, 0.00], // 10 L Knee
+    [-0.105, 0.08, 0.00], // 11 L Ankle
+    [ 0.105, 0.88, 0.00], // 12 R Hip
+    [ 0.105, 0.46, 0.00], // 13 R Knee
+    [ 0.105, 0.08, 0.00], // 14 R Ankle
+    [ 0.22, 0.90, 0.00],  // 15 Prop
+  ];
+  const SKEL_OFF = SKEL_BIND.map((b, i) => {
+    const p = SKEL_PARENT[i];
+    return p < 0 ? [...b] : [b[0]-SKEL_BIND[p][0], b[1]-SKEL_BIND[p][1], b[2]-SKEL_BIND[p][2]];
+  });
+
+  function buildSkinnedAthleteMesh() {
+    const pos=[], norm=[], uv=[], jnts=[], wgts=[], regs=[], idx=[];
+    // Smooth organic loft helper along Y rings (outward CCW winding, smooth per-ring bone blending)
+    function addLoft(rings, segs=12) {
+      const base = pos.length / 3;
+      const nR = rings.length;
+      for (let r = 0; r < nR; r++) {
+        const rg = rings[r];
+        const prev = rings[Math.max(0, r-1)], next = rings[Math.min(nR-1, r+1)];
+        const dy = Math.max(0.001, Math.abs(next.y - prev.y));
+        const drx = (next.rx - prev.rx) / dy;
+        const drz = (next.rz - prev.rz) / dy;
+        const vCoord = r / Math.max(1, nR - 1);
+        for (let s = 0; s <= segs; s++) {
+          const a = (s / segs) * Math.PI * 2;
+          const ca = Math.cos(a), sa = Math.sin(a);
+          const px = rg.cx + ca * rg.rx;
+          const py = rg.y;
+          const pz = (rg.cz || 0) + sa * rg.rz;
+          let nx = ca / Math.max(rg.rx, 0.015);
+          let nz = sa / Math.max(rg.rz, 0.015);
+          let ny = -(drx * ca * ca + drz * sa * sa) * (next.y >= prev.y ? 1 : -1) * 0.55;
+          if (rg.capNy !== undefined) { nx = ca * 0.2; ny = rg.capNy; nz = sa * 0.2; }
+          const nl = Math.hypot(nx, ny, nz) || 1;
+          pos.push(px, py, pz);
+          norm.push(nx/nl, ny/nl, nz/nl);
+          uv.push(s/segs, vCoord);
+          jnts.push(rg.j0, rg.j1 ?? rg.j0, 0, 0);
+          wgts.push(rg.w0 ?? 1.0, rg.w1 ?? 0.0, 0, 0);
+          regs.push(rg.reg);
+        }
+      }
+      const stride = segs + 1;
+      for (let r = 0; r < nR - 1; r++) {
+        for (let s = 0; s < segs; s++) {
+          const a = base + r * stride + s;
+          const b = a + stride;
+          // Outward CCW winding for p=(cx+rx*cos(a), y, cz+rz*sin(a)): dp/dy x dp/da points outward!
+          if (rings[r+1].y >= rings[r].y) idx.push(a, b, a+1, b, b+1, a+1);
+          else                            idx.push(a, a+1, b, b, a+1, b+1);
+        }
+      }
+    }
+
+    // 1. Continuous Organic Torso + Pelvis + Neck + Sculpted Head (regions: 3=pants, 1=jersey, 2=collar trim, 0=skin, 6=hair)
+    addLoft([
+      { y: 0.78, cx: 0, rx: 0.01, rz: 0.01, j0: 0, w0: 1.0, reg: 3, capNy: -1 },
+      { y: 0.80, cx: 0, rx: 0.16, rz: 0.115, j0: 0, w0: 1.0, reg: 3 },
+      { y: 0.90, cx: 0, rx: 0.175, rz: 0.125, j0: 0, w0: 0.90, j1: 1, w1: 0.10, reg: 3 },
+      { y: 1.00, cx: 0, rx: 0.158, rz: 0.112, j0: 0, w0: 0.55, j1: 1, w1: 0.45, reg: 1 },
+      { y: 1.12, cx: 0, rx: 0.168, rz: 0.118, j0: 0, w0: 0.20, j1: 1, w1: 0.80, reg: 1 },
+      { y: 1.24, cx: 0, rx: 0.195, rz: 0.130, j0: 1, w0: 1.0, reg: 1 },
+      { y: 1.35, cx: 0, rx: 0.215, rz: 0.132, j0: 1, w0: 1.0, reg: 1 },
+      { y: 1.44, cx: 0, rx: 0.228, rz: 0.122, j0: 1, w0: 0.95, j1: 2, w1: 0.05, reg: 1 },
+      { y: 1.50, cx: 0, rx: 0.135, rz: 0.095, j0: 1, w0: 0.55, j1: 2, w1: 0.45, reg: 2 }, // crisp collar trim
+      { y: 1.54, cx: 0, rx: 0.062, rz: 0.060, j0: 1, w0: 0.25, j1: 2, w1: 0.75, reg: 0 },
+      { y: 1.60, cx: 0, rx: 0.060, rz: 0.060, j0: 2, w0: 1.0, reg: 0 },
+      { y: 1.63, cx: 0, cz: 0.012, rx: 0.088, rz: 0.098, j0: 2, w0: 1.0, reg: 0 }, // jawline
+      { y: 1.69, cx: 0, cz: 0.015, rx: 0.104, rz: 0.114, j0: 2, w0: 1.0, reg: 0 }, // cheeks/brow
+      { y: 1.75, cx: 0, cz: 0.005, rx: 0.102, rz: 0.112, j0: 2, w0: 1.0, reg: 6 }, // hair/cranium
+      { y: 1.80, cx: 0, cz: 0.000, rx: 0.072, rz: 0.082, j0: 2, w0: 1.0, reg: 6 },
+      { y: 1.825, cx: 0, cz: 0.000, rx: 0.008, rz: 0.008, j0: 2, w0: 1.0, reg: 6, capNy: 1 },
+    ], 14);
+
+    // 2. Organic Skinned Left & Right Arms (smooth deltoid -> bicep -> elbow blend -> forearm -> hand!)
+    for (const side of [-1, 1]) {
+      const jSh = side < 0 ? 3 : 6, jEl = side < 0 ? 4 : 7, jHd = side < 0 ? 5 : 8;
+      const sx = side * 0.215;
+      addLoft([
+        { y: 1.495, cx: side*0.18, rx: 0.01, rz: 0.01, j0: 1, w0: 0.7, j1: jSh, w1: 0.3, reg: 7, capNy: 1 },
+        { y: 1.46,  cx: sx, rx: 0.072, rz: 0.068, j0: 1, w0: 0.35, j1: jSh, w1: 0.65, reg: 7 }, // deltoid cap
+        { y: 1.36,  cx: side*0.22, rx: 0.062, rz: 0.060, j0: jSh, w0: 1.0, reg: 7 }, // upper sleeve/bicep
+        { y: 1.24,  cx: side*0.22, rx: 0.056, rz: 0.054, j0: jSh, w0: 0.85, j1: jEl, w1: 0.15, reg: 0 },
+        { y: 1.16,  cx: side*0.22, rx: 0.050, rz: 0.048, j0: jSh, w0: 0.50, j1: jEl, w1: 0.50, reg: 0 }, // smooth elbow!
+        { y: 1.06,  cx: side*0.22, rx: 0.050, rz: 0.048, j0: jEl, w0: 0.90, j1: jSh, w1: 0.10, reg: 0 }, // forearm
+        { y: 0.94,  cx: side*0.22, rx: 0.038, rz: 0.036, j0: jEl, w0: 0.55, j1: jHd, w1: 0.45, reg: 0 }, // wrist
+        { y: 0.86,  cx: side*0.22, cz: 0.015, rx: 0.044, rz: 0.034, j0: jHd, w0: 1.0, reg: 0 }, // hand
+        { y: 0.81,  cx: side*0.22, cz: 0.015, rx: 0.008, rz: 0.008, j0: jHd, w0: 1.0, reg: 0, capNy: -1 },
+      ], 10);
+    }
+
+    // 3. Organic Skinned Left & Right Legs + Cleats/Sneakers (hip -> muscular quad -> smooth knee -> calf -> shoe!)
+    for (const side of [-1, 1]) {
+      const jHi = side < 0 ? 9 : 12, jKn = side < 0 ? 10 : 13, jFt = side < 0 ? 11 : 14;
+      const lx = side * 0.105;
+      addLoft([
+        { y: 0.92, cx: lx, rx: 0.01, rz: 0.01, j0: 0, w0: 0.7, j1: jHi, w1: 0.3, reg: 3, capNy: 1 },
+        { y: 0.86, cx: lx, rx: 0.092, rz: 0.092, j0: 0, w0: 0.35, j1: jHi, w1: 0.65, reg: 3 }, // upper hip/shorts
+        { y: 0.70, cx: lx, rx: 0.082, rz: 0.084, j0: jHi, w0: 1.0, reg: 3 }, // muscular quad
+        { y: 0.56, cx: lx, rx: 0.068, rz: 0.070, j0: jHi, w0: 0.85, j1: jKn, w1: 0.15, reg: 3 },
+        { y: 0.46, cx: lx, rx: 0.060, rz: 0.062, j0: jHi, w0: 0.50, j1: jKn, w1: 0.50, reg: 4 }, // smooth knee!
+        { y: 0.34, cx: lx, rx: 0.062, rz: 0.066, j0: jKn, w0: 0.92, j1: jHi, w1: 0.08, reg: 4 }, // athletic calf
+        { y: 0.16, cx: lx, rx: 0.044, rz: 0.046, j0: jKn, w0: 0.85, j1: jFt, w1: 0.15, reg: 4 }, // lower shin/sock
+        { y: 0.08, cx: lx, cz: 0.02, rx: 0.050, rz: 0.065, j0: jKn, w0: 0.25, j1: jFt, w1: 0.75, reg: 5 }, // ankle collar
+        { y: 0.03, cx: lx, cz: 0.055, rx: 0.056, rz: 0.125, j0: jFt, w0: 1.0, reg: 5 }, // athletic sneaker/cleat
+        { y: 0.00, cx: lx, cz: 0.055, rx: 0.052, rz: 0.120, j0: jFt, w0: 1.0, reg: 5 }, // sole
+        { y: 0.00, cx: lx, cz: 0.055, rx: 0.006, rz: 0.006, j0: jFt, w0: 1.0, reg: 5, capNy: -1 },
+      ], 10);
+    }
+
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const bind = (loc, arr, sz) => {
+      const b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 0, 0);
+    };
+    bind(0, pos, 3); bind(1, norm, 3); bind(2, uv, 2);
+    bind(3, jnts, 4); bind(4, wgts, 4); bind(5, regs, 1);
+    const ib = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    return { vao, count: idx.length, idxType: gl.UNSIGNED_SHORT };
+  }
+
+  const SKIN_ATHLETE_MESH = buildSkinnedAthleteMesh();
+  const P_PROP = {
+    cap:    makeCylinder(0.106, 0.112, 0.072, 14),
+    helmet: makeSphere(0.122, 10, 14),
+    brim:   makeBox(0.155, 0.022, 0.125),
+    bat:    makeCylinder(0.033, 0.014, 0.88, 12),
+    glove:  makeSphere(0.095, 10, 12),
+    pad:    makeBox(0.36, 0.44, 0.15),
+    racketShaft: makeCylinder(0.012, 0.012, 0.34, 8),
+    racketHead:  makeCylinder(0.145, 0.145, 0.018, 18, true),
+    clubShaft:   makeCylinder(0.009, 0.009, 1.00, 8),
+    clubHead:    makeBox(0.09, 0.055, 0.12),
+  };
+
+  // Hierarchical Forward-Kinematics Bone Solver -> returns 16 skinning matrices + world bone transforms for props
+  function computeSkeletonPose(o) {
+    const crouch = o.crouch || 0;
+    const leanX  = o.leanX || 0;
+    const twistY = o.twistY || 0;
+    const stance = Math.max(0, (o.stanceSpread || 0.11) - 0.11) * 1.1;
+    const kneeBend = crouch * 2.15;
+    const lHipRx = -(o.legL || 0) - kneeBend * 0.72;
+    const lKnRx  = (o.kneeL ?? (kneeBend * 1.45));
+    const rHipRx = -(o.legR || 0) - kneeBend * 0.72;
+    const rKnRx  = (o.kneeR ?? (kneeBend * 1.45));
+
+    // Arms: positive armLX/armRX raises arm forward/upward; elbowL/elbowR bends elbow naturally forward!
+    const lShRx = -(o.armLX ?? 0.16), lShRz = -(o.armLZ ??  0.16);
+    const lElRx = -(o.elbowL ?? 0.35);
+    const rShRx = -(o.armRX ?? 0.16), rShRz = -(o.armRZ ?? -0.16);
+    const rElRx = -(o.elbowR ?? 0.35);
+
+    const rot = [
+      [leanX * 0.35, 0, 0],                    // 0 Pelvis
+      [leanX * 0.65, twistY, 0],               // 1 Spine/Chest
+      [-leanX * 0.45, (o.headYaw||0) - twistY*0.65, 0], // 2 Head (keeps eyes locked on target!)
+      [lShRx, 0, lShRz],                       // 3 L Shoulder
+      [lElRx, 0, 0],                           // 4 L Elbow
+      [0, 0, 0],                               // 5 L Hand
+      [rShRx, 0, rShRz],                       // 6 R Shoulder
+      [rElRx, 0, 0],                           // 7 R Elbow
+      [0, 0, 0],                               // 8 R Hand
+      [lHipRx, 0, -stance],                    // 9 L Hip
+      [lKnRx, 0, stance * 0.5],                // 10 L Knee
+      [-(lHipRx + lKnRx) * 0.6, 0, 0],         // 11 L Foot (keeps flat on ground!)
+      [rHipRx, 0,  stance],                    // 12 R Hip
+      [rKnRx, 0, -stance * 0.5],               // 13 R Knee
+      [-(rHipRx + rKnRx) * 0.6, 0, 0],         // 14 R Foot
+      [0, 0, 0],                               // 15 Prop
+    ];
+
+    const worldB = new Array(16);
+    const bonesFlat = new Float32Array(16 * 16);
+    const tmpLoc = M4.create(), tmpInv = M4.create(), tmpSkin = M4.create();
+
+    for (let i = 0; i < 16; i++) {
+      const off = SKEL_OFF[i];
+      const oy = (i === 0) ? (off[1] - crouch) : off[1];
+      M4.trs(tmpLoc, off[0], oy, off[2], rot[i][0], rot[i][1], rot[i][2], 1, 1, 1);
+      if (SKEL_PARENT[i] < 0) {
+        worldB[i] = new Float32Array(tmpLoc);
+      } else {
+        worldB[i] = M4.multiply(M4.create(), worldB[SKEL_PARENT[i]], tmpLoc);
+      }
+      // Skinning matrix = worldB[i] * translate(-bind[i])
+      const b = SKEL_BIND[i];
+      M4.trs(tmpInv, -b[0], -b[1], -b[2], 0, 0, 0, 1, 1, 1);
+      M4.multiply(tmpSkin, worldB[i], tmpInv);
+      bonesFlat.set(tmpSkin, i * 16);
+    }
+    return { bonesFlat, worldB };
+  }
+
+  function pushPbrPlayer(list, o) {
+    const sc = o.scale ?? 1.0;
+    const x = o.x || 0, y = o.y || 0, z = o.z || 0, yaw = o.yaw || 0;
+    const cast = o.castShadow ?? true;
+    const mRoot = M4.trs(M4.create(), x, y, z, 0, yaw, 0, sc, sc, sc);
+    const { bonesFlat, worldB } = computeSkeletonPose(o);
+
+    const pants = o.pants || [0.92, 0.93, 0.95];
+    const skin  = o.skin  || [0.76, 0.54, 0.40];
+    const socks = o.socks || (o.longPants ? pants : skin);
+    const kit = {
+      skin,
+      jersey: o.jersey || [0.15, 0.35, 0.85],
+      accent: o.accent || [0.95, 0.78, 0.20],
+      pants,
+      socks,
+      shoe:   o.shoe || [0.10, 0.12, 0.16],
+      hair:   o.hairCol || [0.09, 0.07, 0.06],
+      sleeves: o.sleeves ?? true,
+    };
+
+    // 1 single GPU-skinned draw call for the entire organic articulated athlete!
+    list.push({
+      mesh: SKIN_ATHLETE_MESH,
+      isSkinned: true,
+      m: mRoot,
+      bones: bonesFlat,
+      kit,
+      castShadow: cast,
+    });
+
+    // Attach bone-locked rigid accessories using exact FK bone world matrices
+    const attach = (boneIdx, mesh, lx, ly, lz, rx, ry, rz, sx, sy, sz, col, rough=0.45, metal=0.06) => {
+      const mRel = M4.trs(M4.create(), lx, ly, lz, rx, ry, rz, sx, sy, sz);
+      const mLocal = M4.multiply(M4.create(), worldB[boneIdx], mRel);
+      const mWorld = M4.multiply(M4.create(), mRoot, mLocal);
+      list.push({ mesh, m: mWorld, albedo: col, rough, metal, castShadow: cast });
+    };
+    // Pivot a handheld shaft/bat/club around its grip right inside the player's hand bone!
+    const attachGrip = (boneIdx, mesh, rx, ry, rz, distY, sx, sy, sz, col, rough=0.32, metal=0.10, extraRx=0) => {
+      const mPivot = M4.trs(M4.create(), 0, -0.04, 0.02, rx, ry, rz, 1, 1, 1);
+      const mOff   = M4.trs(M4.create(), 0, distY, 0, extraRx, 0, 0, sx, sy, sz);
+      const mRel   = M4.multiply(M4.create(), mPivot, mOff);
+      const mLocal = M4.multiply(M4.create(), worldB[boneIdx], mRel);
+      const mWorld = M4.multiply(M4.create(), mRoot, mLocal);
+      list.push({ mesh, m: mWorld, albedo: col, rough, metal, castShadow: cast });
+    };
+
+    if (o.capCol) {
+      attach(2, P_PROP.cap,  0, 0.245, 0.005, -0.06, 0, 0, 1.0, 1.0, 1.06, o.capCol, 0.55, 0.04);
+      attach(2, P_PROP.brim, 0, 0.222, 0.115,  0.06, 0, 0, 1.0, 1.0, 1.0,  o.capCol, 0.55, 0.04);
+    } else if (o.helmetCol) {
+      attach(2, P_PROP.helmet, 0, 0.195, 0.005, 0, 0, 0, 1.02, 1.02, 1.08, o.helmetCol, 0.20, 0.22);
+      attach(2, P_PROP.brim,   0, 0.215, 0.122, 0.08, 0, 0, 1.04, 1.0, 1.04, o.helmetCol, 0.20, 0.22);
+    }
+    if (o.chestPad) {
+      attach(1, P_PROP.pad, 0, 0.14, 0.14, 0, 0, 0, 1, 1, 1, kit.accent, 0.44, 0.16);
+    }
+    if (o.gloveSide === 'L') {
+      attach(5, P_PROP.glove, 0, -0.04, 0.03, 0, 0, 0, 1.15, 1.0, 0.85, [0.46, 0.26, 0.13], 0.72, 0.04);
+    } else if (o.gloveSide === 'R') {
+      attach(8, P_PROP.glove, 0, -0.04, 0.03, 0, 0, 0, 1.15, 1.0, 0.85, [0.46, 0.26, 0.13], 0.72, 0.04);
+    }
+    if (o.bat) {
+      // Knob sits locked in right fist (bone 8), barrel extends 0.88m outward along grip pivot!
+      attachGrip(8, P_PROP.bat, o.batPitch ?? -0.55, o.batYaw ?? 0.20, o.batRoll ?? -0.45, 0.42, 1, 1, 1, [0.76, 0.56, 0.32], 0.26, 0.06);
+    }
+    if (o.racket) {
+      attachGrip(8, P_PROP.racketShaft, 1.55, 0, 0, 0.17, 1, 1, 1, [0.14, 0.16, 0.20], 0.32, 0.55);
+      attachGrip(8, P_PROP.racketHead,  1.55, 0, 0, 0.47, 1.0, 1.0, 1.25, [0.95, 0.22, 0.18], 0.30, 0.45, Math.PI * 0.5);
+    }
+    if (o.club) {
+      attachGrip(8, P_PROP.clubShaft, 1.65, 0, -0.18, 0.50, 1, 1, 1, [0.75, 0.78, 0.82], 0.22, 0.85);
+      attachGrip(8, P_PROP.clubHead,  1.65, 0, -0.18, 1.00, 1, 1, 1, [0.16, 0.18, 0.22], 0.18, 0.90);
+    }
+  }
+
+  // ---- Scene-Specific Code ----
+  
+  const S = 0.3048; // ft -> m
+  const RELAY_BASE = 'https://field-relay-nba.jeffunglesbee.workers.dev';
+
+  function buildBallparkTex() {
+    const W = 2048, H = 2048;
+    const cA = document.createElement('canvas'); cA.width=W; cA.height=H; const g = cA.getContext('2d');
+    const cN = document.createElement('canvas'); cN.width=W; cN.height=H; const gn = cN.getContext('2d');
+    const wx = x => ((x + 115)/230)*W, wz = z => ((z + 25)/190)*H;
+    const sx = W/230, sz = H/190;
+
+    g.fillStyle = '#184b22'; g.fillRect(0,0,W,H);
+    for (let i=0;i<30;i++){ g.fillStyle = i%2?'#1b5526':'#23652e'; g.fillRect(0, i*(H/30), W, H/30+1); }
+    // Infield dirt arc + grass diamond
+    g.fillStyle = '#7e5836';
+    g.beginPath(); g.arc(wx(0), wz(18.44), 29.0*sx, -Math.PI*0.04, Math.PI*1.04); g.lineTo(wx(-11), wz(-4)); g.lineTo(wx(11), wz(-4)); g.closePath(); g.fill();
+    g.beginPath(); g.arc(wx(0), wz(0), 4.2*sx, 0, Math.PI*2); g.fill();
+    g.fillStyle = '#1d5827';
+    g.beginPath(); g.moveTo(wx(0), wz(5.2)); g.lineTo(wx(15.2), wz(19.4)); g.lineTo(wx(0), wz(34.0)); g.lineTo(wx(-15.2), wz(19.4)); g.closePath(); g.fill();
+
+    const rand = mulberry32(849804);
+    const iA = g.getImageData(0,0,W,H), dA = iA.data;
+    const iN = gn.createImageData(W,H), dN = iN.data;
+    for (let y=0;y<H;y++) for (let x=0;x<W;x++) {
+      const k=(y*W+x)*4;
+      dN[k] = 128 + (rand()-0.5)*14;
+      dN[k+1] = 128 + (rand()-0.5)*14;
+      dN[k+2] = 0;
+      dN[k+3] = dA[k] > dA[k+1] ? 210 : 75;
+    }
+    gn.putImageData(iN, 0, 0);
+
+    g.strokeStyle = 'rgba(248,250,252,0.94)'; g.lineWidth = 3.2;
+    g.beginPath(); g.moveTo(wx(0), wz(0)); g.lineTo(wx(75), wz(75)); g.moveTo(wx(0), wz(0)); g.lineTo(wx(-75), wz(75)); g.stroke();
+    g.fillStyle = '#f8fafc';
+    g.fillRect(wx(-0.22), wz(-0.2), 0.44*sx, 0.44*sz);
+    g.fillRect(wx(-0.30), wz(18.35), 0.60*sx, 0.18*sz);
+    for (const [bx,bz] of [[19.4,19.4],[0,38.8],[-19.4,19.4]]) g.fillRect(wx(bx-0.25), wz(bz-0.25), 0.5*sx, 0.5*sz);
+    return { a: makeTextureFromCanvas(cA), n: makeTextureFromCanvas(cN) };
+  }
+
+  function buildSbTex() {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 384;
+    const g = c.getContext('2d');
+    g.fillStyle = '#07101f'; g.fillRect(0,0,1024,384);
+    g.strokeStyle = '#38bdf8'; g.lineWidth = 8; g.strokeRect(10,10,1004,364);
+    g.fillStyle = '#38bdf8'; g.font = '800 32px ui-monospace'; g.textAlign='left'; g.fillText('STATCAST v1.1 LIVE', 50, 74);
+    g.fillStyle = '#fbbf24'; g.textAlign='right'; g.fillText('MIL @ TB · 849804', 974, 74);
+    g.fillStyle = '#f8fafc'; g.font = '900 72px system-ui'; g.textAlign='center'; g.fillText('97.5 MPH  |  413 FT', 512, 212);
+    g.fillStyle = '#94a3b8'; g.font = '700 24px ui-monospace'; g.fillText('EXACT 9-PARAM KINEMATICS · RELAY SAVANT R2', 512, 316);
+    return makeTextureFromCanvas(c);
+  }
+
+  const bpTex = buildBallparkTex();
+  const sbTex = buildSbTex();
+  const groundMesh = makePlane(230, 190);
+  const moundMesh = makeCylinder(0.85, 2.85, 0.26, 24);
+  const boxMesh = makeBox(1,1,1);
+  const postMesh = makeCylinder(0.06, 0.06, 1, 10);
+  const ballMesh = makeSphere(0.055, 12, 14);
+  const hitBallMesh = makeSphere(0.28, 12, 14);
+
+  const staticList = [
+    { mesh: groundMesh, m: M4.trs(M4.create(), 0, 0, 70, 0,0,0, 1,1,1), texA: bpTex.a, texN: bpTex.n, rough: 0.72, matType: 1 },
+    { mesh: moundMesh, m: M4.trs(M4.create(), 0, 0.13, 18.44, 0,0,0, 1,1,1), albedo:[0.56,0.39,0.26], rough:0.90 },
+    { mesh: boxMesh, m: M4.trs(M4.create(), 0, 0.27, 18.44, 0,0,0, 0.62,0.03,0.15), albedo:[0.96,0.97,0.98], rough:0.5 },
+    { mesh: postMesh, m: M4.trs(M4.create(), -74, 10, 74, 0,0,0, 2.5,20,2.5), albedo:[0.98,0.82,0.12], emissive:[0.35,0.28,0.02], rough:0.3 },
+    { mesh: postMesh, m: M4.trs(M4.create(),  74, 10, 74, 0,0,0, 2.5,20,2.5), albedo:[0.98,0.82,0.12], emissive:[0.35,0.28,0.02], rough:0.3 },
+  ];
+  // Outfield wall + animated bleacher crowd
+  for (let i=0;i<22;i++) {
+    const a0 = -Math.PI*0.25 + (i/22)*(Math.PI*0.5), a1 = -Math.PI*0.25 + ((i+1)/22)*(Math.PI*0.5);
+    const am = (a0+a1)*0.5, rad = 118 + Math.cos(am*2)*5;
+    const x = Math.sin(am)*rad, z = Math.cos(am)*rad, segW = 2*rad*Math.sin((a1-a0)*0.5)+0.5;
+    staticList.push({ mesh:boxMesh, m:M4.trs(M4.create(), x, 1.9, z, 0, am, 0, segW, 3.8, 1.2), albedo:[0.07,0.18,0.14], rough:0.65 });
+    staticList.push({ mesh:boxMesh, m:M4.trs(M4.create(), x, 3.85, z, 0, am, 0, segW, 0.22, 1.3), albedo:[0.98,0.80,0.10], emissive:[0.3,0.22,0.02], rough:0.35 });
+    staticList.push({ mesh:boxMesh, m:M4.trs(M4.create(), Math.sin(am)*(rad+8), 7.5, Math.cos(am)*(rad+8), -0.35, am, 0, segW+1, 10.5, 4.0), albedo:[0.10,0.14,0.22], rough:0.85, matType:4, crowdColA:[0.08,0.22,0.52], crowdColB:[0.86,0.72,0.18], crowdGrid:[36, 16] });
+  }
+  staticList.push({ mesh:boxMesh, m:M4.trs(M4.create(), 0, 17, 134.8, 0,0,0, 35.5,14.2,1.4), albedo:[0.06,0.08,0.13], rough:0.45, metal:0.4 });
+  staticList.push({ mesh:boxMesh, m:M4.trs(M4.create(), 0, 17, 133.9, 0,Math.PI,0, 33.6,12.6,0.3), texA:sbTex, matType:2, albedo:[1,1,1], emissive:[0.06,0.10,0.16], rough:0.25 });
+
+  const TOWERS = [[-65,42,40],[65,42,40],[-78,46,118],[78,46,118]];
+  for (const [tx,ty,tz] of TOWERS) {
+    staticList.push({ mesh:boxMesh, m:M4.trs(M4.create(), tx, ty, tz, 0.35, Math.atan2(-tx,18-tz), 0, 8,3.2,1.2), albedo:[1,1,1], emissive:[6.4,6.8,7.4], rough:0.2 });
+  }
+  const szGlass = { mesh:boxMesh, m:M4.trs(M4.create(), 0, 0.80, 0, 0,0,0, 0.45, 0.56, 0.01), albedo:[0.35,0.72,1.0], emissive:[0.06,0.16,0.26], rough:0.12, alpha:0.16 };
+
+  // Build exact 9-parameter Statcast pitch arcs (y0~50ft -> y=0 plate)
+  const pitchObjs = DATA.pitches.map(p => {
+    const A = 0.5*p.ay, B = p.vy, C = p.y0;
+    const tEnd = (-B - Math.sqrt(Math.max(0, B*B - 4*A*C))) / (2*A);
+    const pts = [];
+    for (let i=0;i<=28;i++) {
+      const t = (i/28)*tEnd;
+      pts.push([(p.x0 + p.vx*t + 0.5*p.ax*t*t)*S, (p.z0 + p.vz*t + 0.5*p.az*t*t)*S, (p.y0 + p.vy*t + 0.5*p.ay*t*t)*S]);
+    }
+    const col = p.ty==='CH' ? [0.22,0.82,1.0] : (p.res==='Called Strike'?[0.22,0.92,0.48]:(p.res==='In Play'?[1.0,0.84,0.16]:[0.98,0.44,0.20]));
+    return { p, pts, col, tube: makeTube(pts, 0.022, 7) };
+  });
+
+  // Build top 6 Statcast batted ball ballistic arcs scaled to exact measured totalDistance!
+  const hitObjs = DATA.hits.map(h => {
+    const dx = h.cx - 125.42, dy = 198.27 - h.cy;
+    const dpx = Math.hypot(dx, dy) || 1;
+    const tx = (dx/dpx)*h.dist*S, tz = (dy/dpx)*h.dist*S;
+    const apex = Math.max(6.5, h.dist*S*Math.tan(h.la*Math.PI/180)*0.52);
+    const pts = [];
+    for (let i=0;i<=32;i++) { const u=i/32; pts.push([tx*u, 0.9 + 4*u*(1-u)*apex, tz*u]); }
+    const col = h.ev==='Double' ? [1.0,0.84,0.16] : [0.70,0.52,1.0];
+    return { h, pts, col, tx, tz, tube: makeTube(pts, 0.24, 7) };
+  });
+
+  // Authentic MIL Navy/Gold & TB White/Navy Uniforms + 7 Fielders
+  const TB_KIT  = { jersey:[0.93,0.94,0.96], pants:[0.92,0.93,0.95], accent:[0.08,0.19,0.46], capCol:[0.08,0.16,0.42], shoe:[0.08,0.12,0.22], longPants:true };
+  const MIL_KIT = { jersey:[0.08,0.16,0.34], pants:[0.82,0.84,0.88], accent:[0.96,0.78,0.16], helmetCol:[0.08,0.16,0.34], shoe:[0.12,0.12,0.16], longPants:true };
+  const FIELDERS = [[21.5,0,23.0],[11.5,0,35.5],[-12.0,0,34.8],[-21.2,0,22.8],[-44.0,0,74.0],[0,0,92.0],[44.0,0,74.0]];
+
+  const st = { mode:'tunnel', idx:0, t:0, phase:0, source:'direct', status:'DIRECT v1.1 (200 CORS *)', pollCount:0 };
+  ui.camMode = 'ump';
+
+  function emitPlayers(opaque, u, isHitMode) {
+    const pPhase = Math.min(1, u / 0.55);
+    const stride = Math.sin(pPhase * Math.PI * 0.5);
+    // 1. 16-Bone GPU-Skinned Pitcher (mid-delivery stride + whip arm!)
+    pushPbrPlayer(opaque, {
+      ...MIL_KIT, x:0.18, y:0.25-stride*0.08, z:18.15-stride*1.15, yaw:Math.PI,
+      crouch:0.08+stride*0.10, leanX:0.10+stride*0.26, twistY:-0.45+stride*0.95,
+      legL:-0.22-stride*0.38, kneeL:0.35+stride*0.40, legR:0.18+stride*0.38, kneeR:0.28+stride*0.25,
+      armLX:-1.35+pPhase*2.55, armLZ:0.32, elbowL:0.65-pPhase*0.45,
+      armRX:0.65-stride*0.30, armRZ:-0.32, elbowR:0.85, gloveSide:'R', skin:[0.78,0.56,0.42],
+    });
+    // 2. 16-Bone GPU-Skinned Batter (grip-locked maple bat pivoting from right hand bone 8!)
+    const swing = isHitMode ? Math.max(0, Math.min(1, u*3.2)) : Math.max(0, Math.min(0.24, (u-0.35)*1.4));
+    pushPbrPlayer(opaque, {
+      ...TB_KIT, helmetCol:[0.08,0.16,0.42], capCol:null, x:-0.98, y:0, z:0.05,
+      yaw:Math.PI*0.46 + swing*0.88, twistY:-0.35+swing*1.15, headYaw:-0.35,
+      crouch:0.11, leanX:0.10, stanceSpread:0.19, legL:-0.16, legR:0.16,
+      armLX:0.95+swing*0.65, armLZ:-0.24-swing*0.25, elbowL:1.05-swing*0.55,
+      armRX:1.05+swing*0.55, armRZ:0.22-swing*0.30, elbowR:1.15-swing*0.65,
+      bat:true, batYaw:0.25-swing*1.65, batRoll:-0.42-swing*0.65, batPitch:2.15-swing*0.95, skin:[0.60,0.40,0.27],
+    });
+    // 3. Catcher crouching behind plate
+    pushPbrPlayer(opaque, { ...MIL_KIT, helmetCol:[0.08,0.16,0.34], x:0, y:0, z:-1.45, yaw:0, crouch:0.44, leanX:0.30, armLX:0.65, armLZ:0.25, elbowL:0.75, armRX:0.65, armRZ:-0.25, elbowR:0.75, gloveSide:'L', chestPad:true, skin:[0.74,0.52,0.38] });
+    // 4. 7 Defensive Fielders (4 infielders + 3 outfielders)
+    FIELDERS.forEach(([fx,fy,fz], i) => {
+      pushPbrPlayer(opaque, { ...TB_KIT, x:fx, y:fy, z:fz, yaw:Math.atan2(-fx,-fz), crouch:0.14, stanceSpread:0.18, armLX:0.45, armLZ:0.25, armRX:0.45, armRZ:-0.25, gloveSide:'L', skin:i%2?[0.80,0.58,0.44]:[0.54,0.36,0.25] });
+    });
+  }
+
+  function updateBadges() {
+    const prov = document.querySelector('.prov-strip');
+    if (prov) {
+      const b1 = st.source==='relay_v1'
+        ? '<span class="p-badge p-proc">RELAY /mlb-stats/v1/feed/live → 404 ! (USE DIRECT v1.1)</span>'
+        : (st.source==='relay_savant' ? '<span class="p-badge p-meas">RELAY /mlb-stats/*.json (R2) + DIRECT v1.1</span>'
+          : '<span class="p-badge p-meas">DIRECT statsapi.mlb.com/api/v1.1/feed/live (CORS *)</span>');
+      prov.innerHTML = b1 + '<span class="p-badge p-inf">16-BONE SKINNED PITCHER/BATTER/FIELDERS</span><span class="p-badge p-proc">' + st.status + '</span>';
+    }
+  }
+
+  document.getElementById('selSource').addEventListener('change', e => {
+    st.source = e.target.value;
+    st.status = st.source==='relay_v1' ? '404 ON /api/v1 → USE DIRECT v1.1' : (st.source==='relay_savant' ? 'SAVANT R2 + v1.1 SNAPSHOT' : 'DIRECT v1.1 (200 CORS *)');
+    updateBadges();
+  });
+  document.getElementById('btnPoll').addEventListener('click', async () => {
+    if (st.source==='relay_v1') { st.status='404 ON /api/v1 (VERIFIED)'; updateBadges(); return; }
+    try {
+      const r = await fetch('https://statsapi.mlb.com/api/v1.1/game/849804/feed/live', { cache:'no-store' });
+      st.status = r.ok ? 'LIVE v1.1 · 200 OK' : 'HTTP ' + r.status;
+    } catch (_) { st.status = 'SNAPSHOT (849804)'; }
+    updateBadges();
+  });
+  document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => {
+    st.mode = b.dataset.mode; st.idx = 0; st.t = 0; ui.camSnap = true;
+    document.querySelectorAll('.mode-btn').forEach(x=>x.classList.toggle('is-active', x===b));
+  }));
+  scrubber.addEventListener('input', () => {
+    const arr = st.mode==='hits' ? hitObjs : pitchObjs;
+    st.idx = Math.min(arr.length-1, Math.floor((parseFloat(scrubber.value)/1000)*arr.length)); st.t=0;
+  });
+
+  function updateCam(dt) {
+    const damp = 1 - Math.exp(-3.8 * Math.max(dt, 0.016));
+    let eye, ctr, fov;
+    if (ui.camMode === 'ump') { eye = [0.2, 1.55, -4.6]; ctr = [0, 1.15, 16]; fov = 34; }
+    else if (ui.camMode === 'side') { eye = [12.5, 2.2, 9.0]; ctr = [0, 1.1, 9.0]; fov = 38; }
+    else if (ui.camMode === 'of') { eye = [-24, 24, -22]; ctr = [0, 8, 56]; fov = 44; }
+    else if (ui.camMode === 'top') { eye = [0, 130, 48]; ctr = [0, 0, 48]; fov = 44; }
+    else {
+      const cy = Math.cos(ui.orbitPitch);
+      eye = [ui.orbitTarget[0]+Math.sin(ui.orbitYaw)*cy*ui.orbitDist, Math.max(1.5, ui.orbitTarget[1]+Math.sin(ui.orbitPitch)*ui.orbitDist), ui.orbitTarget[2]+Math.cos(ui.orbitYaw)*cy*ui.orbitDist];
+      ctr = ui.orbitTarget; fov = 38;
+    }
+    const k = (ui.camMode==='orbit' || ui.camSnap) ? 1 : damp; ui.camSnap=false;
+    for (let i=0;i<3;i++) { ui.camEye[i]+=(eye[i]-ui.camEye[i])*k; ui.camCtr[i]+=(ctr[i]-ui.camCtr[i])*k; }
+    ui.camFov += (fov - ui.camFov) * k;
+  }
+
+  let lastNow = performance.now(), fpsA = 0, fpsC = 0;
+  window.__FIELD_PBR = {
+    getState: () => ({ sport:'mlb_live_statcast', source:st.source, mode:st.mode, idx:st.idx, pitches:pitchObjs.length, hits:hitObjs.length, camMode:ui.camMode }),
+    setRenderMode, setCam: setCamBtn,
+    setMode: (m) => { st.mode = m; st.idx = 0; ui.camSnap = true; document.querySelectorAll('.mode-btn').forEach(x=>x.classList.toggle('is-active', x.dataset.mode===m)); },
+  };
+
+  function tick(now) {
+    const dt = Math.max(0, Math.min(0.05, (now-lastNow)/1000)); lastNow=now;
+    fpsA+=dt; fpsC++; if (fpsA>=0.5) { fpsBadge.textContent = Math.round(fpsC/fpsA)+' fps · GL2'; fpsA=0; fpsC=0; }
+
+    const opaque = [...staticList], trans = [szGlass], labels = [];
+    const isHit = st.mode === 'hits';
+    const arr = isHit ? hitObjs : pitchObjs;
+    if (st.idx >= arr.length) st.idx = 0;
+    const dur = isHit ? 3.2 : 2.1;
+    if (ui.playing) { st.t += dt; st.phase += dt; if (st.t >= dur) { st.t=0; st.idx=(st.idx+1)%arr.length; } scrubber.value=Math.round(((st.idx+st.t/dur)/arr.length)*1000); }
+    const u = Math.min(1, st.t / (isHit ? 2.1 : 1.0));
+    emitPlayers(opaque, u, isHit);
+
+    let ball = [0, 1.5, 18];
+    if (isHit) {
+      hitObjs.forEach((ho, i) => {
+        const act = i === st.idx;
+        trans.push({ mesh:ho.tube, albedo:ho.col, emissive:ho.col.map(v=>v*(act?1.7:0.45)), rough:0.2, alpha:act?0.92:0.30, additive:true });
+      });
+      const cur = hitObjs[st.idx];
+      ball = cur.pts[Math.min(cur.pts.length-1, Math.floor(u*(cur.pts.length-1)))];
+      opaque.push({ mesh:hitBallMesh, m:M4.trs(M4.create(), ball[0], ball[1], ball[2], 0,0,0, 1.4,1.4,1.4), albedo:[1,1,1], emissive:cur.col.map(v=>v*0.9), rough:0.2, castShadow:true });
+      labels.push({ x:cur.tx*0.65, y:10, z:cur.tz*0.65, text:cur.h.b+' '+cur.h.ev+' · '+cur.h.dist+' ft ('+cur.h.mph+' mph)', cls:'gold' });
+      calloutPill.innerHTML = '<strong>' + cur.h.b + ' · ' + cur.h.ev + ' · ' + cur.h.dist + ' ft</strong><span class="muted"> · EV ' + cur.h.mph + ' mph · LA ' + cur.h.la + '°</span>';
+      hudPrimary.textContent = 'STATCAST v1.1 · ' + cur.h.dist + ' FT ' + cur.h.ev.toUpperCase() + ' vs ' + cur.h.p;
+      hudSecondary.textContent = (st.source==='relay_v1' ? 'Relay /mlb-stats/v1 returns 404 for /feed/live — use Direct statsapi v1.1!' : 'Direct statsapi.mlb.com/api/v1.1/game/849804/feed/live · Exact coordinates');
+      if (cur.h.dist>=400 && u>0.6) { bannerPill.textContent = cur.h.b.toUpperCase() + ' · ' + cur.h.dist + ' FT · ' + cur.h.mph + ' MPH EXIT VELO!'; bannerTop.style.opacity='1'; } else bannerTop.style.opacity='0';
+    } else {
+      pitchObjs.forEach((po, i) => {
+        const act = i === st.idx;
+        trans.push({ mesh:po.tube, albedo:po.col, emissive:po.col.map(v=>v*(act?1.75:0.42)), rough:0.2, alpha:act?0.92:0.32, additive:true });
+      });
+      const cur = pitchObjs[st.idx];
+      ball = cur.pts[Math.min(cur.pts.length-1, Math.floor(u*(cur.pts.length-1)))];
+      opaque.push({ mesh:ballMesh, m:M4.trs(M4.create(), ball[0], ball[1], ball[2], 0,0,0, 1.3,1.3,1.3), albedo:[0.98,0.98,1], emissive:cur.col.map(v=>v*0.8), rough:0.2 });
+      labels.push({ x:ball[0], y:ball[1]+0.35, z:ball[2], text:cur.p.ty+' '+cur.p.mph+' mph · '+cur.p.res, cls:cur.p.ty==='CH'?'cyan':'gold' });
+      calloutPill.innerHTML = '<strong>' + cur.p.nm + ' · ' + cur.p.mph + ' mph (' + cur.p.res + ')</strong><span class="muted"> · ' + DATA.meta.ab + '</span>';
+      hudPrimary.textContent = 'DIRECT STATCAST v1.1 · 9-PARAM EXACT PITCH TUNNEL (' + (st.idx+1) + '/' + pitchObjs.length + ')';
+      hudSecondary.textContent = st.source==='relay_v1' ? 'Relay MLB_STATS_API_BASE uses /api/v1 (404 on /feed/live) — rendering Direct v1.1 snapshot' : 'y0='+cur.p.y0+'ft · ax='+cur.p.ax+' · ay='+cur.p.ay+' · az='+cur.p.az;
+      bannerTop.style.opacity = '0';
+    }
+
+    updateCam(dt);
+    renderPbrFrame({
+      opaqueList:opaque, transList:trans, towers:TOWERS,
+      shadowBounds:[-85,85,-20,130,4,170], shadowCtr:[0,0,40],
+      ballPos:ball, ballShadowOn:true,
+      excitement:(isHit && u>0.65)?1.0:0.25,
+      focusDist:ui.camMode==='ump'?18:null,
+    });
+    projectLabels(labels);
+    requestAnimationFrame(tick);
+  }
+  updateBadges();
+  setCamBtn('ump');
+  requestAnimationFrame(tick);
+  
+})();
+</script>
+</body>
+</html>

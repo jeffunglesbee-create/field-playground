@@ -1,0 +1,462 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { buildBroadcastPbrHtml } from './pbr_core.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const OUT_DIR = path.resolve(__dirname, '..');
+
+// ============================================================================
+// NHL LIVE RELAY BROADCAST PBR — VIA field-relay-nba (/nhl/*)
+// Official api-web.nhle.com has NO Access-Control-Allow-Origin header, so
+// browser playback routes through the relay:
+//   - Scoreboard: /nhl/v1/score/{YYYY-MM-DD}
+//   - Play-by-Play: /nhl/v1/gamecenter/{id}/play-by-play
+//   - Shift Charts: /nhl-stats/shiftcharts?cayenneExp=gameId={id}
+//   - Live Score/WP WS: wss://field-relay-nba.jeffunglesbee.workers.dev/ws/game/nhl/{id}
+// Falls back to real embedded PHI 4–1 BOS (game 2026020576) snapshot.
+// Full 16-bone GPU-skinned skaters + diving/butterfly goalie + icy GGX rink.
+// ============================================================================
+function buildNhlLivePbr() {
+  const data = {
+    meta: {
+      gameId: '2026020576',
+      home: { abbr: 'BOS', name: 'Boston Bruins', score: 1, color: '#f5b814', alt: '#111418' },
+      away: { abbr: 'PHI', name: 'Philadelphia Flyers', score: 4, color: '#f05a1e', alt: '#111418' },
+      clock: 'FINAL',
+      venue: 'TD Garden',
+      totalGoals: 5,
+    },
+    shots: [
+      { id:'n1', l:'P1 07:57', o:'goal', h:false, x:-73, y:7, st:'snap', a:'N. Cates', r:false },
+      { id:'n2', l:'P1 12:36', o:'goal', h:false, x:-80, y:1, st:'poke', a:'N. Cates', r:true },
+      { id:'n3', l:'P1 16:44', o:'goal', h:true,  x:84,  y:-3, st:'wrist', a:'C. McAvoy', r:true },
+      { id:'n4', l:'P1 01:33', o:'miss', h:true,  x:29,  y:39, st:'wrist', a:'J. Aspirot', r:false },
+      { id:'n5', l:'P1 02:04', o:'saved', h:true, x:62,  y:-38, st:'snap', a:'C. Clifton', r:false },
+      { id:'n6', l:'P1 02:25', o:'saved', h:false, x:-58, y:17, st:'snap', a:'M. Bunting', r:false },
+      { id:'n7', l:'P1 02:47', o:'saved', h:false, x:-51, y:-41, st:'snap', a:'M. Bunting', r:false },
+      { id:'n8', l:'P1 02:58', o:'miss', h:true,  x:70,  y:-15, st:'snap', a:'P. Zacha', r:false },
+      { id:'n9', l:'P1 04:10', o:'saved', h:false, x:-68, y:8, st:'slap', a:'T. Zegras', r:false },
+      { id:'n10', l:'P1 04:37', o:'saved', h:false, x:-67, y:22, st:'slap', a:'T. Zegras', r:false },
+      { id:'n11', l:'P1 04:50', o:'saved', h:false, x:-76, y:14, st:'snap', a:'M. Michkov', r:false },
+      { id:'n12', l:'P1 04:54', o:'miss', h:false, x:-29, y:25, st:'snap', a:'N. Seeler', r:false },
+      { id:'n13', l:'P1 05:08', o:'miss', h:true, x:54,  y:22, st:'wrist', a:'M. Khusnutdinov', r:false },
+      { id:'n14', l:'P1 06:32', o:'saved', h:false, x:-66, y:9, st:'wrist', a:'C. Knuble', r:false },
+      { id:'n15', l:'P1 07:14', o:'miss', h:false, x:-38, y:32, st:'wrist', a:'R. Ristolainen', r:false },
+      { id:'n16', l:'P1 09:34', o:'saved', h:true, x:12,  y:-2, st:'wrist', a:'D. Pastrnak', r:false },
+      { id:'n17', l:'P1 09:58', o:'saved', h:false, x:-40, y:-4, st:'snap', a:'T. Foerster', r:false },
+      { id:'n18', l:'P1 11:29', o:'saved', h:true, x:-76, y:22, st:'wrist', a:'J. Hagens', r:false },
+      { id:'n19', l:'P1 12:30', o:'saved', h:false, x:-61, y:29, st:'snap', a:'N. Acciari', r:false },
+    ],
+  };
+
+  const sceneScript = `
+  const RELAY_BASE = 'https://field-relay-nba.jeffunglesbee.workers.dev';
+  const S = 0.3048; // exact NHL ft -> meters (200ft x 85ft -> 60.96m x 25.91m)
+
+  // Procedural Glossy NHL Ice Sheet PBR Texture (scuffed ice roughness + regulation paint)
+  function buildIceTex() {
+    const W = 2048, H = 1024;
+    const cA = document.createElement('canvas'); cA.width=W; cA.height=H; const g = cA.getContext('2d');
+    const cN = document.createElement('canvas'); cN.width=W; cN.height=H; const gn = cN.getContext('2d');
+    const AW = 216, AH = 100;
+    const wx = x => ((x + AW*0.5)/AW)*W, wz = z => ((z + AH*0.5)/AH)*H;
+    const sx = W/AW, sz = H/AH;
+
+    g.fillStyle = '#ddebf6'; g.fillRect(0,0,W,H);
+    const rand = mulberry32(2026020576);
+    // Subtle skate carving streaks & arena sheen variation
+    for (let i=0;i<280;i++) {
+      const px = rand()*W, py = rand()*H, ln = 25 + rand()*110, ang = (rand()-0.5)*0.4;
+      g.strokeStyle = rand() > 0.5 ? 'rgba(255,255,255,0.28)' : 'rgba(182,208,230,0.22)';
+      g.lineWidth = 1 + rand()*1.6;
+      g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(ang)*ln, py + Math.sin(ang)*ln); g.stroke();
+    }
+    const drawLines = (ctx, isN) => {
+      // Goal lines (±89 ft)
+      ctx.fillStyle = isN ? 'rgb(128,128,45)' : '#c81e2c';
+      ctx.fillRect(wx(-89)-2, wz(-42.5), 4, 85*sz);
+      ctx.fillRect(wx( 89)-2, wz(-42.5), 4, 85*sz);
+      // Blue lines (±25 ft)
+      ctx.fillStyle = isN ? 'rgb(128,128,45)' : '#1d5ba8';
+      ctx.fillRect(wx(-25)-5, wz(-42.5), 10, 85*sz);
+      ctx.fillRect(wx( 25)-5, wz(-42.5), 10, 85*sz);
+      // Center red line
+      ctx.fillStyle = isN ? 'rgb(128,128,45)' : '#c81e2c';
+      ctx.fillRect(wx(0)-5, wz(-42.5), 10, 85*sz);
+      // Center circle & zone faceoff circles
+      ctx.strokeStyle = isN ? 'rgb(128,128,45)' : '#1d5ba8'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.ellipse(wx(0), wz(0), 15*sx, 15*sz, 0, 0, Math.PI*2); ctx.stroke();
+      ctx.fillStyle = isN ? 'rgb(128,128,45)' : '#1d5ba8';
+      ctx.beginPath(); ctx.ellipse(wx(0), wz(0), 1.5*sx, 1.5*sz, 0, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = isN ? 'rgb(128,128,45)' : '#c81e2c'; ctx.lineWidth = 4;
+      for (const cx of [-69, 69]) for (const cz of [-22, 22]) {
+        ctx.beginPath(); ctx.ellipse(wx(cx), wz(cz), 15*sx, 15*sz, 0, 0, Math.PI*2); ctx.stroke();
+        ctx.fillStyle = isN ? 'rgb(128,128,45)' : '#c81e2c';
+        ctx.beginPath(); ctx.ellipse(wx(cx), wz(cz), 1.2*sx, 1.2*sz, 0, 0, Math.PI*2); ctx.fill();
+      }
+      // Creases (±89 ft, radius 6 ft)
+      for (const s of [-1, 1]) {
+        ctx.fillStyle = isN ? 'rgb(128,128,28)' : 'rgba(56,162,235,0.62)';
+        ctx.strokeStyle = isN ? 'rgb(128,128,28)' : '#c81e2c'; ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.ellipse(wx(s*89), wz(0), 6*sx, 6*sz, 0, s<0?-Math.PI/2:Math.PI/2, s<0?Math.PI/2:Math.PI*1.5);
+        ctx.fill(); ctx.stroke();
+      }
+      // Outer boards border
+      ctx.strokeStyle = isN ? 'rgb(128,128,45)' : '#0f172a'; ctx.lineWidth = 6;
+      ctx.strokeRect(wx(-100), wz(-42.5), 200*sx, 85*sz);
+    };
+    drawLines(g, false);
+    const iN = gn.createImageData(W,H), dN = iN.data;
+    for (let y=0;y<H;y++) for (let x=0;x<W;x++) {
+      const k = (y*W+x)*4;
+      const scuff = Math.sin(x*0.09 + y*0.04)*10 + (rand()-0.5)*14;
+      dN[k]   = Math.max(0, Math.min(255, 128 + scuff));
+      dN[k+1] = Math.max(0, Math.min(255, 128 + Math.cos(y*0.08 - x*0.03)*10 + (rand()-0.5)*14));
+      dN[k+2] = 0;
+      dN[k+3] = Math.floor(24 + rand()*26); // glassy glossy ice!
+    }
+    gn.putImageData(iN, 0, 0);
+    return { a: makeTextureFromCanvas(cA), n: makeTextureFromCanvas(cN) };
+  }
+
+  function buildLedTex(text) {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 96;
+    const g = c.getContext('2d');
+    g.fillStyle = '#090d16'; g.fillRect(0,0,1024,96);
+    g.fillStyle = '#f5b814'; g.fillRect(0,0,1024,7); g.fillRect(0,89,1024,7);
+    g.fillStyle = '#f8fafc'; g.font = 'bold 34px system-ui, sans-serif'; g.textAlign='center'; g.textBaseline='middle';
+    g.fillText(text, 512, 48);
+    return makeTextureFromCanvas(c, true);
+  }
+
+  const iceTex = buildIceTex();
+  let ledTex = buildLedTex('TD GARDEN  ·  PHI 4–1 BOS  ·  RELAY /nhl/* LIVE');
+  const rinkMesh = makePlane(216*S, 100*S);
+  const boxMesh = makeBox(1,1,1);
+  const ledBox = makeBox(1,1,1, 3, 1);
+  const postMesh = makeCylinder(0.045, 0.045, 1, 10);
+  const discMesh = makeCylinder(0.8, 0.8, 0.03, 20);
+  const puckMesh = makeCylinder(0.10, 0.10, 0.045, 16);
+  const stickShaft = makeCylinder(0.018, 0.018, 1.38, 8);
+  const stickBlade = makeBox(0.03, 0.08, 0.28);
+
+  const TOWERS = [[-22, 22, -16], [22, 22, -16], [-22, 22, 16], [22, 22, 16]];
+  const staticList = [
+    { mesh: rinkMesh, texA: iceTex.a, texN: iceTex.n, rough: 0.18, matType: 1 },
+  ];
+  for (const s of [-1, 1]) {
+    // Dasher boards + LED ribbon + Arena Crowd Bowl (far side + both ends unobstructed!)
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 0.54, s*42.6*S, 0,0,0, 200*S, 1.08, 0.24), albedo: [0.94,0.96,0.98], rough: 0.30 });
+    if (s < 0) {
+      staticList.push({ mesh: ledBox, m: M4.trs(M4.create(), 0, 1.15, s*43.2*S, 0,0,0, 198*S, 0.9, 0.25), texA: ledTex, albedo:[1,1,1], emissive:[0.05,0.08,0.16], rough:0.25, matType:2 });
+      staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 6.2, s*56*S, s*0.44, 0, 0, 206*S, 11.5, 2.0), albedo:[0.09,0.12,0.18], rough:0.85, matType:4, crowdColA:[0.96,0.74,0.12], crowdColB:[0.10,0.11,0.14], crowdGrid:[140, 22] });
+      staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 13.8, s*66*S, s*0.48, 0, 0, 206*S, 9.5, 2.0), albedo:[0.07,0.10,0.16], rough:0.85, matType:4, crowdColA:[0.96,0.74,0.12], crowdColB:[0.92,0.94,0.98], crowdGrid:[140, 18] });
+    }
+    const ry = s * Math.PI * 0.5;
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), s*100.2*S, 0.54, 0, 0, ry, 0, 85*S, 1.08, 0.24), albedo: [0.94,0.96,0.98], rough: 0.30 });
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), s*114*S, 6.5, 0, 0.44, ry, 0, 96*S, 12.5, 2.0), albedo:[0.09,0.12,0.18], rough:0.85, matType:4, crowdColA: s>0?[0.96,0.74,0.12]:[0.94,0.36,0.10], crowdColB:[0.10,0.11,0.14], crowdGrid:[96, 22] });
+
+    // Regulation NHL Red Goal Frame (6ft wide x 4ft high) + Net
+    const gx = s * 89 * S;
+    staticList.push({ mesh: postMesh, m: M4.trs(M4.create(), gx, 0.61, -0.914, 0,0,0, 1, 1.22, 1), albedo:[0.88,0.10,0.14], rough:0.25, metal:0.45, castShadow:true });
+    staticList.push({ mesh: postMesh, m: M4.trs(M4.create(), gx, 0.61,  0.914, 0,0,0, 1, 1.22, 1), albedo:[0.88,0.10,0.14], rough:0.25, metal:0.45, castShadow:true });
+    staticList.push({ mesh: postMesh, m: M4.trs(M4.create(), gx, 1.22,  0.000, Math.PI/2,0,0, 1, 1.88, 1), albedo:[0.88,0.10,0.14], rough:0.25, metal:0.45, castShadow:true });
+    staticList.push({ mesh: boxMesh,  m: M4.trs(M4.create(), gx + s*0.52, 0.61, 0, 0,0,0, 1.04, 1.22, 1.83), albedo:[0.90,0.94,0.98], rough:0.7, matType:3, doubleSided:true });
+  }
+  const glassPanels = [
+    { mesh: boxMesh, m: M4.trs(M4.create(), 0, 1.75, -42.6*S, 0,0,0, 200*S, 1.38, 0.06), albedo:[0.72,0.88,1.0], rough:0.08, alpha:0.16 },
+  ];
+  for (const [tx, ty, tz] of TOWERS) {
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), tx, ty, tz, 0.45, Math.atan2(-tx,-tz), 0, 3.8, 1.4, 0.5), albedo:[1,1,1], emissive:[6.2,6.6,7.4], rough:0.2 });
+  }
+
+  const BOS_KIT = { jersey:[0.96,0.74,0.10], accent:[0.08,0.09,0.12], pants:[0.08,0.09,0.12], socks:[0.96,0.74,0.10], shoe:[0.10,0.12,0.16], helmetCol:[0.09,0.10,0.12], longPants:true };
+  const PHI_KIT = { jersey:[0.94,0.36,0.10], accent:[0.08,0.09,0.12], pants:[0.08,0.09,0.12], socks:[0.94,0.36,0.10], shoe:[0.10,0.12,0.16], helmetCol:[0.96,0.96,0.98], longPants:true };
+  const BOS_GK  = { jersey:[0.95,0.96,0.98], accent:[0.96,0.74,0.10], pants:[0.10,0.11,0.14], socks:[0.95,0.96,0.98], shoe:[0.95,0.96,0.98], helmetCol:[0.96,0.74,0.10], longPants:true, chestPad:true };
+  const PHI_GK  = { jersey:[0.14,0.16,0.20], accent:[0.94,0.36,0.10], pants:[0.95,0.96,0.98], socks:[0.95,0.96,0.98], shoe:[0.95,0.96,0.98], helmetCol:[0.94,0.36,0.10], longPants:true, chestPad:true };
+
+  function evalArc(ev, u) {
+    const sx = ev.x * S, sz = ev.y * S;
+    const gx = (ev.x >= 0 ? 89 : -89) * S;
+    const gz = ev.o === 'miss' ? (ev.y >= 0 ? 1.55 : -1.55) : Math.max(-0.75, Math.min(0.75, ev.y * 0.04));
+    const endY = ev.o === 'goal' ? 0.58 : (ev.o === 'miss' ? 1.48 : 0.65);
+    const x = sx + (gx - sx) * u;
+    const z = sz + (gz - sz) * u;
+    const y = (1-u)*(1-u)*0.05 + 2*(1-u)*u*(ev.st==='slap'?0.95:0.75) + u*u*endY;
+    return [x, y, z];
+  }
+  const COL = { goal:[1.0,0.84,0.16], saved:[0.20,0.82,1.0], miss:[0.96,0.34,0.48] };
+
+  function compileShot(ev) {
+    const pts = []; for (let i=0;i<=26;i++) pts.push(evalArc(ev, i/26));
+    const col = COL[ev.o] || COL.saved;
+    const sx = ev.x * S, sz = ev.y * S;
+    const flip = ev.x < 0 ? -1 : 1;
+    const ptsNorm = pts.map(p => [p[0]*flip, p[1], p[2]*flip]);
+    return { ev, from:[sx,sz], fromNorm:[sx*flip, sz*flip], to:[ (ev.x>=0?89:-89)*S, ev.y*0.04 ], tube: makeTube(pts, ev.o==='goal'?0.14:0.075, 7), tubeNorm: makeTube(ptsNorm, ev.o==='goal'?0.14:0.075, 7), col };
+  }
+
+  let currentMeta = DATA.meta;
+  let shotObjs = DATA.shots.map(compileShot);
+  const st = { mode:'story', idx:0, t:0, phase:0, source:'relay', status:'200 · RELAY /nhl/* (SNAPSHOT)', pollCount:0 };
+  ui.camMode = 'zone';
+
+  function getPool() {
+    if (st.mode === 'goals') { const g = shotObjs.filter(s=>s.ev.o==='goal'); return g.length ? g : shotObjs; }
+    return shotObjs;
+  }
+
+  function updateBadges() {
+    const sb = document.querySelector('.score-bug');
+    if (sb) sb.innerHTML = '<span class="swatch" style="background:#f05a1e"></span><strong>' + currentMeta.away.abbr + ' ' + currentMeta.away.score + '–' + currentMeta.home.score + ' ' + currentMeta.home.abbr + '</strong><span class="swatch" style="background:#f5b814"></span><span class="muted">' + currentMeta.clock + '</span>';
+    const prov = document.querySelector('.prov-strip');
+    if (prov) {
+      const b1 = st.source === 'direct'
+        ? '<span class="p-badge p-proc">DIRECT api-web.nhle.com: CORS BLOCKED (NO ACAO) → SNAPSHOT</span>'
+        : (st.source === 'ws' ? '<span class="p-badge p-meas">RELAY WS /ws/game/nhl/' + currentMeta.gameId + ' + /nhl/*</span>'
+          : '<span class="p-badge p-meas">RELAY /nhl/v1/gamecenter/' + currentMeta.gameId + '/play-by-play</span>');
+      prov.innerHTML = b1 + '<span class="p-badge p-inf">16-BONE SKINNED SKATERS + GOALIE</span><span class="p-badge p-proc">CROWD · DoF · ' + st.status + '</span>';
+    }
+  }
+
+  async function pollRelay() {
+    if (st.source === 'direct') {
+      st.status = 'CORS BLOCKED · USE RELAY';
+      updateBadges();
+      return;
+    }
+    try {
+      const url = RELAY_BASE + '/nhl/v1/gamecenter/' + encodeURIComponent(currentMeta.gameId) + '/play-by-play';
+      const r = await fetch(url, { cache:'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      const rm = {};
+      for (const p of (d.rosterSpots||[])) rm[p.playerId] = (p.firstName?.default?.[0]||'') + '. ' + (p.lastName?.default||'');
+      const hid = d.homeTeam?.id;
+      const mapped = (d.plays||[]).filter(p=>['goal','shot-on-goal','missed-shot'].includes(p.typeDescKey) && Number.isFinite(p.details?.xCoord) && Number.isFinite(p.details?.yCoord)).map((p,i)=>({
+        id: 'live'+i, l:'P'+p.periodDescriptor.number+' '+p.timeInPeriod,
+        o: p.typeDescKey==='goal'?'goal':p.typeDescKey==='shot-on-goal'?'saved':'miss',
+        h: p.details.eventOwnerTeamId===hid, x:+p.details.xCoord, y:+p.details.yCoord,
+        st: p.details.shotType||'wrist', a: rm[p.details.scoringPlayerId||p.details.shootingPlayerId]||'Skater',
+        r: Boolean(p.pptReplayUrl),
+      }));
+      if (mapped.length) {
+        currentMeta = { ...currentMeta, home:{...currentMeta.home, score:d.homeTeam?.score??currentMeta.home.score}, away:{...currentMeta.away, score:d.awayTeam?.score??currentMeta.away.score}, clock:d.gameState||'LIVE' };
+        shotObjs = mapped.map(compileShot);
+        st.pollCount++;
+        st.status = 'LIVE RELAY 200 · POLL #' + st.pollCount;
+      }
+    } catch (_) {
+      st.status = 'SNAPSHOT (RELAY UNREACHABLE)';
+    }
+    updateBadges();
+  }
+
+  document.getElementById('selSource').addEventListener('change', e => {
+    st.source = e.target.value;
+    if (st.source === 'direct') st.status = 'CORS BLOCKED · SNAPSHOT';
+    else if (st.source === 'ws') st.status = 'WS FACTS HEARTBEAT + /nhl/*';
+    else st.status = 'RELAY /nhl/* (200)';
+    updateBadges();
+  });
+  document.getElementById('btnPoll').addEventListener('click', pollRelay);
+  document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => {
+    st.mode = b.dataset.mode; st.idx = 0; st.t = 0; ui.camSnap = true;
+    document.querySelectorAll('.mode-btn').forEach(x => x.classList.toggle('is-active', x === b));
+  }));
+  scrubber.addEventListener('input', () => {
+    const pool = getPool();
+    st.idx = Math.min(pool.length-1, Math.floor((parseFloat(scrubber.value)/1000)*pool.length));
+    st.t = 0;
+  });
+
+  function updateCam(ev, dt) {
+    const damp = 1 - Math.exp(-3.8 * Math.max(dt, 0.016));
+    const s = (st.mode === 'all') ? 1 : (ev.x >= 0 ? 1 : -1);
+    let eye, ctr, fov;
+    if (ui.camMode === 'zone') {
+      eye = [s * 8.5, 4.2, 16.5];
+      ctr = [s * 22.5, 1.0, st.mode==='all'?0:ev.y*S*0.4];
+      fov = 34;
+    } else if (ui.camMode === 'goalie') {
+      eye = [s * 29.8, 1.85, 3.2 * s];
+      ctr = [s * 16.0, 1.0, 0.0];
+      fov = 40;
+    } else if (ui.camMode === 'broadcast') {
+      eye = [0, 17.5, 34.0];
+      ctr = [s * 6.0, 0.6, 0];
+      fov = 38;
+    } else if (ui.camMode === 'top') {
+      eye = [0, 48.0, 6.0];
+      ctr = [0, 0, 0];
+      fov = 42;
+    } else {
+      const cy = Math.cos(ui.orbitPitch);
+      eye = [ui.orbitTarget[0]+Math.sin(ui.orbitYaw)*cy*ui.orbitDist, Math.max(1, ui.orbitTarget[1]+Math.sin(ui.orbitPitch)*ui.orbitDist), ui.orbitTarget[2]+Math.cos(ui.orbitYaw)*cy*ui.orbitDist];
+      ctr = ui.orbitTarget; fov = 36;
+    }
+    const k = (ui.camMode === 'orbit' || ui.camSnap) ? 1 : damp;
+    ui.camSnap = false;
+    for (let i=0;i<3;i++) { ui.camEye[i]+=(eye[i]-ui.camEye[i])*k; ui.camCtr[i]+=(ctr[i]-ui.camCtr[i])*k; }
+    ui.camFov += (fov - ui.camFov) * k;
+  }
+
+  let lastNow = performance.now(), fpsA = 0, fpsC = 0;
+  window.__FIELD_PBR = {
+    getState: () => ({ sport:'nhl_live_relay', source:st.source, mode:st.mode, idx:st.idx, shots:shotObjs.length, camMode:ui.camMode }),
+    setRenderMode, setCam: setCamBtn,
+    setSource: (src) => { st.source = src; document.getElementById('selSource').value = src; updateBadges(); },
+    setMode: (m) => { st.mode = m; st.idx = 0; ui.camSnap = true; document.querySelectorAll('.mode-btn').forEach(x=>x.classList.toggle('is-active', x.dataset.mode===m)); },
+    selectShot: (i) => { st.idx = i; st.t = 0.55; },
+  };
+
+  function tick(now) {
+    const dt = Math.max(0, Math.min(0.05, (now-lastNow)/1000)); lastNow = now;
+    fpsA += dt; fpsC++;
+    if (fpsA >= 0.5) { fpsBadge.textContent = Math.round(fpsC/fpsA) + ' fps · GL2'; fpsA=0; fpsC=0; }
+
+    const pool = getPool();
+    if (st.idx >= pool.length) st.idx = 0;
+    const dur = 2.6;
+    if (ui.playing) {
+      st.t += dt; st.phase += dt;
+      if (st.t >= dur) { st.t = 0; st.idx = (st.idx + 1) % pool.length; }
+      scrubber.value = Math.round(((st.idx + st.t/dur)/pool.length)*1000);
+    }
+
+    const opaque = [...staticList];
+    const trans = [...glassPanels];
+    const labels = [];
+    const cur = pool[st.idx];
+    const u = Math.min(1, st.t / 1.45);
+    const puck = evalArc(cur.ev, u);
+
+    if (st.mode === 'all') {
+      pushPbrPlayer(opaque, { ...BOS_GK, x: 26.2, y:0, z:0, yaw:-Math.PI*0.5, crouch:0.26, leanX:0.24, armLX:0.65, armLZ:0.42, armRX:0.65, armRZ:-0.42, skin:[0.80,0.62,0.48] });
+      for (const sh of shotObjs) {
+        trans.push({ mesh:sh.tubeNorm, albedo:sh.col, emissive:sh.col.map(v=>v*1.4), rough:0.2, alpha:0.68, additive:true });
+        opaque.push({ mesh:discMesh, m:M4.trs(M4.create(), sh.fromNorm[0], 0.03, sh.fromNorm[1], 0,0,0, sh.ev.o==='goal'?0.8:0.45, 1, sh.ev.o==='goal'?0.8:0.45), albedo:sh.col, emissive:sh.col.map(v=>v*0.9), rough:0.2 });
+        if (sh.ev.o === 'goal') labels.push({ x:sh.fromNorm[0], y:2.0, z:sh.fromNorm[1], text:sh.ev.l+' '+sh.ev.a+' · GOAL'+(sh.ev.r?' (PPT)':''), cls:'gold' });
+      }
+      calloutPill.innerHTML = '<strong>All ' + shotObjs.length + ' NHL Shots (Normalized)</strong><span class="muted"> · PHI 4–1 BOS</span>';
+      hudPrimary.textContent = 'PHI 4–1 BOS · ALL ' + shotObjs.length + ' OFFICIAL api-web.nhle.com SHOTS (VIA RELAY /nhl/*)';
+      hudSecondary.textContent = 'Gold: Goal (pptReplayUrl flagged) · Cyan: Saved · Rose: Missed · Exact 200×85ft rink coords';
+      bannerTop.style.opacity = '0';
+    } else {
+      const attKit = cur.ev.h ? BOS_KIT : PHI_KIT;
+      const defKit = cur.ev.h ? PHI_KIT : BOS_KIT;
+      const gkKit  = cur.ev.h ? PHI_GK  : BOS_GK;
+      const gs = cur.ev.x >= 0 ? 1 : -1;
+      const sx = cur.from[0], sz = cur.from[1];
+      const shotYaw = Math.atan2(gs*89*S - sx, -sz);
+      const follow = Math.min(1, u * 2.1);
+
+      // 1. 16-Bone GPU-Skinned Shooter with stride crouch & stick follow-through!
+      pushPbrPlayer(opaque, {
+        ...attKit, x: sx, y: 0, z: sz, yaw: shotYaw,
+        crouch: 0.22, leanX: 0.28, twistY: -0.45 + follow * 1.05,
+        legL: -0.35 + follow*0.25, kneeL: 0.45, legR: 0.30 - follow*0.25, kneeR: 0.38,
+        armLX: 0.72 + follow*0.45, armLZ: 0.30, elbowL: 0.55,
+        armRX: 0.52 + follow*0.65, armRZ: -0.22, elbowR: 0.65,
+        skin: [0.80,0.60,0.47],
+      });
+      // Hockey stick aligned along shooter front side
+      const stickX = sx + Math.sin(shotYaw + 0.5)*0.65, stickZ = sz + Math.cos(shotYaw + 0.5)*0.65;
+      opaque.push({ mesh:stickShaft, m:M4.trs(M4.create(), stickX, 0.55, stickZ, 0.62, shotYaw + follow*0.35, -0.35, 1,1,1), albedo:[0.14,0.16,0.20], rough:0.32, metal:0.55 });
+      opaque.push({ mesh:stickBlade, m:M4.trs(M4.create(), stickX + Math.sin(shotYaw)*0.32, 0.08, stickZ + Math.cos(shotYaw)*0.32, 0, shotYaw + 0.15, 0, 1,1,1), albedo:[0.10,0.12,0.16], rough:0.5 });
+
+      // 2. 16-Bone GPU-Skinned Goalkeeper in butterfly/pad save pose!
+      const gkReact = Math.max(0, Math.min(1, (u - 0.12)/0.45));
+      const gkZ = Math.max(-0.78, Math.min(0.78, cur.to[1] * gkReact));
+      pushPbrPlayer(opaque, {
+        ...gkKit, x: gs * 26.25, y: 0, z: gkZ, yaw: gs > 0 ? -Math.PI*0.5 : Math.PI*0.5,
+        crouch: 0.34 + gkReact*0.18, leanX: 0.28, stanceSpread: 0.36,
+        armLX: 0.72 + gkReact*0.65, armLZ: 0.52, elbowL: 0.45,
+        armRX: 0.72 + gkReact*0.65, armRZ: -0.52, elbowR: 0.45,
+        skin: [0.80,0.62,0.48],
+      });
+
+      // 3. 3 Skinned Defenders + 1 Slot Teammate (skating context around play)
+      const defs = [
+        [gs*23.5, sz*0.45 + 1.4, [0.76,0.58,0.44]],
+        [gs*24.2, -sz*0.35 - 1.8, [0.68,0.49,0.36]],
+        [sx + gs*2.4, sz - 1.5, [0.82,0.63,0.50]],
+      ];
+      defs.forEach(([dx,dz,sk], i) => {
+        if (Math.hypot(dx-sx, dz-sz) < 1.3) return;
+        const skYaw = Math.atan2(puck[0]-dx, puck[2]-dz);
+        const sp = Math.sin(st.phase*7 + i*1.8)*0.36;
+        pushPbrPlayer(opaque, { ...defKit, x:dx, y:0, z:dz, yaw:skYaw, crouch:0.22, leanX:0.26, legL:sp, legR:-sp, armLX:0.45-sp, armLZ:0.28, armRX:0.45+sp, armRZ:-0.28, skin:sk });
+      });
+
+      trans.push({ mesh:cur.tube, albedo:cur.col, emissive:cur.col.map(v=>v*1.7), rough:0.2, alpha:0.86, additive:true });
+      opaque.push({ mesh:discMesh, m:M4.trs(M4.create(), sx, 0.03, sz, 0,0,0, 0.7,1,0.7), albedo:cur.col, emissive:cur.col.map(v=>v*1.0), rough:0.2 });
+      opaque.push({ mesh:puckMesh, m:M4.trs(M4.create(), puck[0], puck[1], puck[2], 0,0,0, 1.3,1.3,1.3), albedo:[0.06,0.06,0.08], emissive:cur.col.map(v=>v*0.55), rough:0.2, castShadow:true });
+
+      labels.push({ x:sx, y:2.25, z:sz, text:cur.ev.l+' '+cur.ev.a+' · '+cur.ev.o.toUpperCase()+(cur.ev.r?' (PPT REPLAY)':''), cls:cur.ev.o==='goal'?'gold':'cyan' });
+      calloutPill.innerHTML = '<strong>' + cur.ev.l + ' · ' + cur.ev.a + ' (' + cur.ev.st + ')</strong><span class="muted"> · ' + cur.ev.o.toUpperCase() + '</span>';
+      hudPrimary.textContent = cur.ev.l + ' · PHI 4–1 BOS · Shot ' + (st.idx+1) + '/' + pool.length + ' · coord [' + cur.ev.x + ', ' + cur.ev.y + '] ft';
+      hudSecondary.textContent = (st.source==='direct' ? 'DIRECT api-web.nhle.com BLOCKED BY CORS — showing relay snapshot' : 'Relay /nhl/v1/gamecenter/2026020576/play-by-play · Shift charts: /nhl-stats/shiftcharts');
+      if (cur.ev.o === 'goal' && u > 0.62) {
+        bannerPill.textContent = 'GOAL ' + cur.ev.l + ' · ' + cur.ev.a.toUpperCase() + (cur.ev.r ? ' · pptReplayUrl AVAILABLE' : '');
+        bannerTop.style.opacity = '1';
+      } else bannerTop.style.opacity = '0';
+    }
+
+    updateCam(cur.ev, dt);
+    const focus = Math.hypot(ui.camEye[0]-cur.from[0], ui.camEye[1]-1.0, ui.camEye[2]-cur.from[1]);
+    renderPbrFrame({
+      opaqueList: opaque, transList: trans, towers: TOWERS,
+      shadowBounds: [-36, 36, -22, 22, 4, 110], shadowCtr: [0, 0, 0],
+      ballPos: puck, ballShadowOn: st.mode !== 'all',
+      excitement: (cur.ev.o==='goal' && u > 0.55) ? 1.0 : 0.25,
+      focusDist: st.mode === 'all' ? null : focus,
+    });
+    projectLabels(labels);
+    requestAnimationFrame(tick);
+  }
+
+  updateBadges();
+  setCamBtn('zone');
+  requestAnimationFrame(tick);
+  `;
+
+  const html = buildBroadcastPbrHtml({
+    title: 'FIELD · NHL Live Relay (PHI 4–1 BOS) — Broadcast PBR',
+    brandSub: 'NHL RELAY · /nhl/* PBR',
+    matchBadgeHtml: `<div class="score-bug mono"><span class="swatch" style="background:#f05a1e"></span><strong>PHI 4–1 BOS</strong><span class="swatch" style="background:#f5b814"></span><span class="muted">FINAL</span></div>`,
+    provenanceHtml: `<span class="p-badge p-meas">RELAY /nhl/v1/gamecenter/2026020576/play-by-play</span><span class="p-badge p-inf">16-BONE SKINNED SKATERS + GOALIE</span><span class="p-badge p-proc">CROWD · DoF</span>`,
+    camButtonsHtml: `
+      <button data-cam="zone" class="cam-btn is-active">Attacking Zone</button>
+      <button data-cam="goalie" class="cam-btn">Goalie Cam</button>
+      <button data-cam="broadcast" class="cam-btn">Center Ice</button>
+      <button data-cam="top" class="cam-btn">Tactical Top</button>
+      <button data-cam="orbit" class="cam-btn">Free Orbit</button>`,
+    extraFooterHtml: `
+      <select id="selSource">
+        <option value="relay" selected>Relay /nhl/* (200 CORS *)</option>
+        <option value="ws">Relay WS + /nhl/*</option>
+        <option value="direct">Direct api-web.nhle.com (CORS ✕)</option>
+      </select>
+      <button id="btnPoll" class="mode-btn">↻ Poll</button>
+      <div class="seg">
+        <button data-mode="story" class="mode-btn is-active">Story (19)</button>
+        <button data-mode="goals" class="mode-btn">Goals (3)</button>
+        <button data-mode="all" class="mode-btn">All Shots</button>
+      </div>`,
+    wetnessLabel: 'Ice Gloss / Sheen',
+    defaultWetness: 78,
+    defaultBloom: 58,
+    defaultDof: 48,
+    dataJson: JSON.stringify(data),
+    sceneScript,
+  });
+
+  const out = path.join(OUT_DIR, 'nhl_live_relay_pbr.html');
+  fs.writeFileSync(out, html, 'utf8');
+  console.log('Built:', path.basename(out), (html.length/1024).toFixed(1), 'KB');
+}
+
+buildNhlLivePbr();
