@@ -1,0 +1,627 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { buildBroadcastPbrHtml } from './pbr_core.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const OUT_DIR = path.resolve(__dirname, '..');
+
+// ============================================================================
+// 3. SOCCER — 3D GOALMOUTH, xG SHOTMAP & BROADCAST AR TELESTRATOR (ANFIELD)
+// ============================================================================
+function buildSoccerAR() {
+  const rawJs = fs.readFileSync(path.join(__dirname, 'liv_tot_match.js'), 'utf8');
+  const MATCH = new Function(rawJs + '\nreturn MATCH;')();
+
+  // Assign realistic xG estimates (labelled clearly as illustrative xG alongside real match events)
+  const xgMap = { lt1: 0.24, lt2: 0.11, lt3: 0.38, lt4: 0.14, lt5: 0.09, lt6: 0.34, lt7: 0.28, lt8: 0.46, lt9: 0.31, lt10: 0.26 };
+  const outcomeMap = { lt1: 'wide', lt2: 'saved', lt3: 'goal', lt4: 'saved', lt5: 'saved', lt6: 'goal', lt7: 'saved', lt8: 'goal', lt9: 'saved', lt10: 'wide' };
+  const events = MATCH.events.map(e => ({
+    ...e,
+    xg: xgMap[e.id] ?? 0.15,
+    outcome: outcomeMap[e.id] || (e.kind === 'goal' ? 'goal' : 'saved'),
+  }));
+
+  const sceneScript = `
+  // Procedural Mowed Damp Anfield Pitch PBR Texture
+  function buildPitchTex() {
+    const W = 2048, H = 1024;
+    const cA = document.createElement('canvas'); cA.width=W; cA.height=H; const g = cA.getContext('2d');
+    const cN = document.createElement('canvas'); cN.width=W; cN.height=H; const gn = cN.getContext('2d');
+    const AW = 116, AH = 82;
+    const wx = x => ((x + AW*0.5)/AW)*W, wz = z => ((z + AH*0.5)/AH)*H;
+    const sx = W/AW, sz = H/AH;
+
+    g.fillStyle = '#122016'; g.fillRect(0,0,W,H);
+    const nS = 18, sw = (100*sx)/nS;
+    for (let i=0;i<nS;i++) {
+      g.fillStyle = (i%2===0) ? '#1e4a24' : '#26592b';
+      g.fillRect(wx(-50)+i*sw, wz(-34), sw+1, 68*sz);
+    }
+    const rand = mulberry32(16021);
+    const iA = g.getImageData(0,0,W,H), dA = iA.data;
+    const iN = gn.createImageData(W,H), dN = iN.data;
+    for (let y=0;y<H;y++) {
+      const zW = (y/H - 0.5)*AH;
+      for (let x=0;x<W;x++) {
+        const xW = (x/W - 0.5)*AW;
+        const k = (y*W+x)*4;
+        const gr = (rand()-0.5)*10;
+        const stripe = Math.floor((xW + 50) / (100/18));
+        const mow = (stripe % 2 === 0) ? 14 : -14;
+        dA[k]   = Math.max(0, Math.min(255, dA[k] + gr));
+        dA[k+1] = Math.max(0, Math.min(255, dA[k+1] + gr));
+        dN[k]   = Math.max(0, Math.min(255, 128 + mow + Math.sin(xW*3.0)*18 + (rand()-0.5)*16));
+        dN[k+1] = Math.max(0, Math.min(255, 128 + Math.cos(zW*2.8)*18 + (rand()-0.5)*16));
+        dN[k+2] = 0;
+        dN[k+3] = Math.floor((0.28 + 0.25*Math.sin(xW*0.14)*Math.cos(zW*0.16))*255);
+      }
+    }
+    g.putImageData(iA, 0, 0); gn.putImageData(iN, 0, 0);
+
+    const drawLines = (ctx, col, lw) => {
+      ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw;
+      ctx.strokeRect(wx(-50), wz(-34), 100*sx, 68*sz);
+      ctx.beginPath(); ctx.moveTo(wx(0), wz(-34)); ctx.lineTo(wx(0), wz(34)); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(wx(0), wz(0), 9.15*sx, 9.15*sz, 0, 0, Math.PI*2); ctx.stroke();
+      for (const s of [-1, 1]) {
+        const gx = s*50, x18 = gx - s*16.5, x6 = gx - s*5.5, xP = gx - s*11;
+        ctx.strokeRect(Math.min(wx(gx),wx(x18)), wz(-20.16), 16.5*sx, 40.32*sz);
+        ctx.strokeRect(Math.min(wx(gx),wx(x6)),  wz(-9.16),  5.5*sx,  18.32*sz);
+        ctx.beginPath(); ctx.ellipse(wx(xP), wz(0), 0.35*sx, 0.35*sz, 0, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath();
+        if (s === -1) ctx.ellipse(wx(xP), wz(0), 9.15*sx, 9.15*sz, 0, -0.92, 0.92);
+        else          ctx.ellipse(wx(xP), wz(0), 9.15*sx, 9.15*sz, 0, Math.PI-0.92, Math.PI+0.92);
+        ctx.stroke();
+      }
+    };
+    drawLines(g, 'rgba(244,248,246,0.92)', 3.2);
+    gn.globalCompositeOperation = 'lighter';
+    drawLines(gn, 'rgb(0,0,255)', 3.6);
+    gn.globalCompositeOperation = 'source-over';
+    return { a: makeTextureFromCanvas(cA), n: makeTextureFromCanvas(cN) };
+  }
+
+  const pTex = buildPitchTex();
+  const pitchMesh = makePlane(116, 82);
+  const boxMesh = makeBox(1,1,1);
+  const postMesh = makeCylinder(0.065, 0.065, 1, 12);
+  const coneMesh = makeCylinder(0.25, 1.8, 3.2, 18, true);
+  const discMesh = makeCylinder(1.0, 1.0, 0.04, 24);
+  const ballMesh = makeSphere(0.18, 12, 16);
+
+  const TOWERS = [[-60, 34, -44], [60, 34, -44], [-60, 34, 44], [60, 34, 44]];
+  const staticList = [
+    { mesh: pitchMesh, texA: pTex.a, texN: pTex.n, rough: 0.68, matType: 1 },
+  ];
+  // Anfield-inspired crimson & slate architectural bowl + LED boards + Goals
+  for (const s of [-1, 1]) {
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 0.55, s*36.5, 0,0,0, 104, 1.05, 0.35), albedo: [0.65,0.08,0.12], emissive: [0.45,0.06,0.10], rough: 0.3 });
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 5.2, s*47, s*0.44, 0, 0, 114, 13, 2.5), albedo: [0.18,0.07,0.09], rough: 0.85 });
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 19.2, s*51, s*-0.08, 0, 0, 118, 0.7, 19), albedo: [0.09,0.11,0.15], rough: 0.45, metal: 0.55 });
+    const ry = s * Math.PI * 0.5;
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), s*64.5, 5.2, 0, 0.44, ry, 0, 86, 13, 2.5), albedo: [0.22,0.07,0.09], rough: 0.85 });
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), s*69, 19.2, 0, -0.08, ry, 0, 90, 0.7, 19), albedo: [0.09,0.11,0.15], rough: 0.45, metal: 0.55 });
+
+    // 3D Goal frame + fine net box
+    const gx = s * 50, rx = gx + s * 2.25;
+    staticList.push({ mesh: postMesh, m: M4.trs(M4.create(), gx, 1.22, -3.66, 0,0,0, 1, 2.44, 1), albedo: [0.96,0.97,0.99], rough: 0.22, metal: 0.25, castShadow: true });
+    staticList.push({ mesh: postMesh, m: M4.trs(M4.create(), gx, 1.22,  3.66, 0,0,0, 1, 2.44, 1), albedo: [0.96,0.97,0.99], rough: 0.22, metal: 0.25, castShadow: true });
+    staticList.push({ mesh: postMesh, m: M4.trs(M4.create(), gx, 2.44,  0.00, Math.PI/2,0,0, 1, 7.44, 1), albedo: [0.96,0.97,0.99], rough: 0.22, metal: 0.25, castShadow: true });
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), (gx+rx)*0.5, 1.22, 0, 0,0,0, 2.25, 2.44, 7.32), albedo: [0.9,0.94,0.98], rough: 0.7, matType: 3, doubleSided: true });
+  }
+  for (const [tx, ty, tz] of TOWERS) {
+    staticList.push({ mesh: postMesh, m: M4.trs(M4.create(), tx, ty*0.5, tz, 0,0,0, 10, ty, 10), albedo: [0.16,0.18,0.24], rough: 0.45, metal: 0.7 });
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), tx, ty, tz, 0.42, Math.atan2(-tx,-tz), 0, 5.5, 2.2, 0.8), albedo: [1,1,1], emissive: [6.5,6.8,7.4], rough: 0.2 });
+  }
+
+  // Precompute 3D Shot Arcs + Ground Pass-Chain AR Beams for all 10 match events
+  function evalArc(ev, u) {
+    const x = ev.from[0] + (ev.to[0] - ev.from[0]) * u;
+    const z = ev.from[1] + (ev.to[1] - ev.from[1]) * u;
+    const apex = Math.max(0.5, ev.h * 1.15);
+    const yEnd = Math.min(ev.outcome === 'wide' ? ev.h : 2.35, Math.max(0.25, ev.h * 0.78));
+    const y = (1-u)*(1-u)*0.15 + 2*(1-u)*u*apex + u*u*yEnd;
+    return [x, y, z];
+  }
+
+  const shotObjs = DATA.events.map(ev => {
+    const pts = [];
+    for (let i=0;i<=32;i++) pts.push(evalArc(ev, i/32));
+    const col = ev.outcome === 'goal' ? [1.0, 0.82, 0.16] : (ev.outcome === 'saved' ? [0.22, 0.80, 1.0] : [0.96, 0.32, 0.46]);
+    const r = 0.06 + ev.xg * 0.24;
+    const chainPts = (ev.chain || []).map(p => [p[0], 0.10, p[1]]);
+    const chainTube = chainPts.length >= 2 ? makeTube(chainPts, 0.08, 6) : null;
+    return { ev, tube: makeTube(pts, u => r*(0.65 + 0.55*Math.sin(u*Math.PI)), 8), chainTube, col };
+  });
+
+  const st = { mode: 'story', idx: 2, t: 0 }; // Start on Gakpo 37' GOAL!
+  ui.camMode = 'netcam';
+  function setMode(m) {
+    st.mode = m; st.t = 0;
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('is-active', b.dataset.mode === m));
+  }
+  document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  scrubber.addEventListener('input', () => {
+    const u = parseFloat(scrubber.value)/1000;
+    st.idx = Math.min(shotObjs.length-1, Math.floor(u * shotObjs.length));
+    st.t = 0;
+  });
+
+  function updateCam(ev, dt) {
+    const damp = 1 - Math.exp(-3.8 * Math.max(dt, 0.016));
+    const sideSign = ev.to[0] >= 0 ? 1 : -1;
+    let eye, ctr, fov;
+    if (ui.camMode === 'netcam') {
+      eye = [sideSign * 56.5, 3.3, 5.2 * sideSign];
+      ctr = [sideSign * 36.0, 1.3, ev.from[1] * 0.45];
+      fov = 33;
+    } else if (ui.camMode === 'box') {
+      eye = [sideSign * 22.0, 4.2, 23.0];
+      ctr = [sideSign * 46.5, 1.4, ev.to[1] * 0.5];
+      fov = 26;
+    } else if (ui.camMode === 'broadcast') {
+      eye = [sideSign * 26.0, 19.0, 44.0];
+      ctr = [sideSign * 36.0, 1.0, 0.0];
+      fov = 28;
+    } else if (ui.camMode === 'top') {
+      eye = [sideSign * 34.0, 44.0, 16.0];
+      ctr = [sideSign * 34.0, 0.0, 0.0];
+      fov = 40;
+    } else {
+      const cy = Math.cos(ui.orbitPitch);
+      eye = [ui.orbitTarget[0]+Math.sin(ui.orbitYaw)*cy*ui.orbitDist, Math.max(1, ui.orbitTarget[1]+Math.sin(ui.orbitPitch)*ui.orbitDist), ui.orbitTarget[2]+Math.cos(ui.orbitYaw)*cy*ui.orbitDist];
+      ctr = ui.orbitTarget; fov = 34;
+    }
+    const k = (ui.camMode === 'orbit' || ui.camSnap) ? 1 : damp;
+    ui.camSnap = false;
+    for (let i=0;i<3;i++) { ui.camEye[i]+=(eye[i]-ui.camEye[i])*k; ui.camCtr[i]+=(ctr[i]-ui.camCtr[i])*k; }
+    ui.camFov += (fov - ui.camFov) * k;
+  }
+
+  let lastNow = performance.now(), fpsA = 0, fpsC = 0;
+  window.__FIELD_PBR = {
+    getState: () => ({ sport: 'soccer_ar', mode: st.mode, idx: st.idx, events: shotObjs.length, camMode: ui.camMode }),
+    setRenderMode, setCam: setCamBtn, setMode,
+  };
+
+  function tick(now) {
+    const dt = Math.max(0, Math.min(0.05, (now - lastNow)/1000));
+    lastNow = now;
+    fpsA += dt; fpsC++;
+    if (fpsA >= 0.5) { fpsBadge.textContent = Math.round(fpsC/fpsA) + ' fps · GL2'; fpsA=0; fpsC=0; }
+
+    const dur = 2.6;
+    if (ui.playing) {
+      st.t += dt;
+      if (st.t >= dur) { st.t = 0; st.idx = (st.idx + 1) % shotObjs.length; }
+      scrubber.value = Math.round(((st.idx + st.t/dur)/shotObjs.length)*1000);
+    }
+
+    const opaque = [...staticList];
+    const trans = [];
+    const labels = [];
+    const cur = shotObjs[st.idx];
+    const u = Math.min(1, st.t / 1.5);
+    const ball = evalArc(cur.ev, u);
+
+    if (st.mode === 'all') {
+      for (const s of shotObjs) {
+        trans.push({ mesh: s.tube, albedo: s.col, emissive: s.col.map(v=>v*1.4), rough: 0.2, alpha: 0.70, additive: true });
+        const r = 0.65 + s.ev.xg * 2.2;
+        opaque.push({ mesh: discMesh, m: M4.trs(M4.create(), s.ev.from[0], 0.04, s.ev.from[1], 0,0,0, r, 1, r), albedo: s.col, emissive: s.col.map(v=>v*0.9), rough: 0.2 });
+      }
+      calloutPill.innerHTML = '<strong>All 10 Match Shots</strong><span class="muted"> · Gold = Goal · Cyan = Saved · Rose = Wide</span>';
+      hudPrimary.textContent = 'LIV 2–1 TOT · 10 KEY SHOTS · AR xG CONES';
+      hudSecondary.textContent = 'Zero fabricated defenders — pure event telestrator';
+      bannerTop.style.opacity = '0';
+    } else {
+      // Active shot + AR spotlight cone + pass-chain ground beam
+      trans.push({ mesh: cur.tube, albedo: cur.col, emissive: cur.col.map(v=>v*1.7), rough: 0.2, alpha: 0.80, additive: true });
+      if (cur.chainTube) {
+        trans.push({ mesh: cur.chainTube, albedo: [0.35,0.85,1.0], emissive: [0.45,1.1,1.5], rough: 0.2, alpha: 0.65, additive: true });
+      }
+      const rCone = 0.55 + cur.ev.xg * 1.8;
+      trans.push({ mesh: coneMesh, m: M4.trs(M4.create(), cur.ev.from[0], 1.6, cur.ev.from[1], 0,0,0, rCone, 1.0, rCone), albedo: cur.col, emissive: cur.col.map(v=>v*1.1), rough: 0.2, alpha: 0.26, additive: true, doubleSided: true });
+      opaque.push({ mesh: discMesh, m: M4.trs(M4.create(), cur.ev.from[0], 0.04, cur.ev.from[1], 0,0,0, rCone*1.2, 1, rCone*1.2), albedo: cur.col, emissive: cur.col.map(v=>v*1.1), rough: 0.2 });
+      opaque.push({ mesh: ballMesh, m: M4.trs(M4.create(), ball[0], ball[1], ball[2], 0,0,0, 1.1,1.1,1.1), albedo: [0.98,0.98,1.0], emissive: cur.col.map(v=>v*0.45), rough: 0.22, castShadow: true });
+
+      labels.push({ x: cur.ev.from[0], y: 2.8, z: cur.ev.from[1], text: cur.ev.label + ' ' + cur.ev.actor + ' · ' + cur.ev.outcome.toUpperCase() + ' (' + cur.ev.xg.toFixed(2) + ' xG)', cls: cur.ev.outcome==='goal'?'gold':(cur.ev.outcome==='saved'?'cyan':'rose') });
+      calloutPill.innerHTML = '<strong>' + cur.ev.label + ' ' + cur.ev.title + '</strong><span class="muted"> · ' + cur.ev.score + '</span>';
+      hudPrimary.textContent = cur.ev.label + ' · ' + cur.ev.score + ' · Shot ' + (st.idx+1) + '/' + shotObjs.length;
+      hudSecondary.textContent = cur.ev.title + ' (' + cur.ev.xg.toFixed(2) + ' xG)';
+      if (cur.ev.outcome === 'goal' && u > 0.78) {
+        bannerPill.textContent = 'GOAL ' + cur.ev.label + ' · ' + cur.ev.title;
+        bannerTop.style.opacity = '1';
+      } else bannerTop.style.opacity = '0';
+    }
+
+    updateCam(cur.ev, dt);
+    renderPbrFrame({
+      opaqueList: opaque, transList: trans, towers: TOWERS,
+      shadowBounds: [-60, 60, -40, 40, 5, 160], shadowCtr: [0, 0, 0],
+      ballPos: ball, ballShadowOn: st.mode !== 'all',
+    });
+    projectLabels(labels);
+    requestAnimationFrame(tick);
+  }
+  setCamBtn('netcam');
+  requestAnimationFrame(tick);
+  `;
+
+  const html = buildBroadcastPbrHtml({
+    title: 'FIELD · Soccer 3D Goalmouth, xG & Broadcast AR Telestrator (Broadcast PBR)',
+    brandSub: 'Soccer AR PBR',
+    matchBadgeHtml: `<div class="score-bug mono"><span class="swatch" style="background:#dc2626"></span><strong>LIV 2–1 TOT</strong><span class="swatch" style="background:#f8fafc"></span><span class="muted">Anfield</span></div>`,
+    provenanceHtml: `<span class="p-badge p-meas">MATCH EVENTS · LIV–TOT GW16</span><span class="p-badge p-inf">ARCS & xG: MODELLED · NO INVENTED PLAYERS</span>`,
+    camButtonsHtml: `
+      <button data-cam="netcam" class="cam-btn is-active">Net-Cam</button>
+      <button data-cam="box" class="cam-btn">Penalty Box Low</button>
+      <button data-cam="broadcast" class="cam-btn">Anfield Broadcast</button>
+      <button data-cam="top" class="cam-btn">Tactical Top</button>
+      <button data-cam="orbit" class="cam-btn">Free Orbit</button>`,
+    extraFooterHtml: `
+      <div class="seg">
+        <button data-mode="story" class="mode-btn is-active">Shot Story (10)</button>
+        <button data-mode="all" class="mode-btn">All Shots Gallery</button>
+      </div>`,
+    wetnessLabel: 'Anfield Dew / Sheen',
+    defaultWetness: 58,
+    dataJson: JSON.stringify({ events }),
+    sceneScript,
+  });
+
+  const out = path.join(OUT_DIR, 'soccer_goalmouth_xg_telestrator_pbr.html');
+  fs.writeFileSync(out, html, 'utf8');
+  console.log('Built:', path.basename(out), (html.length/1024).toFixed(1), 'KB');
+}
+
+// ============================================================================
+// 4. NFL — LIVE 3D DRIVE/EPA SCULPTURE + BROADCAST SKYCAM WEATHER TWIN
+// ============================================================================
+function buildNflWeatherTwin() {
+  const nflAll = JSON.parse(fs.readFileSync(path.join(OUT_DIR, 'nfl-drive-chart-3d/data/drives-2022-w2.json'), 'utf8'));
+  // Extract compact real drives for MIA @ BAL (42-38 classic!) and LAC @ KC
+  const pickGames = [
+    nflAll.games.find(g => g.away === 'MIA' && g.home === 'BAL'),
+    nflAll.games.find(g => g.away === 'LAC' && g.home === 'KC'),
+  ].filter(Boolean);
+  const compact = pickGames.map(g => ({
+    label: `${g.away} @ ${g.home}`,
+    away: g.away, home: g.home,
+    drives: g.drives.filter(d => d.kind === 'scrimmage' && d.plays.length > 0).map(d => {
+      const epaSum = d.plays.reduce((s, p) => s + (p.epa || 0), 0);
+      const passes = d.plays.filter(p => p.type === 'pass' && typeof p.ay === 'number' && p.ay >= 12 && p.yg > 0).map(p => ({
+        yl: p.yl, ay: p.ay, yg: p.yg, epa: p.epa || 0, passer: p.passer || '', recv: p.recv || '', loc: p.loc || 'middle', q: p.q, clk: p.clk,
+      }));
+      return {
+        n: d.n, team: d.team, q: d.q, clk: d.clk, result: d.result,
+        start100: d.start100, end100: d.end100, nPlays: d.nPlays,
+        epa: Number(epaSum.toFixed(2)),
+        passes,
+      };
+    }),
+  }));
+
+  const sceneScript = `
+  // Regulation 120-Yard NFL Stadium PBR Turf Texture (world x: -60..60 yards, z: -26.67..26.67 yards)
+  function buildNflTurfTex() {
+    const W = 2048, H = 1024;
+    const cA = document.createElement('canvas'); cA.width=W; cA.height=H; const g = cA.getContext('2d');
+    const cN = document.createElement('canvas'); cN.width=W; cN.height=H; const gn = cN.getContext('2d');
+    const AW = 136, AH = 70;
+    const wx = x => ((x + AW*0.5)/AW)*W, wz = z => ((z + AH*0.5)/AH)*H;
+    const sx = W/AW, sz = H/AH;
+
+    g.fillStyle = '#151e18'; g.fillRect(0,0,W,H);
+    // 20 alternating 5-yard mowed grass bands (-50..+50)
+    for (let i = 0; i < 20; i++) {
+      g.fillStyle = (i % 2 === 0) ? '#1f4f26' : '#275f2e';
+      g.fillRect(wx(-50 + i*5), wz(-26.67), 5*sx + 1, 53.34*sz);
+    }
+    // Team-tinted End Zones (Baltimore purple & Miami teal!)
+    g.fillStyle = '#2d1958'; g.fillRect(wx(-60), wz(-26.67), 10*sx, 53.34*sz);
+    g.fillStyle = '#0e4c56'; g.fillRect(wx( 50), wz(-26.67), 10*sx, 53.34*sz);
+
+    // Coherent grass normal/roughness
+    const rand = mulberry32(202202);
+    const iA = g.getImageData(0,0,W,H), dA = iA.data;
+    const iN = gn.createImageData(W,H), dN = iN.data;
+    for (let y=0;y<H;y++) {
+      const zW = (y/H - 0.5)*AH;
+      for (let x=0;x<W;x++) {
+        const xW = (x/W - 0.5)*AW;
+        const k = (y*W+x)*4;
+        const gr = (rand()-0.5)*10;
+        const band = Math.floor((xW + 50)/5);
+        const mow = (band%2===0) ? 14 : -14;
+        dA[k]   = Math.max(0, Math.min(255, dA[k] + gr));
+        dA[k+1] = Math.max(0, Math.min(255, dA[k+1] + gr));
+        dN[k]   = Math.max(0, Math.min(255, 128 + mow + Math.sin(xW*2.5)*16 + (rand()-0.5)*14));
+        dN[k+1] = Math.max(0, Math.min(255, 128 + Math.cos(zW*2.5)*16 + (rand()-0.5)*14));
+        dN[k+2] = 0;
+        dN[k+3] = 90;
+      }
+    }
+    g.putImageData(iA, 0, 0); gn.putImageData(iN, 0, 0);
+
+    // Crisp yard lines, hash marks, numbers 10..50
+    const drawLines = (ctx, col, lw) => {
+      ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw;
+      ctx.strokeRect(wx(-60), wz(-26.67), 120*sx, 53.34*sz);
+      for (let yrd = -50; yrd <= 50; yrd += 5) {
+        ctx.beginPath(); ctx.moveTo(wx(yrd), wz(-26.67)); ctx.lineTo(wx(yrd), wz(26.67)); ctx.stroke();
+      }
+      // Hash marks every 1 yard
+      for (let yrd = -49; yrd <= 49; yrd++) {
+        if (yrd % 5 === 0) continue;
+        for (const hz of [-3.1, 3.1, -25.8, 25.8]) {
+          ctx.beginPath(); ctx.moveTo(wx(yrd), wz(hz-0.35)); ctx.lineTo(wx(yrd), wz(hz+0.35)); ctx.stroke();
+        }
+      }
+      // Yard numbers
+      ctx.font = '800 30px ui-sans-serif, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let d = 10; d <= 50; d += 10) {
+        for (const s of (d === 50 ? [0] : [-1, 1])) {
+          const x = s * (50 - d);
+          ctx.fillText(String(d), wx(x), wz(19.5));
+          ctx.fillText(String(d), wx(x), wz(-19.5));
+        }
+      }
+    };
+    drawLines(g, 'rgba(244,249,246,0.92)', 2.8);
+    gn.globalCompositeOperation = 'lighter';
+    drawLines(gn, 'rgb(0,0,255)', 3.2);
+    gn.globalCompositeOperation = 'source-over';
+    return { a: makeTextureFromCanvas(cA), n: makeTextureFromCanvas(cN) };
+  }
+
+  const fTex = buildNflTurfTex();
+  const turfMesh = makePlane(136, 70);
+  const boxMesh = makeBox(1,1,1);
+  const postMesh = makeCylinder(0.14, 0.14, 1, 10);
+  const dropMesh = makeBox(0.08, 1.0, 0.08);
+  const ballMesh = makeSphere(0.45, 10, 14);
+
+  const TOWERS = [[-68, 44, -44], [68, 44, -44], [-68, 44, 44], [68, 44, 44]];
+  const staticList = [
+    { mesh: turfMesh, texA: fTex.a, texN: fTex.n, rough: 0.70, matType: 1 },
+  ];
+  // Architectural NFL Bowl + Tall Yellow Goalposts
+  for (const s of [-1, 1]) {
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 7.5, s*56, s*0.46, 0, 0, 146, 18, 3), albedo: [0.11,0.14,0.20], rough: 0.85 });
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 22, s*60, s*-0.08, 0, 0, 150, 0.9, 20), albedo: [0.09,0.11,0.16], rough: 0.45, metal: 0.55 });
+    const ry = s * Math.PI * 0.5;
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), s*80, 7.5, 0, 0.46, ry, 0, 96, 18, 3), albedo: [0.11,0.14,0.20], rough: 0.85 });
+    // NFL Yellow Goalposts at x = ±60
+    const gx = s * 60;
+    const yp = [0.98, 0.82, 0.10], ye = [0.22, 0.16, 0.01];
+    staticList.push({ mesh: postMesh, m: M4.trs(M4.create(), gx, 1.65, 0, 0,0,0, 1.2, 3.3, 1.2), albedo: yp, emissive: ye, rough: 0.28, metal: 0.4, castShadow: true });
+    staticList.push({ mesh: postMesh, m: M4.trs(M4.create(), gx, 3.3, 0, Math.PI/2,0,0, 1.0, 6.2, 1.0), albedo: yp, emissive: ye, rough: 0.28, metal: 0.4 });
+    staticList.push({ mesh: postMesh, m: M4.trs(M4.create(), gx, 8.3, -3.1, 0,0,0, 0.85, 10.0, 0.85), albedo: yp, emissive: ye, rough: 0.28, metal: 0.4, castShadow: true });
+    staticList.push({ mesh: postMesh, m: M4.trs(M4.create(), gx, 8.3,  3.1, 0,0,0, 0.85, 10.0, 0.85), albedo: yp, emissive: ye, rough: 0.28, metal: 0.4, castShadow: true });
+  }
+  for (const [tx, ty, tz] of TOWERS) {
+    staticList.push({ mesh: postMesh, m: M4.trs(M4.create(), tx, ty*0.5, tz, 0,0,0, 5, ty, 5), albedo: [0.18,0.20,0.25], rough: 0.45, metal: 0.7 });
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), tx, ty, tz, 0.4, Math.atan2(-tx,-tz), 0, 7, 2.8, 1.0), albedo: [1,1,1], emissive: [6.5,6.8,7.6], rough: 0.2 });
+  }
+
+  // Interactive Weather & Game State
+  const st = { gameIdx: 0, windMph: 14, windDeg: 25, precip: 'clear', t: 0, animPhase: 0 };
+  ui.camMode = 'skycam';
+
+  // Build 3D Drive Ribbons & Explosive Air-Yard Pass Arcs for active game
+  let driveMeshes = [];
+  function rebuildGameMeshes() {
+    const g = DATA.games[st.gameIdx];
+    driveMeshes = [];
+    const nD = g.drives.length;
+    for (let i = 0; i < nD; i++) {
+      const d = g.drives[i];
+      const isAway = d.team === g.away;
+      // Away drives go left->right (-50..+50), Home drives go right->left (+50..-50)
+      const x0 = isAway ? (50 - d.start100) : (-50 + d.start100);
+      const x1 = isAway ? (50 - d.end100)   : (-50 + d.end100);
+      const zLane = -22 + (i / Math.max(1, nD - 1)) * 44;
+      const len = Math.max(2.0, Math.abs(x1 - x0));
+      const h = Math.max(0.45, Math.min(4.8, 0.55 + Math.max(0, d.epa) * 0.72));
+      const isTD = /touchdown/i.test(d.result);
+      const isFG = /field goal/i.test(d.result);
+      const isTO = /interception|fumble|downs/i.test(d.result);
+      const col = isTD ? [1.0, 0.80, 0.16] : (isFG ? [0.22, 0.82, 1.0] : (isTO ? [0.95, 0.28, 0.36] : [0.46, 0.54, 0.66]));
+      const em  = isTD ? [0.95, 0.68, 0.10] : (isFG ? [0.16, 0.62, 0.90] : (isTO ? [0.55, 0.12, 0.18] : [0.05, 0.08, 0.12]));
+      const passArcs = d.passes.map(p => {
+        const px0 = isAway ? (50 - p.yl) : (-50 + p.yl);
+        const px1 = isAway ? Math.min(55, px0 + p.ay) : Math.max(-55, px0 - p.ay);
+        const pz1 = p.loc === 'left' ? zLane - 5.5 : (p.loc === 'right' ? zLane + 5.5 : zLane);
+        const pts = [];
+        const apex = Math.min(18, 4.5 + p.ay * 0.25);
+        for (let k=0;k<=24;k++) {
+          const u = k/24;
+          pts.push([px0 + (px1-px0)*u, (1-u)*(1-u)*1.8 + 2*(1-u)*u*apex + u*u*1.8, zLane + (pz1-zLane)*u]);
+        }
+        return { p, tube: makeTube(pts, 0.20, 6), end: [px1, 2.2, pz1], pts };
+      });
+      driveMeshes.push({ d, x0, x1, cx: (x0+x1)*0.5, zLane, len, h, col, em, isTD, passArcs });
+    }
+  }
+  rebuildGameMeshes();
+
+  // Bind Weather Twin Controls
+  bindSlider('slWind', 'valWind', n => Math.round(n) + ' mph', n => st.windMph = n);
+  bindSlider('slWindDir', 'valWindDir', n => Math.round(n) + '°', n => st.windDeg = n);
+  document.getElementById('selPrecip').addEventListener('change', e => {
+    st.precip = e.target.value;
+    if (st.precip === 'rain') { ui.wetness = 0.88; document.getElementById('slWetness').value = 88; document.getElementById('valWetness').textContent = '88%'; }
+  });
+  document.getElementById('selGame').addEventListener('change', e => { st.gameIdx = parseInt(e.target.value, 10); rebuildGameMeshes(); });
+
+  // Precomputed Rain/Snow particle seeds
+  const PRECIP = [];
+  { const r = mulberry32(777); for (let i=0;i<140;i++) PRECIP.push({ x:(r()-0.5)*110, y:r()*32, z:(r()-0.5)*56, sp: 14 + r()*10 }); }
+
+  function updateCam(dt) {
+    const damp = 1 - Math.exp(-3.6 * Math.max(dt, 0.016));
+    let eye, ctr, fov;
+    if (ui.camMode === 'skycam') {
+      const a = st.animPhase * 0.16;
+      eye = [Math.sin(a) * 42, 26 + Math.cos(a*0.7)*3, 41 + Math.cos(a)*6];
+      ctr = [0, 1.5, 0]; fov = 42;
+    } else if (ui.camMode === 'broadcast') {
+      eye = [0, 32, 46]; ctr = [0, 0, -2]; fov = 46;
+    } else if (ui.camMode === 'fg') {
+      eye = [12, 8.5, 18]; ctr = [56, 3.5, 0]; fov = 34;
+    } else if (ui.camMode === 'board') {
+      eye = [0, 92, 18]; ctr = [0, 0, 0]; fov = 44;
+    } else {
+      const cy = Math.cos(ui.orbitPitch);
+      eye = [ui.orbitTarget[0]+Math.sin(ui.orbitYaw)*cy*ui.orbitDist, Math.max(2, ui.orbitTarget[1]+Math.sin(ui.orbitPitch)*ui.orbitDist), ui.orbitTarget[2]+Math.cos(ui.orbitYaw)*cy*ui.orbitDist];
+      ctr = ui.orbitTarget; fov = 36;
+    }
+    const k = (ui.camMode === 'orbit' || ui.camSnap) ? 1 : damp;
+    ui.camSnap = false;
+    for (let i=0;i<3;i++) { ui.camEye[i]+=(eye[i]-ui.camEye[i])*k; ui.camCtr[i]+=(ctr[i]-ui.camCtr[i])*k; }
+    ui.camFov += (fov - ui.camFov) * k;
+  }
+
+  let lastNow = performance.now(), fpsA = 0, fpsC = 0;
+  window.__FIELD_PBR = {
+    getState: () => ({ sport: 'nfl_twin', game: DATA.games[st.gameIdx].label, drives: driveMeshes.length, windMph: st.windMph, precip: st.precip, camMode: ui.camMode }),
+    setRenderMode, setCam: setCamBtn,
+  };
+
+  function tick(now) {
+    const dt = Math.max(0, Math.min(0.05, (now - lastNow)/1000));
+    lastNow = now;
+    fpsA += dt; fpsC++;
+    if (fpsA >= 0.5) { fpsBadge.textContent = Math.round(fpsC/fpsA) + ' fps · GL2'; fpsA=0; fpsC=0; }
+
+    if (ui.playing) {
+      st.animPhase += dt;
+      st.t = (st.t + dt * 0.08) % 1.0;
+      scrubber.value = Math.round(st.t * 1000);
+    }
+
+    const opaque = [...staticList];
+    const trans = [];
+    const labels = [];
+
+    // 1. Extruded 3D Drive & EPA Sculpture Lanes (reveal progressively via scrubber!)
+    const showCount = Math.max(1, Math.ceil((0.15 + st.t * 0.85) * driveMeshes.length));
+    for (let i = 0; i < showCount; i++) {
+      const dm = driveMeshes[i];
+      const grow = (i === showCount - 1) ? 1.0 : 1.0;
+      opaque.push({
+        mesh: boxMesh,
+        m: M4.trs(M4.create(), dm.cx, dm.h*0.5*grow, dm.zLane, 0,0,0, dm.len, dm.h*grow, 1.35),
+        albedo: dm.col, emissive: dm.em, rough: 0.32, metal: 0.15, castShadow: true,
+      });
+      for (const pa of dm.passArcs) {
+        trans.push({ mesh: pa.tube, albedo: [0.35, 0.88, 1.0], emissive: [0.55, 1.35, 1.85], rough: 0.2, alpha: 0.72, additive: true });
+        if (dm.isTD && pa.p.ay >= 22) {
+          labels.push({ x: pa.end[0], y: pa.end[1] + 2.5, z: pa.end[2], text: pa.p.passer + ' → ' + pa.p.recv + ' (' + pa.p.ay + ' air yds)', cls: 'gold' });
+        }
+      }
+    }
+
+    // 2. Live Wind-Adjusted Field Goal Range Glowing Turf Band (East Goal x=+60)
+    const wRad = st.windDeg * Math.PI / 180;
+    const tailWind = Math.cos(wRad) * st.windMph; // positive = blowing toward +X east uprights
+    const fgRangeYds = Math.max(42, Math.min(68, Math.round(57 + tailWind * 0.42)));
+    const fgLineX = 60 - fgRangeYds; // 10 yds end zone + 7 yds snap offset built into range
+    trans.push({
+      mesh: boxMesh, m: M4.trs(M4.create(), fgLineX, 0.08, 0, 0,0,0, 1.2, 0.12, 53.3),
+      albedo: [0.22, 0.92, 0.65], emissive: [0.28, 1.35, 0.85], rough: 0.2, alpha: 0.72, additive: true,
+    });
+    labels.push({ x: fgLineX, y: 2.2, z: -20, text: 'Wind-Adj FG Range: ' + fgRangeYds + ' yds (' + (tailWind>=0?'+':'') + tailWind.toFixed(0) + ' mph)', cls: 'cyan' });
+
+    // 3. Live 3D Wind-Stream Ribbons sweeping across the stadium
+    if (st.windMph > 1) {
+      const wxDir = Math.cos(wRad), wzDir = Math.sin(wRad);
+      const wSpd = st.windMph * 0.9;
+      for (let i = 0; i < 12; i++) {
+        const phase = ((st.animPhase * wSpd * 0.04) + i * 0.19) % 1.0;
+        const baseX = -45 + (i % 4) * 30 + (phase - 0.5) * 45 * wxDir;
+        const baseZ = -18 + Math.floor(i / 4) * 18 + (phase - 0.5) * 28 * wzDir;
+        const baseY = 5.5 + (i % 3) * 4.2 + Math.sin(st.animPhase * 2 + i) * 0.8;
+        const yaw = Math.atan2(wxDir, wzDir);
+        trans.push({
+          mesh: boxMesh,
+          m: M4.trs(M4.create(), baseX, baseY, baseZ, 0, yaw, 0, 0.16, 0.16, 8 + st.windMph * 0.45),
+          albedo: [0.65, 0.88, 1.0], emissive: [0.35, 0.75, 1.15], rough: 0.2, alpha: 0.34, additive: true,
+        });
+      }
+    }
+
+    // 4. Live 3D Rain / Snow Particles
+    if (st.precip !== 'clear') {
+      const isSnow = st.precip === 'snow';
+      const wDriftX = Math.cos(wRad) * st.windMph * 0.35;
+      const wDriftZ = Math.sin(wRad) * st.windMph * 0.35;
+      for (const p of PRECIP) {
+        const y = ((p.y - st.animPhase * (isSnow ? 4.5 : p.sp)) % 32 + 32) % 32;
+        const x = ((p.x + st.animPhase * wDriftX + 55) % 110 + 110) % 110 - 55;
+        const z = ((p.z + st.animPhase * wDriftZ + 28) % 56 + 56) % 56 - 28;
+        trans.push({
+          mesh: dropMesh,
+          m: M4.trs(M4.create(), x, y, z, isSnow ? 0 : 0.18, 0, isSnow ? 0 : -wDriftX*0.03, isSnow ? 3.5 : 0.9, isSnow ? 0.32 : 1.9, isSnow ? 3.5 : 0.9),
+          albedo: [0.85, 0.92, 1.0], emissive: isSnow ? [0.7,0.8,0.95] : [0.35,0.55,0.85], rough: 0.2, alpha: isSnow ? 0.72 : 0.42, additive: true,
+        });
+      }
+    }
+
+    const g = DATA.games[st.gameIdx];
+    calloutPill.innerHTML = '<strong>' + g.label + '</strong><span class="muted"> · ' + showCount + '/' + driveMeshes.length + ' Real Drives · Wind ' + Math.round(st.windMph) + ' mph</span>';
+    hudPrimary.textContent = g.label + ' · DRIVES ' + showCount + '/' + driveMeshes.length + ' · FG RANGE ' + fgRangeYds + ' YDS';
+    hudSecondary.textContent = 'Wind: ' + Math.round(st.windMph) + ' mph @ ' + Math.round(st.windDeg) + '° · ' + st.precip.toUpperCase();
+
+    updateCam(dt);
+    renderPbrFrame({
+      opaqueList: opaque, transList: trans, towers: TOWERS,
+      shadowBounds: [-72, 72, -45, 45, 5, 190], shadowCtr: [0, 0, 0],
+    });
+    projectLabels(labels.slice(0, 6));
+    requestAnimationFrame(tick);
+  }
+  setCamBtn('skycam');
+  requestAnimationFrame(tick);
+  `;
+
+  const html = buildBroadcastPbrHtml({
+    title: 'FIELD · NFL 3D Drive/EPA Sculpture & Skycam Weather Twin (Broadcast PBR)',
+    brandSub: 'NFL Drive + Weather PBR',
+    matchBadgeHtml: `<div class="score-bug mono"><span class="swatch" style="background:#0e7490"></span><strong>MIA @ BAL</strong><span class="swatch" style="background:#6d28d9"></span><span class="muted">2022 W2</span></div>`,
+    provenanceHtml: `<span class="p-badge p-meas">MEASURED DRIVES & EPA · NFLVERSE 2022 W2</span><span class="p-badge p-inf">WEATHER TWIN: INTERACTIVE</span>`,
+    camButtonsHtml: `
+      <button data-cam="skycam" class="cam-btn is-active">Skycam Orbit</button>
+      <button data-cam="broadcast" class="cam-btn">Broadcast 50</button>
+      <button data-cam="fg" class="cam-btn">FG Range View</button>
+      <button data-cam="board" class="cam-btn">Drive Board</button>
+      <button data-cam="orbit" class="cam-btn">Free Orbit</button>`,
+    extraFooterHtml: `
+      <select id="selGame"><option value="0">MIA @ BAL (22 Drives)</option><option value="1">LAC @ KC (23 Drives)</option></select>
+      <select id="selPrecip"><option value="clear">Clear</option><option value="rain">Rain + Wet Turf</option><option value="snow">Snow Flurries</option></select>`,
+    inspectorExtraHtml: `
+      <div class="ins-sec">
+        <div class="ins-row">
+          <div class="ins-lbl"><span class="muted">Stadium Wind Speed</span><span id="valWind" class="mono">14 mph</span></div>
+          <input id="slWind" type="range" min="0" max="32" value="14" />
+        </div>
+        <div class="ins-row">
+          <div class="ins-lbl"><span class="muted">Wind Direction</span><span id="valWindDir" class="mono">25°</span></div>
+          <input id="slWindDir" type="range" min="0" max="360" value="25" />
+        </div>
+      </div>`,
+    wetnessLabel: 'Field Wetness / Dew',
+    defaultWetness: 46,
+    dataJson: JSON.stringify({ games: compact }),
+    sceneScript,
+  });
+
+  const out = path.join(OUT_DIR, 'nfl_drive_weather_twin_pbr.html');
+  fs.writeFileSync(out, html, 'utf8');
+  console.log('Built:', path.basename(out), (html.length/1024).toFixed(1), 'KB');
+}
+
+buildSoccerAR();
+buildNflWeatherTwin();

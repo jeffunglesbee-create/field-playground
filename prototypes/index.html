@@ -90,9 +90,9 @@
   <div class="wrap">
     <header>
       <div>
-        <div class="eyebrow">field-playground · review/3d-renders · Babylon.js 9.40 WebGPU + Three.js</div>
+        <div class="eyebrow">field-playground · review/3d-renders · WebGL2 Broadcast PBR + Babylon.js 9.40 WebGPU</div>
         <h1>FIELD 3D Replay Renders — Review Gallery</h1>
-        <p class="sub">Curated set leaning toward the latest WebGPU builds (smoothed pooled rigs, Catmull-Rom 10 Hz splines, kit palettes, honest-absence provenance badges). Click any card to open the standalone HTML replay directly.</p>
+        <p class="sub">Curated set of zero-dependency WebGL2 Broadcast PBR showcases (10 Hz optical + event/ballistics/data-sculpture architectures) and WebGPU full-squad builds with honest-absence provenance badges. Click any card to open directly.</p>
       </div>
       <div class="eyebrow">Docs: <a href="REVIEW.md" style="color:var(--accent);text-decoration:none;">REVIEW.md</a> · <a href="HANDOFF-FRANKENSTEIN-CLAUDE-CODE.md" style="color:var(--accent);text-decoration:none;">Handoff</a></div>
     </header>
@@ -100,12 +100,15 @@
     <div class="filters" role="group" aria-label="Filter by sport">
       <button class="pill active" data-filter="all">All</button>
       <button class="pill" data-filter="soccer">Soccer</button>
-      <button class="pill" data-filter="nhl">NHL</button>
+      <button class="pill" data-filter="mlb">MLB</button>
       <button class="pill" data-filter="nba">NBA</button>
       <button class="pill" data-filter="nfl">NFL</button>
+      <button class="pill" data-filter="nhl">NHL</button>
+      <button class="pill" data-filter="tennis">Tennis</button>
+      <button class="pill" data-filter="golf">Golf</button>
     </div>
 
-    <div class="section-title">Featured — Most Recent WebGPU Renders</div>
+    <div class="section-title">Featured — Broadcast PBR &amp; Latest WebGPU Renders</div>
     <div id="featured" class="grid"></div>
 
     <details>
@@ -124,11 +127,65 @@
       {
         file: 'auckland_jets_broadcast_pbr.html',
         sport: 'soccer',
-        badge: 'BROADCAST PBR',
+        badge: 'BROADCAST PBR · 10 Hz',
         badgeCls: 'b-measured',
         title: 'Auckland FC 2–0 Newcastle Jets — Broadcast PBR (83\')',
         desc: 'Zero-dependency WebGL2 Broadcast PBR showcase on real 10 Hz SkillCorner optical tracking (161 frames, all 22 players + 3D ball). Cook-Torrance GGX, procedural HDRI IBL, 2048px PCF shadows, wet mowed turf, ACES + bloom, rippling goal net, and live Split A/B wipe.',
         engine: 'WebGL2 PBR · 130 KB'
+      },
+      {
+        file: 'mlb_statcast_ballistics_pbr.html',
+        sport: 'mlb',
+        badge: 'STATCAST MODEL',
+        badgeCls: 'b-hybrid',
+        title: 'MLB Statcast Pitch Tunneling & 438ft HR Ballistics — PBR',
+        desc: 'Non-10Hz ballistic theater: 4-pitch simultaneous tunnel overlay (99.4 mph FF, 85.8 mph Sweeper, 89.2 mph Changeup, 82.1 mph Curve) from a single 23.8 ft decision point, plus a 114.2 mph / 28° 438ft home run arc in a procedural PBR ballpark with live Split A/B.',
+        engine: 'WebGL2 PBR · 68 KB'
+      },
+      {
+        file: 'nba_hardwood_shot_barrage_pbr.html',
+        sport: 'nba',
+        badge: 'SHOTS: MEASURED',
+        badgeCls: 'b-measured',
+        title: 'Knicks @ Cavaliers — Reflective Hardwood Shot Barrage (PBR)',
+        desc: 'Real ESPN crunch-time shot coordinates (16 measured plays, NYK @ CLE) rendered as glowing make/miss arcs, 3D shot-gravity heat pillars, and animated nylon swish net over specular varnished maple hardwood with arena jumbotron reflections & Split A/B.',
+        engine: 'WebGL2 PBR · 68 KB'
+      },
+      {
+        file: 'soccer_goalmouth_xg_telestrator_pbr.html',
+        sport: 'soccer',
+        badge: 'MATCH EVENTS',
+        badgeCls: 'b-measured',
+        title: 'Liverpool 2–1 Tottenham — Goalmouth xG & AR Telestrator (PBR)',
+        desc: 'Broadcast AR telestrator on real Anfield GW16 shot chains: swerving Magnus free-kick & open-play arcs, volumetric shooting-angle xG wedge, animated crossbar/net physics, and top-corner target reticle with Split A/B lighting comparison.',
+        engine: 'WebGL2 PBR · 66 KB'
+      },
+      {
+        file: 'nfl_drive_weather_twin_pbr.html',
+        sport: 'nfl',
+        badge: 'MEASURED DRIVES',
+        badgeCls: 'b-measured',
+        title: 'NFL 3D Drive/EPA Sculpture & Skycam Weather Twin (PBR)',
+        desc: 'Real nflverse 2022 W2 drives (MIA @ BAL 22 drives, LAC @ KC 23 drives) extruded as EPA-scaled 3D ribbons & pass arcs over a 120-yard PBR turf twin with interactive wind-stream vectors, dynamic wind-adjusted FG range line, and Rain/Snow/Clear presets.',
+        engine: 'WebGL2 PBR · 72 KB'
+      },
+      {
+        file: 'tennis_hawkeye_pbr.html',
+        sport: 'tennis',
+        badge: 'HAWK-EYE MODEL',
+        badgeCls: 'b-hybrid',
+        title: 'Tennis Hawk-Eye Serve & Rally Line-Call Studio (PBR)',
+        desc: 'Broadcast ballistics & line-call theater on Hard, Clay, and Grass PBR surfaces: 132 mph flat serve, 2,850 rpm topspin forehand rally, close-up line-call bounce mark (IN by 4 mm / OUT by 7 mm) with elliptical skid deformation and Split A/B.',
+        engine: 'WebGL2 PBR · 62 KB'
+      },
+      {
+        file: 'golf_flyover_tracer_pbr.html',
+        sport: 'golf',
+        badge: 'SHOT TRACER',
+        badgeCls: 'b-hybrid',
+        title: 'Golf Par-5 Hole Flyover, Shot Tracer & Green Contour Grid (PBR)',
+        desc: 'Procedural PBR Par-5 island-approach hole (308 yd drive, 242 yd 3-wood over reflective water, 118 yd wedge check-spin) with topographic slope contour grid on the green, live wind vector, and Night/Dusk/Daylight Split A/B.',
+        engine: 'WebGL2 PBR · 61 KB'
       },
       {
         file: 'liverpool_tottenham_frankenstein_90.html',

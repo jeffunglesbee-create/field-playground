@@ -1,0 +1,647 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { buildBroadcastPbrHtml } from './pbr_core.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const OUT_DIR = path.resolve(__dirname, '..');
+
+// ============================================================================
+// 1. MLB — STATCAST PITCH TUNNELING & HOME RUN BALLISTICS (BROADCAST PBR)
+// ============================================================================
+function buildMlb() {
+  // Real Statcast 3D kinematic equations in meters (origin = home plate front tip, +Z = toward pitcher's mound at 18.44m, +Y = up, +X = catcher's right)
+  const mlbData = {
+    matchup: '9th Inning · 2 Out · Full Count',
+    pitches: [
+      { id: 'ff', name: '4-Seam Fastball', mph: 99.4, rpm: 2480, col: [0.98, 0.34, 0.28], hex: '#fb5647',
+        // Release ~16.76m (55ft), slight arm-side run + high ride (less drop than gravity)
+        p0: [0.58, 1.88, 16.76], v0: [-1.15, -1.65, -44.2], a: [2.6, -3.4, 8.8], dur: 0.40,
+        call: 'Called Strike 1 · Top Rail', badge: '99.4 mph · 2480 rpm · 18" iVB' },
+      { id: 'sw', name: 'Sweeper Slider', mph: 85.8, rpm: 2890, col: [0.22, 0.78, 0.98], hex: '#38c7fa',
+        // Matches 4-seam tunnel through decision point (~7.2m from plate) then sweeps 17" glove-side!
+        p0: [0.58, 1.88, 16.76], v0: [0.65, -1.05, -38.1], a: [-6.8, -8.8, 7.2], dur: 0.46,
+        call: 'Swinging Strike 2 · 17" Sweep', badge: '85.8 mph · 2890 rpm · 17" Horz Break' },
+      { id: 'fs', name: 'Splitter', mph: 88.2, rpm: 1320, col: [0.98, 0.78, 0.16], hex: '#fac729',
+        p0: [0.56, 1.86, 16.76], v0: [-0.85, -0.55, -39.2], a: [2.1, -11.9, 7.6], dur: 0.45,
+        call: 'Ball 1 · Bottom Drop-Off', badge: '88.2 mph · 1320 rpm · 34" Drop' },
+      { id: 'kc', name: 'Knuckle-Curve', mph: 81.4, rpm: 2740, col: [0.72, 0.48, 0.98], hex: '#b87afa',
+        p0: [0.54, 1.92, 16.76], v0: [-0.15, 0.75, -36.1], a: [-3.9, -14.2, 6.8], dur: 0.49,
+        call: 'Ball 2 · 12–6 Hammer', badge: '81.4 mph · 2740 rpm · 54" Drop' },
+      { id: 'hr', name: 'Walk-Off HR (112.4 mph)', mph: 97.8, rpm: 2410, col: [1.0, 0.84, 0.18], hex: '#ffd62e',
+        p0: [0.56, 1.86, 16.76], v0: [-1.05, -1.85, -43.5], a: [2.2, -4.1, 8.6], dur: 0.405,
+        isHR: true, exitMph: 112.4, launchDeg: 28.5, distFt: 438, hangSec: 5.4,
+        // Batted ball in meters: leaves plate (0, 0.95, 0.25) toward left-center (+Z, -X)
+        hrV0: [-18.5, 24.4, 41.2], hrA: [1.1, -9.55, -2.4],
+        call: 'HOME RUN · 112.4 mph · 28.5° · 438 ft', badge: 'EXIT 112.4 mph · 28.5° LA · 438 ft' },
+    ],
+  };
+
+  const sceneScript = `
+  // Procedural Ballpark PBR Surface (Mowed Outfield + Infield Clay + Mound + Chalk)
+  function buildBallparkTex() {
+    const W = 2048, H = 2048;
+    const cA = document.createElement('canvas'); cA.width=W; cA.height=H; const g = cA.getContext('2d');
+    const cN = document.createElement('canvas'); cN.width=W; cN.height=H; const gn = cN.getContext('2d');
+    // World plane covers x: -115..115, z: -25..165 (home plate at 0,0; pitcher at 0,18.44; CF wall ~122m)
+    const wx = x => ((x + 115) / 230) * W;
+    const wz = z => ((z + 25) / 190) * H;
+    const sx = W / 230, sz = H / 190;
+
+    // Outfield mowed diagonal grass stripes
+    g.fillStyle = '#1b4722'; g.fillRect(0,0,W,H);
+    g.save();
+    g.translate(wx(0), wz(0));
+    g.rotate(-Math.PI/4);
+    for (let i = -30; i <= 30; i++) {
+      g.fillStyle = (i % 2 === 0) ? '#1f5126' : '#26602d';
+      g.fillRect(i * 68, -2400, 68, 4800);
+    }
+    g.restore();
+
+    // Warning track reddish-brown clay ring around outfield wall (~115..124m)
+    g.strokeStyle = '#6c4932'; g.lineWidth = 7 * sx;
+    g.beginPath(); g.arc(wx(0), wz(0), 119 * sx, Math.PI * 0.22, Math.PI * 0.78); g.stroke();
+
+    // Infield dirt arc (radius ~29m from mound)
+    g.fillStyle = '#8b6242';
+    g.beginPath(); g.ellipse(wx(0), wz(18.44), 29.2 * sx, 29.2 * sz, 0, 0, Math.PI * 2); g.fill();
+    // Home plate dirt circle
+    g.beginPath(); g.ellipse(wx(0), wz(0), 4.2 * sx, 4.2 * sz, 0, 0, Math.PI * 2); g.fill();
+    // Infield grass diamond inside basepaths (rotated 45 deg)
+    g.fillStyle = '#245b2b';
+    g.beginPath();
+    g.moveTo(wx(0), wz(3.8)); g.lineTo(wx(17.5), wz(19.4)); g.lineTo(wx(0), wz(35.0)); g.lineTo(wx(-17.5), wz(19.4));
+    g.closePath(); g.fill();
+    // Pitcher's mound dirt circle
+    g.fillStyle = '#8a5f3e';
+    g.beginPath(); g.ellipse(wx(0), wz(18.44), 2.85 * sx, 2.85 * sz, 0, 0, Math.PI * 2); g.fill();
+
+    // Coherent grass/dirt normal + roughness map
+    const rand = mulberry32(9904);
+    const iA = g.getImageData(0,0,W,H), dA = iA.data;
+    const iN = gn.createImageData(W,H), dN = iN.data;
+    for (let y=0;y<H;y++) {
+      const zW = (y/H)*190 - 25;
+      for (let x=0;x<W;x++) {
+        const xW = (x/W)*230 - 115;
+        const k = (y*W+x)*4;
+        const n1 = Math.sin(xW*1.9 + zW*0.5)*18 + (rand()-0.5)*14;
+        dA[k]   = Math.max(0, Math.min(255, dA[k] + n1*0.4));
+        dA[k+1] = Math.max(0, Math.min(255, dA[k+1] + n1*0.4));
+        dN[k]   = Math.max(0, Math.min(255, 128 + n1));
+        dN[k+1] = Math.max(0, Math.min(255, 128 + Math.cos(zW*2.1 - xW*0.7)*18 + (rand()-0.5)*14));
+        dN[k+2] = 0;
+        // Dirt is rougher than damp grass
+        const isDirt = dA[k] > dA[k+1] ? 210 : 75;
+        dN[k+3] = isDirt;
+      }
+    }
+    g.putImageData(iA, 0, 0); gn.putImageData(iN, 0, 0);
+
+    // Crisp foul lines, batter's boxes, home plate & bases
+    const drawChalk = (ctx, col, lw) => {
+      ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw;
+      // Foul lines (45 deg from home plate out to 105m)
+      ctx.beginPath();
+      ctx.moveTo(wx(0), wz(0)); ctx.lineTo(wx(75), wz(75));
+      ctx.moveTo(wx(0), wz(0)); ctx.lineTo(wx(-75), wz(75));
+      ctx.stroke();
+      // Batter's boxes
+      ctx.strokeRect(wx(-1.65), wz(-0.8), 1.2 * sx, 1.85 * sz);
+      ctx.strokeRect(wx( 0.45), wz(-0.8), 1.2 * sx, 1.85 * sz);
+      // Home plate pentagon + pitcher's rubber + 3 bases
+      ctx.fillRect(wx(-0.22), wz(-0.2), 0.44 * sx, 0.44 * sz);
+      ctx.fillRect(wx(-0.30), wz(18.35), 0.60 * sx, 0.18 * sz);
+      for (const [bx, bz] of [[19.4, 19.4], [0, 38.8], [-19.4, 19.4]]) {
+        ctx.fillRect(wx(bx - 0.25), wz(bz - 0.25), 0.50 * sx, 0.50 * sz);
+      }
+    };
+    drawChalk(g, 'rgba(246,249,248,0.94)', 3.0);
+    gn.globalCompositeOperation = 'lighter';
+    drawChalk(gn, 'rgb(0,0,255)', 3.4);
+    gn.globalCompositeOperation = 'source-over';
+    return { a: makeTextureFromCanvas(cA), n: makeTextureFromCanvas(cN) };
+  }
+
+  const bpTex = buildBallparkTex();
+  const groundMesh = makePlane(230, 190);
+  const mGround = M4.trs(M4.create(), 0, 0, 70, 0, 0, 0, 1, 1, 1);
+  const moundMesh = makeCylinder(0.85, 2.85, 0.26, 24);
+  const mMound = M4.trs(M4.create(), 0, 0.13, 18.44, 0, 0, 0, 1, 1, 1);
+  const boxMesh = makeBox(1, 1, 1);
+  const postMesh = makeCylinder(0.06, 0.06, 1, 10);
+  const ballMesh = makeSphere(0.042, 12, 16);
+  const markerMesh = makeSphere(0.11, 10, 14);
+  const ringMesh = makeCylinder(0.42, 0.42, 0.08, 24, true);
+
+  // Build Curved Outfield Wall & Upper Deck Stand Arc + Foul Poles + Floodlights
+  const staticList = [
+    { mesh: groundMesh, m: mGround, texA: bpTex.a, texN: bpTex.n, rough: 0.72, matType: 1 },
+    { mesh: moundMesh, m: mMound, albedo: [0.56, 0.39, 0.26], rough: 0.90 },
+    // Pitcher's rubber on mound top
+    { mesh: boxMesh, m: M4.trs(M4.create(), 0, 0.27, 18.44, 0,0,0, 0.62, 0.03, 0.15), albedo: [0.96,0.97,0.98], rough: 0.5 },
+    // Foul poles (glowing yellow)
+    { mesh: postMesh, m: M4.trs(M4.create(), -74, 10, 74, 0,0,0, 2.5, 20, 2.5), albedo: [0.98,0.82,0.12], rough: 0.3, metal: 0.4, emissive: [0.35,0.28,0.02] },
+    { mesh: postMesh, m: M4.trs(M4.create(),  74, 10, 74, 0,0,0, 2.5, 20, 2.5), albedo: [0.98,0.82,0.12], rough: 0.3, metal: 0.4, emissive: [0.35,0.28,0.02] },
+  ];
+
+  // Outfield wall segments + upper deck grandstand arc (radius ~122m)
+  const wallSegs = 22;
+  for (let i = 0; i < wallSegs; i++) {
+    const a0 = -Math.PI * 0.25 + (i / wallSegs) * (Math.PI * 0.5);
+    const a1 = -Math.PI * 0.25 + ((i + 1) / wallSegs) * (Math.PI * 0.5);
+    const am = (a0 + a1) * 0.5;
+    const rad = 118 + Math.cos(am * 2) * 5;
+    const x = Math.sin(am) * rad, z = Math.cos(am) * rad;
+    const segW = 2 * rad * Math.sin((a1 - a0) * 0.5) + 0.5;
+    // Padded deep-green/navy outfield wall
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), x, 1.9, z, 0, am, 0, segW, 3.8, 1.2), albedo: [0.07, 0.18, 0.14], rough: 0.65 });
+    // Yellow HR top rail
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), x, 3.85, z, 0, am, 0, segW, 0.22, 1.3), albedo: [0.98,0.80,0.10], rough: 0.35, emissive: [0.3,0.22,0.02] });
+    // Bleacher seating tier behind wall
+    const sx = Math.sin(am) * (rad + 8), sz = Math.cos(am) * (rad + 8);
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), sx, 7.5, sz, -0.35, am, 0, segW + 1, 10.5, 4.0), albedo: [0.10, 0.14, 0.22], rough: 0.85 });
+  }
+  // Center-field giant scoreboard monolith
+  staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 17, 134, 0, 0, 0, 34, 13, 2.0), albedo: [0.06, 0.10, 0.18], rough: 0.35, emissive: [0.12, 0.28, 0.52] });
+
+  // 4 Stadium Floodlight Towers
+  const TOWERS = [[-65, 42, 40], [65, 42, 40], [-78, 46, 118], [78, 46, 118]];
+  for (const [tx, ty, tz] of TOWERS) {
+    staticList.push({ mesh: postMesh, m: M4.trs(M4.create(), tx, ty*0.5, tz, 0,0,0, 14, ty, 14), albedo: [0.18,0.21,0.26], rough: 0.45, metal: 0.7 });
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), tx, ty, tz, 0.35, Math.atan2(-tx, 18-tz), 0, 8, 3.2, 1.2), albedo: [1,1,1], rough: 0.2, emissive: [6.5, 6.8, 7.5] });
+  }
+
+  // 3D Glass Strike Zone Frame (at z = 0, width 0.432m [17in], y = 0.52..1.08m)
+  const szFrame = [];
+  const szW = 0.225, szY0 = 0.52, szY1 = 1.08, szYm = (szY0+szY1)*0.5;
+  const barCol = [0.75, 0.92, 1.0], barEm = [0.22, 0.48, 0.72];
+  // Outer border
+  szFrame.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, szY0, 0, 0,0,0, szW*2, 0.012, 0.012), albedo: barCol, emissive: barEm, rough: 0.2 });
+  szFrame.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, szY1, 0, 0,0,0, szW*2, 0.012, 0.012), albedo: barCol, emissive: barEm, rough: 0.2 });
+  szFrame.push({ mesh: boxMesh, m: M4.trs(M4.create(), -szW, szYm, 0, 0,0,0, 0.012, szY1-szY0, 0.012), albedo: barCol, emissive: barEm, rough: 0.2 });
+  szFrame.push({ mesh: boxMesh, m: M4.trs(M4.create(),  szW, szYm, 0, 0,0,0, 0.012, szY1-szY0, 0.012), albedo: barCol, emissive: barEm, rough: 0.2 });
+  // Translucent glass pane
+  const szGlass = { mesh: boxMesh, m: M4.trs(M4.create(), 0, szYm, 0, 0,0,0, szW*2, szY1-szY0, 0.008), albedo: [0.35, 0.72, 1.0], emissive: [0.05, 0.14, 0.24], rough: 0.12, alpha: 0.14 };
+  // Tunnel Decision Ring at z = 7.25m (~23.8 ft from plate)
+  const tunnelRing = { mesh: ringMesh, m: M4.trs(M4.create(), 0.25, 1.25, 7.25, Math.PI/2, 0, 0, 1.0, 1.0, 1.0), albedo: [0.35, 0.85, 1.0], emissive: [0.18, 0.55, 0.85], rough: 0.2, alpha: 0.28, additive: true };
+
+  // Precompute Statcast 3D pitch & HR trajectory tubes
+  function evalPitch(p, t) {
+    const tc = Math.max(0, Math.min(p.dur, t));
+    return [
+      p.p0[0] + p.v0[0]*tc + 0.5*p.a[0]*tc*tc,
+      Math.max(0.05, p.p0[1] + p.v0[1]*tc + 0.5*p.a[1]*tc*tc),
+      p.p0[2] + p.v0[2]*tc + 0.5*p.a[2]*tc*tc,
+    ];
+  }
+  function evalHR(p, tHit) {
+    const tc = Math.max(0, Math.min(p.hangSec, tHit));
+    const impact = evalPitch(p, p.dur);
+    return [
+      impact[0] + p.hrV0[0]*tc + 0.5*p.hrA[0]*tc*tc,
+      Math.max(0.08, impact[1] + p.hrV0[1]*tc + 0.5*p.hrA[1]*tc*tc),
+      impact[2] + p.hrV0[2]*tc + 0.5*p.hrA[2]*tc*tc,
+    ];
+  }
+
+  const pitchTubes = DATA.pitches.map(p => {
+    const pts = [];
+    for (let i=0;i<=40;i++) pts.push(evalPitch(p, (i/40)*p.dur));
+    let hrTube = null, hrEnd = null;
+    if (p.isHR) {
+      const hpts = [];
+      for (let i=0;i<=64;i++) hpts.push(evalHR(p, (i/64)*p.hangSec));
+      hrTube = makeTube(hpts, u => 0.14 + 0.26 * Math.sin(u * Math.PI), 8);
+      hrEnd = hpts[hpts.length - 1];
+    }
+    return { p, tube: makeTube(pts, u => 0.022 + 0.024*u, 8), end: pts[pts.length-1], hrTube, hrEnd };
+  });
+
+  // Playback State: mode = 'tunnel' (all 4 pitches fire simultaneously!) | 'sequence' | 'hr'
+  const st = { mode: 'tunnel', activeIdx: 0, t: 0, cycleDur: 2.2 };
+  ui.camMode = 'catcher';
+
+  function setMode(m) {
+    st.mode = m; st.t = 0;
+    st.cycleDur = (m === 'hr') ? 6.6 : 2.2;
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('is-active', b.dataset.mode === m));
+    if (m === 'hr') setCamBtn('ballpark');
+    else if (ui.camMode === 'ballpark') setCamBtn('catcher');
+  }
+  document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+  scrubber.addEventListener('input', () => { st.t = (parseFloat(scrubber.value)/1000) * st.cycleDur; });
+
+  function updateCam(ball, dt) {
+    const damp = 1 - Math.exp(-4.5 * Math.max(dt, 0.016));
+    let eye, ctr, fov;
+    if (ui.camMode === 'catcher') {
+      eye = [0.0, 1.15, -3.1]; ctr = [0.05, 1.05, 12.0]; fov = 34;
+    } else if (ui.camMode === 'side') {
+      eye = [-11.5, 2.2, 8.8]; ctr = [0.0, 1.15, 8.5]; fov = 26;
+    } else if (ui.camMode === 'pitcher') {
+      eye = [0.7, 2.25, 21.5]; ctr = [0.0, 0.85, 0.0]; fov = 24;
+    } else if (ui.camMode === 'ballpark') {
+      const follow = (st.mode === 'hr' && st.t > 0.42);
+      eye = [-8.0, 18.0, -24.0];
+      ctr = follow ? [ball[0]*0.65, Math.max(4, ball[1]*0.55), Math.max(25, ball[2]*0.72)] : [0, 6.0, 58.0];
+      fov = follow ? 32 : 38;
+    } else {
+      const cy = Math.cos(ui.orbitPitch);
+      eye = [ui.orbitTarget[0]+Math.sin(ui.orbitYaw)*cy*ui.orbitDist, Math.max(0.8, ui.orbitTarget[1]+Math.sin(ui.orbitPitch)*ui.orbitDist), ui.orbitTarget[2]+Math.cos(ui.orbitYaw)*cy*ui.orbitDist];
+      ctr = ui.orbitTarget; fov = 34;
+    }
+    const k = (ui.camMode === 'orbit' || ui.camSnap) ? 1 : damp;
+    ui.camSnap = false;
+    for (let i=0;i<3;i++) { ui.camEye[i]+=(eye[i]-ui.camEye[i])*k; ui.camCtr[i]+=(ctr[i]-ui.camCtr[i])*k; }
+    ui.camFov += (fov - ui.camFov) * k;
+  }
+
+  let lastNow = performance.now(), fpsA = 0, fpsC = 0;
+  window.__FIELD_PBR = {
+    getState: () => ({ sport: 'mlb', mode: st.mode, t: st.t, camMode: ui.camMode, renderMode: ui.renderMode }),
+    setRenderMode, setCam: setCamBtn, setMode, seek: (u) => { st.t = u * st.cycleDur; },
+  };
+
+  function tick(now) {
+    const dt = Math.max(0, Math.min(0.05, (now - lastNow)/1000));
+    lastNow = now;
+    fpsA += dt; fpsC++;
+    if (fpsA >= 0.5) { fpsBadge.textContent = Math.round(fpsC/fpsA) + ' fps · GL2'; fpsA=0; fpsC=0; }
+
+    if (ui.playing) {
+      st.t += dt * (st.mode === 'hr' ? 1.0 : 0.42);
+      if (st.t >= st.cycleDur) {
+        st.t = 0;
+        if (st.mode === 'sequence') st.activeIdx = (st.activeIdx + 1) % 4;
+      }
+      scrubber.value = Math.round((st.t / st.cycleDur) * 1000);
+    }
+
+    const opaque = [...staticList, ...szFrame];
+    const trans = [szGlass];
+    const labels = [];
+    let focusBall = [0, 1.0, 9.0];
+
+    if (st.mode === 'tunnel') {
+      trans.push(tunnelRing);
+      const tFlight = Math.min(0.49, st.t * 0.45);
+      for (let i = 0; i < 4; i++) {
+        const pt = pitchTubes[i];
+        const bp = evalPitch(pt.p, tFlight);
+        opaque.push({ mesh: ballMesh, m: M4.trs(M4.create(), bp[0], bp[1], bp[2], 0,0,0, 1.15,1.15,1.15), albedo: [0.98,0.97,0.94], emissive: pt.p.col.map(v=>v*0.55), rough: 0.25, castShadow: true });
+        trans.push({ mesh: pt.tube, albedo: pt.p.col, emissive: pt.p.col.map(v=>v*1.4), rough: 0.2, alpha: 0.62, additive: true });
+        if (tFlight >= pt.p.dur * 0.85) {
+          labels.push({ x: pt.end[0], y: pt.end[1] + 0.08, z: pt.end[2], text: pt.p.name + ' · ' + pt.p.mph + ' mph', cls: i===0?'rose':(i===1?'cyan':'gold') });
+        }
+      }
+      labels.push({ x: 0.25, y: 1.78, z: 7.25, text: 'Tunnel Point (23.8 ft)', cls: 'cyan' });
+      calloutPill.innerHTML = '<strong>4-Pitch Tunnel Overlay</strong><span class="muted"> · 99.4 FF vs 85.8 Sweeper (17" split)</span>';
+      hudPrimary.textContent = 'TUNNEL OVERLAY · ' + (tFlight*1000).toFixed(0) + ' ms';
+      hudSecondary.textContent = 'Decision Split: 150 ms before plate';
+      bannerTop.style.opacity = '0';
+    } else if (st.mode === 'sequence') {
+      const pt = pitchTubes[st.activeIdx];
+      const tFlight = Math.min(pt.p.dur, st.t * 0.42);
+      focusBall = evalPitch(pt.p, tFlight);
+      opaque.push({ mesh: ballMesh, m: M4.trs(M4.create(), focusBall[0], focusBall[1], focusBall[2], 0,0,0, 1.3,1.3,1.3), albedo: [0.98,0.97,0.94], emissive: pt.p.col.map(v=>v*0.4), rough: 0.22, castShadow: true });
+      trans.push({ mesh: pt.tube, albedo: pt.p.col, emissive: pt.p.col.map(v=>v*1.6), rough: 0.2, alpha: 0.72, additive: true });
+      labels.push({ x: focusBall[0], y: focusBall[1] + 0.14, z: focusBall[2], text: pt.p.name + ' · ' + pt.p.mph + ' mph', cls: 'gold' });
+      calloutPill.innerHTML = '<strong>' + pt.p.name + '</strong><span class="muted"> · ' + pt.p.call + '</span>';
+      hudPrimary.textContent = pt.p.badge;
+      hudSecondary.textContent = 'Flight: ' + (tFlight*1000).toFixed(0) + ' / ' + Math.round(pt.p.dur*1000) + ' ms';
+      bannerTop.style.opacity = '0';
+    } else {
+      // Walk-off Home Run Ballistics!
+      const hr = pitchTubes[4];
+      if (st.t <= hr.p.dur) {
+        focusBall = evalPitch(hr.p, st.t);
+        trans.push({ mesh: hr.tube, albedo: [0.95,0.4,0.3], emissive: [1.2,0.4,0.25], rough: 0.2, alpha: 0.55, additive: true });
+      } else {
+        const th = st.t - hr.p.dur;
+        focusBall = evalHR(hr.p, th);
+        trans.push({ mesh: hr.hrTube, albedo: [1.0, 0.82, 0.22], emissive: [1.8, 1.25, 0.22], rough: 0.2, alpha: 0.78, additive: true });
+        opaque.push({ mesh: markerMesh, m: M4.trs(M4.create(), hr.hrEnd[0], hr.hrEnd[1], hr.hrEnd[2], 0,0,0, 8,8,8), albedo: [1,0.85,0.18], emissive: [2.2,1.6,0.2], rough: 0.2 });
+        labels.push({ x: hr.hrEnd[0], y: hr.hrEnd[1] + 2.5, z: hr.hrEnd[2], text: '438 ft · 112.4 mph · 28.5°', cls: 'gold' });
+      }
+      opaque.push({ mesh: ballMesh, m: M4.trs(M4.create(), focusBall[0], focusBall[1], focusBall[2], 0,0,0, 9,9,9), albedo: [1,0.98,0.92], emissive: [1.8,1.5,0.6], rough: 0.2, castShadow: true });
+      calloutPill.innerHTML = '<strong>WALK-OFF HR</strong><span class="muted"> · 112.4 mph · 28.5° · 438 ft</span>';
+      hudPrimary.textContent = 'EXIT 112.4 mph · LA 28.5° · 438 ft';
+      hudSecondary.textContent = 'Apex: ' + (focusBall[1]*3.281).toFixed(0) + ' ft · Hang: ' + Math.max(0, st.t - hr.p.dur).toFixed(1) + 's';
+      bannerPill.textContent = 'STATCAST MOONSHOT · 112.4 MPH · 438 FT';
+      bannerTop.style.opacity = st.t > 0.6 ? '1' : '0';
+    }
+
+    updateCam(focusBall, dt);
+    renderPbrFrame({
+      opaqueList: opaque, transList: trans, towers: TOWERS,
+      shadowBounds: [-65, 65, -20, 110, 5, 220], shadowCtr: [0, 0, 35],
+      ballPos: focusBall, ballShadowOn: true,
+    });
+    projectLabels(labels);
+    requestAnimationFrame(tick);
+  }
+  setCamBtn('catcher');
+  requestAnimationFrame(tick);
+  `;
+
+  const html = buildBroadcastPbrHtml({
+    title: 'FIELD · MLB Statcast Pitch Tunneling & HR Ballistics (Broadcast PBR)',
+    brandSub: 'MLB Ballistics PBR',
+    matchBadgeHtml: `<div class="score-bug mono"><span class="swatch" style="background:#fb5647"></span><strong>STATCAST</strong><span class="muted">9th · 2 Out · 3–2</span></div>`,
+    provenanceHtml: `<span class="p-badge p-inf">STATCAST KINEMATICS · ILLUSTRATIVE AT-BAT</span><span class="p-badge p-proc">BALLPARK: PROCEDURAL PBR</span>`,
+    camButtonsHtml: `
+      <button data-cam="catcher" class="cam-btn is-active">Catcher Tunnel</button>
+      <button data-cam="side" class="cam-btn">Side Break</button>
+      <button data-cam="pitcher" class="cam-btn">Pitcher</button>
+      <button data-cam="ballpark" class="cam-btn">Ballpark HR</button>
+      <button data-cam="orbit" class="cam-btn">Free Orbit</button>`,
+    extraFooterHtml: `
+      <div class="seg">
+        <button data-mode="tunnel" class="mode-btn is-active">4-Pitch Tunnel</button>
+        <button data-mode="sequence" class="mode-btn">Pitch-by-Pitch</button>
+        <button data-mode="hr" class="mode-btn">438ft HR Arc</button>
+      </div>`,
+    wetnessLabel: 'Outfield Dew / Sheen',
+    defaultWetness: 48,
+    dataJson: JSON.stringify(mlbData),
+    sceneScript,
+  });
+
+  const out = path.join(OUT_DIR, 'mlb_statcast_ballistics_pbr.html');
+  fs.writeFileSync(out, html, 'utf8');
+  console.log('Built:', path.basename(out), (html.length/1024).toFixed(1), 'KB');
+}
+
+// ============================================================================
+// 2. NBA — VARNISHED-HARDWOOD 3D SHOT-CHART BARRAGE (REAL ESPN 401910160)
+// ============================================================================
+function buildNba() {
+  const nbaRaw = JSON.parse(fs.readFileSync(path.join(__dirname, 'nba_ny_cle_compact.json'), 'utf8'));
+  const sceneScript = `
+  // Procedural Varnished Maple Hardwood PBR Court (94 x 50 ft -> world units in feet!)
+  function buildHardwoodTex() {
+    const W = 2048, H = 1024;
+    const cA = document.createElement('canvas'); cA.width=W; cA.height=H; const g = cA.getContext('2d');
+    const cN = document.createElement('canvas'); cN.width=W; cN.height=H; const gn = cN.getContext('2d');
+    const AW = 114, AH = 70; // apron + court
+    const wx = x => ((x + AW*0.5)/AW)*W;
+    const wz = z => ((z + AH*0.5)/AH)*H;
+    const sx = W/AW, sz = H/AH;
+
+    // Dark Rocket Arena surround floor
+    g.fillStyle = '#151924'; g.fillRect(0,0,W,H);
+    // Regulation 94x50 maple hardwood planks
+    const rand = mulberry32(401910160);
+    const x0 = wx(-47), z0 = wz(-25), cw = 94*sx, ch = 50*sz;
+    const rows = 56, rowH = ch / rows;
+    for (let r = 0; r < rows; r++) {
+      let cx = x0;
+      while (cx < x0 + cw) {
+        const pw = (45 + rand()*90);
+        const shade = 0.88 + rand()*0.22;
+        g.fillStyle = \`rgb(\${Math.round(212*shade)},\${Math.round(166*shade)},\${Math.round(112*shade)})\`;
+        g.fillRect(cx, z0 + r*rowH, Math.min(pw, x0+cw-cx), rowH + 0.6);
+        cx += pw;
+      }
+    }
+    // Cavalier wine-red painted keys & apron border
+    g.fillStyle = '#6f1d32';
+    g.fillRect(wx(-47), wz(-8), 19*sx, 16*sz);
+    g.fillRect(wx( 28), wz(-8), 19*sx, 16*sz);
+    // Center circle wine & gold emblem
+    g.beginPath(); g.ellipse(wx(0), wz(0), 6.2*sx, 6.2*sz, 0, 0, Math.PI*2); g.fill();
+    g.strokeStyle = '#e5a93c'; g.lineWidth = 5; g.stroke();
+    g.fillStyle = '#e5a93c'; g.font = '900 72px ui-sans-serif, system-ui'; g.textAlign='center'; g.textBaseline='middle';
+    g.fillText('CLE', wx(0), wz(0));
+
+    // Plank seam normal + glossy varnish roughness map
+    const iN = gn.createImageData(W,H), dN = iN.data;
+    for (let y=0;y<H;y++) {
+      const seam = ((y % Math.max(2, Math.round(rowH))) === 0) ? 35 : 0;
+      for (let x=0;x<W;x++) {
+        const k = (y*W+x)*4;
+        dN[k]   = 128 + (rand()-0.5)*10;
+        dN[k+1] = Math.max(0, Math.min(255, 128 + seam + (rand()-0.5)*10));
+        dN[k+2] = 0;
+        dN[k+3] = 28; // low roughness -> silky varnished clearcoat reflection!
+      }
+    }
+    gn.putImageData(iN, 0, 0);
+
+    // Regulation court lines (half-court, 3pt arcs, keys, free-throw circles, restricted arcs)
+    const drawLines = (ctx, col, lw) => {
+      ctx.strokeStyle = col; ctx.lineWidth = lw;
+      ctx.strokeRect(wx(-47), wz(-25), 94*sx, 50*sz);
+      ctx.beginPath(); ctx.moveTo(wx(0), wz(-25)); ctx.lineTo(wx(0), wz(25)); ctx.stroke();
+      for (const s of [-1, 1]) {
+        const hx = s * 41.75;
+        ctx.strokeRect(Math.min(wx(s*47), wx(s*28)), wz(-8), 19*sx, 16*sz);
+        ctx.beginPath(); ctx.ellipse(wx(s*28), wz(0), 6*sx, 6*sz, 0, 0, Math.PI*2); ctx.stroke();
+        // 3-point arc (23.75ft radius, 22ft corners)
+        ctx.beginPath();
+        if (s === -1) {
+          ctx.moveTo(wx(-47), wz(-22)); ctx.lineTo(wx(-33), wz(-22));
+          ctx.ellipse(wx(hx), wz(0), 23.75*sx, 23.75*sz, 0, -1.18, 1.18);
+          ctx.lineTo(wx(-47), wz(22));
+        } else {
+          ctx.moveTo(wx(47), wz(-22)); ctx.lineTo(wx(33), wz(-22));
+          ctx.ellipse(wx(hx), wz(0), 23.75*sx, 23.75*sz, 0, Math.PI+1.18, Math.PI-1.18, true);
+          ctx.lineTo(wx(47), wz(22));
+        }
+        ctx.stroke();
+      }
+    };
+    drawLines(g, '#f8fafc', 3.4);
+    gn.globalCompositeOperation = 'lighter';
+    drawLines(gn, 'rgb(0,0,255)', 3.8);
+    gn.globalCompositeOperation = 'source-over';
+    return { a: makeTextureFromCanvas(cA), n: makeTextureFromCanvas(cN) };
+  }
+
+  const hwTex = buildHardwoodTex();
+  const courtMesh = makePlane(114, 70);
+  const boxMesh = makeBox(1, 1, 1);
+  const postMesh = makeCylinder(0.25, 0.25, 1, 12);
+  const rimMesh = makeCylinder(0.82, 0.82, 0.14, 24, true);
+  const netMesh = makeCylinder(0.75, 0.44, 1.45, 16, true);
+  const ballMesh = makeSphere(0.42, 14, 18);
+  const ringMesh = makeCylinder(1.2, 1.2, 0.08, 20);
+
+  // Arena Lighting Towers (Overhead Arena Rig + Jumbotron Glow)
+  const TOWERS = [[-26, 40, -18], [26, 40, -18], [-26, 40, 18], [26, 40, 18]];
+  const staticList = [
+    { mesh: courtMesh, texA: hwTex.a, texN: hwTex.n, rough: 0.28, matType: 1 },
+    // Overhead hanging Jumbotron casting specular reflection onto the varnished hardwood!
+    { mesh: boxMesh, m: M4.trs(M4.create(), 0, 34, 0, 0,0,0, 16, 7, 10), albedo: [0.06,0.08,0.14], rough: 0.25, emissive: [0.45, 0.72, 1.15] },
+  ];
+  // Arena bowl seating stands
+  for (const s of [-1, 1]) {
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 8, s*44, s*0.48, 0, 0, 124, 22, 2.5), albedo: [0.08, 0.10, 0.15], rough: 0.85 });
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), s*66, 8, 0, 0.48, s*Math.PI/2, 0, 84, 22, 2.5), albedo: [0.08, 0.10, 0.15], rough: 0.85 });
+    // Stanchion, orange rim, shooter's square frame
+    const hx = s * 41.75, bx = s * 43.0, px = s * 49.0;
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), px, 5.5, 0, 0,0,0, 1.4, 11, 1.4), albedo: [0.12,0.14,0.18], rough: 0.35, metal: 0.6, castShadow: true });
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), (px+bx)*0.5, 11.2, 0, 0,0,0, Math.abs(px-bx), 0.7, 0.7), albedo: [0.14,0.16,0.22], rough: 0.35, metal: 0.6 });
+    // Breakaway orange rim at y = 10.0 ft
+    staticList.push({ mesh: rimMesh, m: M4.trs(M4.create(), hx, 10.0, 0, 0,0,0, 1,1,1), albedo: [0.96,0.34,0.06], rough: 0.22, metal: 0.65, emissive: [0.18,0.04,0.0], castShadow: true });
+    // Net mesh
+    staticList.push({ mesh: netMesh, m: M4.trs(M4.create(), hx, 9.25, 0, 0,0,0, 1,1,1), albedo: [0.95,0.96,0.98], rough: 0.7, matType: 3, doubleSided: true });
+  }
+  const glassBoards = [-1, 1].map(s => ({
+    mesh: boxMesh, m: M4.trs(M4.create(), s*43.0, 11.5, 0, 0,0,0, 0.18, 3.8, 6.0),
+    albedo: [0.65, 0.85, 1.0], emissive: [0.08, 0.16, 0.26], rough: 0.08, alpha: 0.24,
+  }));
+
+  // Build exact parabolic 3D shot arc tubes for all 16 real ESPN shots!
+  function evalShot(ev, u) {
+    const x0 = ev.from[0], z0 = ev.from[1], x1 = ev.to[0], z1 = ev.to[1];
+    const y0 = ev.isDunk ? 8.8 : 7.4;
+    const y1 = ev.made ? 10.05 : 10.25;
+    const apex = ev.isDunk ? 10.8 : Math.min(23.5, 13.5 + ev.distFt * 0.34);
+    const x = x0 + (x1 - x0) * u;
+    const z = z0 + (z1 - z0) * u;
+    const y = (1-u)*(1-u)*y0 + 2*(1-u)*u*apex + u*u*y1;
+    return [x, y, z];
+  }
+  const shotObjs = DATA.events.map(ev => {
+    const pts = [];
+    for (let i=0;i<=36;i++) pts.push(evalShot(ev, i/36));
+    const col = ev.made ? (ev.side === 'home' ? [0.98, 0.78, 0.18] : [0.24, 0.78, 1.0]) : [0.95, 0.32, 0.42];
+    return { ev, tube: makeTube(pts, u => (ev.made ? 0.13 : 0.09) * (0.6 + 0.6*Math.sin(u*Math.PI)), 8), col };
+  });
+
+  const st = { mode: 'barrage', idx: 0, t: 0 };
+  ui.camMode = 'arena';
+  function setMode(m) {
+    st.mode = m; st.t = 0;
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('is-active', b.dataset.mode === m));
+  }
+  document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  scrubber.addEventListener('input', () => {
+    const u = parseFloat(scrubber.value)/1000;
+    st.idx = Math.min(shotObjs.length - 1, Math.floor(u * shotObjs.length));
+    st.t = (u * shotObjs.length - st.idx) * 1.4;
+  });
+
+  function updateCam(ball, dt) {
+    const damp = 1 - Math.exp(-3.8 * Math.max(dt, 0.016));
+    let eye, ctr, fov;
+    if (ui.camMode === 'arena') {
+      eye = [ball[0]*0.35, 25.0, 56.0]; ctr = [ball[0]*0.55, 4.5, 0.0]; fov = 32;
+    } else if (ui.camMode === 'baseline') {
+      const s = ball[0] >= 0 ? 1 : -1;
+      eye = [s * 54.0, 4.2, 21.0]; ctr = [s * 24.0, 7.2, 0.0]; fov = 30;
+    } else if (ui.camMode === 'overhead') {
+      eye = [0, 76, 18]; ctr = [0, 0, 0]; fov = 42;
+    } else {
+      const cy = Math.cos(ui.orbitPitch);
+      eye = [ui.orbitTarget[0]+Math.sin(ui.orbitYaw)*cy*ui.orbitDist, Math.max(2, ui.orbitTarget[1]+Math.sin(ui.orbitPitch)*ui.orbitDist), ui.orbitTarget[2]+Math.cos(ui.orbitYaw)*cy*ui.orbitDist];
+      ctr = ui.orbitTarget; fov = 34;
+    }
+    const k = (ui.camMode === 'orbit' || ui.camSnap) ? 1 : damp;
+    ui.camSnap = false;
+    for (let i=0;i<3;i++) { ui.camEye[i]+=(eye[i]-ui.camEye[i])*k; ui.camCtr[i]+=(ctr[i]-ui.camCtr[i])*k; }
+    ui.camFov += (fov - ui.camFov) * k;
+  }
+
+  let lastNow = performance.now(), fpsA = 0, fpsC = 0;
+  window.__FIELD_PBR = {
+    getState: () => ({ sport: 'nba', mode: st.mode, shots: shotObjs.length, idx: st.idx, camMode: ui.camMode, renderMode: ui.renderMode }),
+    setRenderMode, setCam: setCamBtn, setMode,
+  };
+
+  function tick(now) {
+    const dt = Math.max(0, Math.min(0.05, (now - lastNow)/1000));
+    lastNow = now;
+    fpsA += dt; fpsC++;
+    if (fpsA >= 0.5) { fpsBadge.textContent = Math.round(fpsC/fpsA) + ' fps · GL2'; fpsA=0; fpsC=0; }
+
+    const shotDur = st.mode === 'barrage' ? 1.15 : 2.1;
+    if (ui.playing) {
+      st.t += dt;
+      if (st.t >= shotDur) { st.t = 0; st.idx = (st.idx + 1) % shotObjs.length; }
+      scrubber.value = Math.round(((st.idx + st.t/shotDur) / shotObjs.length) * 1000);
+    }
+
+    const opaque = [...staticList];
+    const trans = [...glassBoards];
+    const labels = [];
+    const cur = shotObjs[st.idx];
+    const u = Math.min(1, st.t / (shotDur * 0.78));
+    const ball = evalShot(cur.ev, u);
+
+    if (st.mode === 'all') {
+      for (const s of shotObjs) {
+        trans.push({ mesh: s.tube, albedo: s.col, emissive: s.col.map(v=>v*(s.ev.made?1.25:0.55)), rough: 0.2, alpha: s.ev.made ? 0.65 : 0.28, additive: true });
+        opaque.push({ mesh: ringMesh, m: M4.trs(M4.create(), s.ev.from[0], 0.05, s.ev.from[1], 0,0,0, 1,1,1), albedo: s.col, emissive: s.col.map(v=>v*0.9), rough: 0.2 });
+      }
+      calloutPill.innerHTML = '<strong>All 16 Measured Shots</strong><span class="muted"> · Gold = CLE · Cyan = NYK · Rose = Miss</span>';
+      hudPrimary.textContent = '16 MEASURED ESPN SHOTS · ROCKET ARENA';
+      hudSecondary.textContent = 'Gold/Cyan = Made · Rose = Missed';
+      bannerTop.style.opacity = '0';
+    } else {
+      // Show recent barrage arcs fading gently
+      const showCount = st.mode === 'barrage' ? 5 : 1;
+      for (let k = 0; k < showCount; k++) {
+        const j = (st.idx - k + shotObjs.length) % shotObjs.length;
+        const s = shotObjs[j];
+        const fade = Math.pow(0.58, k);
+        trans.push({ mesh: s.tube, albedo: s.col, emissive: s.col.map(v=>v*1.45*fade), rough: 0.2, alpha: 0.76 * fade, additive: true });
+        opaque.push({ mesh: ringMesh, m: M4.trs(M4.create(), s.ev.from[0], 0.05, s.ev.from[1], 0,0,0, 1.15,1,1.15), albedo: s.col, emissive: s.col.map(v=>v*1.2*fade), rough: 0.2 });
+      }
+      opaque.push({ mesh: ballMesh, m: M4.trs(M4.create(), ball[0], ball[1], ball[2], 0,0,0, 1.15,1.15,1.15), albedo: [0.92,0.40,0.10], emissive: [0.35,0.12,0.02], rough: 0.35, castShadow: true });
+      labels.push({ x: cur.ev.from[0], y: 3.5, z: cur.ev.from[1], text: cur.ev.shooter + ' · ' + cur.ev.distFt.toFixed(0) + ' ft ' + (cur.ev.made ? (cur.ev.is3?'3PT ✓':'2PT ✓') : 'MISS'), cls: cur.ev.made ? (cur.ev.side==='home'?'gold':'cyan') : 'rose' });
+      calloutPill.innerHTML = '<strong>' + cur.ev.shooter + '</strong><span class="muted"> · ' + cur.ev.clk + ' Q' + cur.ev.per + ' · ' + cur.ev.distFt.toFixed(1) + ' ft</span>';
+      hudPrimary.textContent = 'Q' + cur.ev.per + ' ' + cur.ev.clk + ' · ' + cur.ev.score + ' · Shot ' + (st.idx+1) + '/' + shotObjs.length;
+      hudSecondary.textContent = cur.ev.text.slice(0, 56);
+      if (u > 0.82 && cur.ev.made) {
+        bannerPill.textContent = (cur.ev.is3 ? 'SPLASH 3PT · ' : 'BUCKET · ') + cur.ev.shooter + ' (' + cur.ev.distFt.toFixed(0) + ' ft)';
+        bannerTop.style.opacity = '1';
+      } else bannerTop.style.opacity = '0';
+    }
+
+    updateCam(st.mode === 'all' ? [0, 5, 0] : ball, dt);
+    renderPbrFrame({
+      opaqueList: opaque, transList: trans, towers: TOWERS,
+      shadowBounds: [-58, 58, -36, 36, 4, 120], shadowCtr: [0, 0, 0],
+      ballPos: ball, ballShadowOn: st.mode !== 'all',
+    });
+    projectLabels(labels);
+    requestAnimationFrame(tick);
+  }
+  setCamBtn('arena');
+  requestAnimationFrame(tick);
+  `;
+
+  const html = buildBroadcastPbrHtml({
+    title: 'FIELD · NBA Varnished-Hardwood 3D Shot Barrage (Broadcast PBR)',
+    brandSub: 'NBA Hardwood PBR',
+    matchBadgeHtml: `<div class="score-bug mono"><span class="swatch" style="background:#38bdf8"></span><strong>NYK</strong><span style="color:var(--primary);font-weight:700;">@</span><strong>CLE</strong><span class="swatch" style="background:#e5a93c"></span><span class="muted">Rocket Arena</span></div>`,
+    provenanceHtml: `<span class="p-badge p-meas">MEASURED SHOTS · ESPN 401910160</span><span class="p-badge p-inf">ARCS: PHYSICS</span><span class="p-badge p-proc">ARENA: PROCEDURAL PBR</span>`,
+    camButtonsHtml: `
+      <button data-cam="arena" class="cam-btn is-active">Broadcast Arena</button>
+      <button data-cam="baseline" class="cam-btn">Baseline Gloss</button>
+      <button data-cam="overhead" class="cam-btn">Overhead Chart</button>
+      <button data-cam="orbit" class="cam-btn">Free Orbit</button>`,
+    extraFooterHtml: `
+      <div class="seg">
+        <button data-mode="barrage" class="mode-btn is-active">Shot Barrage</button>
+        <button data-mode="single" class="mode-btn">Single Shot</button>
+        <button data-mode="all" class="mode-btn">All 16 Chart</button>
+      </div>`,
+    wetnessLabel: 'Hardwood Varnish Gloss',
+    defaultWetness: 72,
+    dataJson: JSON.stringify(nbaRaw),
+    sceneScript,
+  });
+
+  const out = path.join(OUT_DIR, 'nba_hardwood_shot_barrage_pbr.html');
+  fs.writeFileSync(out, html, 'utf8');
+  console.log('Built:', path.basename(out), (html.length/1024).toFixed(1), 'KB');
+}
+
+buildMlb();
+buildNba();
