@@ -57,9 +57,9 @@ export function buildBroadcastPbrHtml({
   #calloutPill {
     display: inline-flex; align-items: center; gap: 6px;
     background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 3px 9px;
-    max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-width: 440px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  @media (max-width: 820px) { #calloutPill { display: none; } }
+  @media (max-width: 900px) { #calloutPill { display: none; } }
   .seg { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 2px; gap: 2px; }
   button {
     font: inherit; cursor: pointer; border: none; background: transparent; color: var(--muted);
@@ -426,7 +426,7 @@ export function buildBroadcastPbrHtml({
   void main() {
     vec4 wp = uModel * vec4(aPos, 1.0);
     vWorldPos = wp.xyz;
-    vNormal = normalize(mat3(uModel) * aNorm);
+    vNormal = normalize(transpose(inverse(mat3(uModel))) * aNorm);
     vUV = aUV;
     vShadowPos = uLightVP * wp;
     gl_Position = uVP * wp;
@@ -569,12 +569,12 @@ export function buildBroadcastPbrHtml({
       vec4 tA = texture(uTexAlbedo, vUV);
       albedo = isFlat ? tA.rgb : pow(tA.rgb, vec3(2.2));
     } else if (uMatType == 3) {
-      vec2 grid = abs(fract(vUV * vec2(24.0, 10.0) - 0.5) - 0.5);
-      float line = 1.0 - smoothstep(0.05, 0.12, min(grid.x, grid.y));
-      if (line < 0.12) discard;
-      albedo = vec3(0.88, 0.91, 0.95);
-      rough = 0.65;
-      emissive = vec3(0.05) * uFloodInt;
+      vec2 grid = abs(fract(vUV * vec2(30.0, 12.0) - 0.5) - 0.5);
+      float line = 1.0 - smoothstep(0.024, 0.058, min(grid.x, grid.y));
+      if (line < 0.14) discard;
+      albedo = isFlat ? uAlbedo : pow(max(uAlbedo, vec3(0.0)), vec3(2.2));
+      rough = 0.68;
+      emissive = vec3(0.03) * uFloodInt;
     }
 
     if (isFlat) {
@@ -911,7 +911,15 @@ export function buildBroadcastPbrHtml({
   document.getElementById('chkShadows').addEventListener('change', e => ui.shadowsOn = e.target.checked);
   document.getElementById('chkLabels').addEventListener('change', e => { ui.labelsOn = e.target.checked; if (!ui.labelsOn) labelsLayer.innerHTML = ''; });
 
+  function syncOrbitFromCam() {
+    const dx = ui.camEye[0]-ui.camCtr[0], dy = ui.camEye[1]-ui.camCtr[1], dz = ui.camEye[2]-ui.camCtr[2];
+    ui.orbitDist = Math.max(4, Math.hypot(dx, dy, dz));
+    ui.orbitYaw = Math.atan2(dx, dz);
+    ui.orbitPitch = Math.max(0.05, Math.min(1.45, Math.asin(Math.max(-0.92, Math.min(0.92, dy / ui.orbitDist)))));
+    ui.orbitTarget = [...ui.camCtr];
+  }
   function setCamBtn(mode) {
+    if (mode === 'orbit' && ui.camMode !== 'orbit') syncOrbitFromCam();
     ui.camMode = mode;
     if (mode !== 'orbit') ui.camSnap = true;
     document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('is-active', b.dataset.cam === mode));
@@ -936,14 +944,7 @@ export function buildBroadcastPbrHtml({
     if (draggingWipe) return;
     dragCam = true; lx = e.clientX; ly = e.clientY;
     canvas.setPointerCapture(e.pointerId);
-    if (ui.camMode !== 'orbit') {
-      const dx = ui.camEye[0]-ui.camCtr[0], dy = ui.camEye[1]-ui.camCtr[1], dz = ui.camEye[2]-ui.camCtr[2];
-      ui.orbitDist = Math.hypot(dx,dy,dz);
-      ui.orbitYaw = Math.atan2(dx, dz);
-      ui.orbitPitch = Math.asin(Math.max(-0.92, Math.min(0.92, dy / Math.max(ui.orbitDist, 1))));
-      ui.orbitTarget = [...ui.camCtr];
-      setCamBtn('orbit');
-    }
+    if (ui.camMode !== 'orbit') setCamBtn('orbit');
   });
   canvas.addEventListener('pointermove', (e) => {
     if (!dragCam) return;
@@ -1111,6 +1112,114 @@ export function buildBroadcastPbrHtml({
       html += \`<div class="tag3d \${tg.cls||''}" style="left:\${sx.toFixed(1)}px;top:\${sy.toFixed(1)}px;">\${tg.text}</div>\`;
     }
     labelsLayer.innerHTML = html;
+  }
+
+  // ---- Shared Articulated PBR Athlete Helper (scale=1.0 meters, ~3.35 for NBA feet) ----
+  const P_MESH = {
+    torso:  makeCylinder(0.21, 0.16, 0.52, 12),
+    pelvis: makeCylinder(0.165, 0.17, 0.22, 12),
+    limb:   makeCylinder(0.064, 0.048, 0.42, 8),
+    arm:    makeCylinder(0.056, 0.044, 0.36, 8),
+    head:   makeSphere(0.115, 10, 14),
+    shoe:   makeBox(0.11, 0.08, 0.24),
+    cap:    makeCylinder(0.115, 0.122, 0.075, 12),
+    brim:   makeBox(0.16, 0.022, 0.12),
+    bat:    makeCylinder(0.033, 0.014, 0.86, 10),
+    glove:  makeSphere(0.095, 8, 10),
+    pad:    makeBox(0.36, 0.44, 0.16),
+  };
+
+  function pushPbrPlayer(list, o) {
+    const sc = o.scale ?? 1.0;
+    const x = o.x || 0, y = o.y || 0, z = o.z || 0, yaw = o.yaw || 0;
+    const crouch = o.crouch || 0; // 0..0.45m drop
+    const leanX = o.leanX || 0;
+    const jersey = o.jersey || [0.15, 0.35, 0.85];
+    const pants  = o.pants  || [0.92, 0.93, 0.95];
+    const accent = o.accent || [0.95, 0.78, 0.20];
+    const skin   = o.skin   || [0.76, 0.54, 0.40];
+    const shoe   = o.shoe   || [0.10, 0.12, 0.16];
+    const sleeves = o.sleeves ?? true;
+    const cast = o.castShadow ?? true;
+
+    const mRoot = M4.trs(M4.create(), x, y, z, 0, yaw, 0, sc, sc, sc);
+    const emit = (mesh, lx, ly, lz, rx, ry, rz, sx, sy, sz, col, rough=0.62, metal=0.04) => {
+      const ml = M4.trs(M4.create(), lx, ly, lz, rx, ry, rz, sx, sy, sz);
+      const mw = M4.multiply(M4.create(), mRoot, ml);
+      list.push({ mesh, m: mw, albedo: col, rough, metal, castShadow: cast });
+      return mw;
+    };
+
+    const hipY = 0.88 - crouch;
+    const torsoY = hipY + 0.35;
+    const headY = torsoY + 0.365;
+
+    // Pelvis / Shorts + Torso / Jersey + Neck
+    emit(P_MESH.pelvis, 0, hipY, 0, leanX*0.4, 0, 0, 1, 1, 1, pants, 0.72, 0.02);
+    emit(P_MESH.torso,  0, torsoY, Math.sin(leanX)*0.08, leanX, 0, 0, 1, 1, 0.78, jersey, 0.64, 0.03);
+    emit(P_MESH.torso,  0, torsoY + 0.04, Math.sin(leanX)*0.08, leanX, 0, 0, 1.03, 0.22, 0.82, accent, 0.52, 0.05);
+    emit(P_MESH.arm,    0, torsoY + 0.27, Math.sin(leanX)*0.14, 0, 0, 0, 1.15, 0.34, 1.15, skin, 0.50, 0.02);
+
+    // Optional Catcher Chest Protector
+    if (o.chestPad) {
+      emit(P_MESH.pad, 0, torsoY - 0.02, 0.14 + Math.sin(leanX)*0.08, leanX, 0, 0, 1, 1, 1, accent, 0.45, 0.15);
+    }
+
+    // Head + Hair / Cap / Helmet
+    emit(P_MESH.head, 0, headY, Math.sin(leanX)*0.16, 0, 0, 0, 1, 1.06, 1, skin, 0.50, 0.02);
+    if (o.capCol) {
+      emit(P_MESH.cap, 0, headY + 0.075, Math.sin(leanX)*0.16, -0.08, 0, 0, 1.04, 1.05, 1.04, o.capCol, 0.55, 0.05);
+      emit(P_MESH.brim, 0, headY + 0.05, Math.sin(leanX)*0.16 + 0.12, 0.06, 0, 0, 1, 1, 1, o.capCol, 0.55, 0.05);
+    } else if (o.helmetCol) {
+      emit(P_MESH.head, 0, headY + 0.02, Math.sin(leanX)*0.16, 0, 0, 0, 1.16, 1.12, 1.16, o.helmetCol, 0.24, 0.18);
+      emit(P_MESH.brim, 0, headY + 0.04, Math.sin(leanX)*0.16 + 0.13, 0.08, 0, 0, 1.05, 1, 1.05, o.helmetCol, 0.24, 0.18);
+    } else {
+      emit(P_MESH.head, 0, headY + 0.045, Math.sin(leanX)*0.16 - 0.015, 0, 0, 0, 1.03, 0.85, 1.03, o.hairCol || [0.09, 0.07, 0.06], 0.65, 0.02);
+    }
+
+    // Articulated Legs
+    const legs = [
+      { side: -1, ang: o.legL || 0, spread: o.stanceSpread || 0.11 },
+      { side:  1, ang: o.legR || 0, spread: o.stanceSpread || 0.11 },
+    ];
+    for (const lg of legs) {
+      const sx = lg.side * lg.spread;
+      const kneeBend = crouch * 1.6;
+      const thighAng = lg.ang - kneeBend * 0.7;
+      const shinAng  = lg.ang + kneeBend * 0.8;
+      const kx = sx, ky = hipY - 0.04 - Math.cos(thighAng)*0.36, kz = Math.sin(thighAng)*0.36;
+      emit(P_MESH.limb, sx, (hipY - 0.04 + ky)*0.5, kz*0.5, -thighAng, 0, 0, 1.05, 0.94, 1.05, pants, 0.70, 0.02);
+      const ay = Math.max(0.05, ky - Math.cos(shinAng)*0.38);
+      const az = kz + Math.sin(shinAng)*0.36;
+      emit(P_MESH.limb, sx, (ky + ay)*0.5, (kz + az)*0.5, -shinAng, 0, 0, 0.86, 0.96, 0.86, o.longPants ? pants : skin, 0.62, 0.02);
+      emit(P_MESH.shoe, sx, 0.045, az + 0.05, 0, 0, 0, 1, 1, 1, shoe, 0.42, 0.08);
+    }
+
+    // Articulated Arms (exact rotation-matched joint chain so shoulders & elbows stay connected!)
+    const arms = [
+      { side: -1, rx: o.armLX ?? 0.15, rz: -(o.armLZ ??  0.18), glove: o.gloveSide === 'L' },
+      { side:  1, rx: o.armRX ?? 0.15, rz: -(o.armRZ ?? -0.18), glove: o.gloveSide === 'R' },
+    ];
+    for (const ar of arms) {
+      const shX = ar.side * 0.22, shY = torsoY + 0.18, shZ = Math.sin(leanX)*0.11;
+      const upCol = sleeves ? jersey : skin;
+      // M4.trs(-rx, 0, rz) maps downward local (0, -L, 0) to (+sin(rz)*L, -cos(rx)*cos(rz)*L, +sin(rx)*cos(rz)*L)
+      const L1 = 0.28, L2 = 0.27;
+      const ux = Math.sin(ar.rz), uy = -Math.cos(ar.rx)*Math.cos(ar.rz), uz = Math.sin(ar.rx)*Math.cos(ar.rz);
+      const elX = shX + ux*L1, elY = shY + uy*L1, elZ = shZ + uz*L1;
+      emit(P_MESH.arm, (shX+elX)*0.5, (shY+elY)*0.5, (shZ+elZ)*0.5, -ar.rx, 0, ar.rz, 1.0, 0.86, 1.0, upCol, 0.62, 0.02);
+      const hX = elX + ux*L2, hY = elY + uy*L2, hZ = elZ + uz*L2;
+      emit(P_MESH.arm, (elX+hX)*0.5, (elY+hY)*0.5, (elZ+hZ)*0.5, -ar.rx, 0, ar.rz, 0.84, 0.84, 0.84, skin, 0.52, 0.02);
+      if (ar.glove) {
+        emit(P_MESH.glove, hX, hY, hZ, 0, 0, 0, 1.1, 1.0, 0.85, [0.46, 0.26, 0.13], 0.72, 0.04);
+      }
+      if (o.bat && ar.side === 1) {
+        const bRotY = o.batYaw ?? 0.3;
+        const bRotZ = o.batRoll ?? -1.05;
+        const bRotX = o.batPitch ?? 0.2;
+        emit(P_MESH.bat, hX + (o.batOffX||0.18), hY + (o.batOffY||0.16), hZ + (o.batOffZ||0.22), bRotX, bRotY, bRotZ, 1.0, 1.0, 1.0, [0.76, 0.56, 0.32], 0.28, 0.06);
+      }
+    }
   }
 
   // ---- Scene-Specific Code ----

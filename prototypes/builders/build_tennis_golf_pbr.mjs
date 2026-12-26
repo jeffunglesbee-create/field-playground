@@ -171,7 +171,7 @@ function buildTennis() {
       ctr = [b[0], 0.06, b[2]];
       fov = 26;
     } else if (ui.camMode === 'net') {
-      eye = [8.2, 1.35, 1.6]; ctr = [0, 0.9, -4.5]; fov = 32;
+      eye = [8.6, 2.05, 2.2]; ctr = [0, 0.85, -4.5]; fov = 33;
     } else if (ui.camMode === 'overhead') {
       eye = [0, 26, 2.5]; ctr = [0, 0, -2.0]; fov = 42;
     } else {
@@ -188,7 +188,7 @@ function buildTennis() {
   let lastNow = performance.now(), fpsA = 0, fpsC = 0;
   window.__FIELD_PBR = {
     getState: () => ({ sport: 'tennis', surf: st.surf, mode: st.mode, idx: st.idx, camMode: ui.camMode }),
-    setRenderMode, setCam: setCamBtn,
+    setRenderMode, setCam: setCamBtn, setMode: (m) => { st.mode = m; document.querySelectorAll('.mode-btn').forEach(x => x.classList.toggle('is-active', x.dataset.mode === m)); },
   };
 
   function tick(now) {
@@ -221,15 +221,17 @@ function buildTennis() {
       const b = item.s.bounce;
       const mCol = item.s.isIn ? [0.22, 0.94, 0.55] : [0.98, 0.28, 0.38];
       opaque.push({ mesh: markMesh, m: M4.trs(M4.create(), b[0], 0.015, b[2], 0,0,0, 0.85, 1, 1.55), albedo: mCol, emissive: mCol.map(v=>v*1.2), rough: 0.2 });
-      // Serve placement distribution cone at bounce
-      trans.push({ mesh: coneMesh, m: M4.trs(M4.create(), b[0], 0.55, b[2], 0,0,0, 1.0, 1.1, 1.0), albedo: item.s.col, emissive: item.s.col.map(v=>v*0.9), rough: 0.2, alpha: 0.22, additive: true, doubleSided: true });
-      labels.push({ x: b[0], y: 0.45, z: b[2], text: item.s.mph + ' mph · ' + (item.s.isIn ? 'IN' : 'OUT'), cls: item.s.isIn ? 'gold' : 'rose' });
+      // Keep Hawk-Eye line-call macro haze-free; show volumetric serve cone in wide views
+      if (ui.camMode !== 'hawkeye') {
+        trans.push({ mesh: coneMesh, m: M4.trs(M4.create(), b[0], 0.55, b[2], 0,0,0, 1.0, 1.1, 1.0), albedo: item.s.col, emissive: item.s.col.map(v=>v*0.9), rough: 0.2, alpha: 0.22, additive: true, doubleSided: true });
+      }
+      labels.push({ x: b[0], y: ui.camMode === 'hawkeye' ? 0.28 : 0.45, z: b[2], text: item.s.mph + ' mph · ' + (item.s.isIn ? 'IN' : 'OUT'), cls: item.s.isIn ? 'gold' : 'rose' });
     }
     if (st.mode !== 'all') {
       opaque.push({ mesh: ballMesh, m: M4.trs(M4.create(), ball[0], ball[1], ball[2], 0,0,0, 1.2,1.2,1.2), albedo: [0.84,0.96,0.18], emissive: [0.45,0.55,0.05], rough: 0.45, castShadow: true });
     }
 
-    calloutPill.innerHTML = '<strong>' + cur.s.name + '</strong><span class="muted"> · ' + cur.s.call + '</span>';
+    calloutPill.innerHTML = '<strong>' + cur.s.mph + ' mph ' + (cur.s.id==='s1'?'Flat Ace':(cur.s.id==='s2'?'Kick Serve':(cur.s.id==='s3'?'Ad Slider':'Body Hammer'))) + '</strong><span class="muted"> · ' + cur.s.call + '</span>';
     hudPrimary.textContent = cur.s.mph + ' MPH · ' + cur.s.rpm + ' RPM · ' + st.surf.toUpperCase();
     hudSecondary.textContent = cur.s.call;
     bannerPill.textContent = 'HAWK-EYE CALL: ' + cur.s.call;
@@ -363,7 +365,8 @@ function buildGolf() {
 
   const gTex = buildGolfTex();
   const groundMesh = makePlane(110, 210);
-  const greenMound = makeCylinder(9.5, 11.2, 0.72, 28);
+  const greenMound = makeCylinder(9.5, 11.2, 0.72, 48);
+  const cupMesh = makeCylinder(0.22, 0.22, 0.04, 16);
   const pinMesh = makeCylinder(0.06, 0.06, 3.6, 8);
   const flagMesh = makeBox(1.1, 0.65, 0.05);
   const trunkMesh = makeCylinder(0.28, 0.42, 3.2, 8);
@@ -371,11 +374,32 @@ function buildGolf() {
   const ballMesh = makeSphere(0.32, 12, 16);
   const boxMesh = makeBox(1,1,1);
 
+  // Build glowing topographic green-reading slope contour grid on the 18th green (center -14, 0.75, -74)
+  const greenGridLines = [];
+  const gx0 = -14.0, gz0 = -74.0, gRad = 8.4;
+  for (let o = -6; o <= 6; o += 2) {
+    const span = Math.sqrt(Math.max(0, gRad*gRad - o*o));
+    if (span < 1.0) continue;
+    // East-West & North-South contour grid lines across green surface
+    greenGridLines.push({ mesh: boxMesh, m: M4.trs(M4.create(), gx0, 0.75, gz0 + o, 0,0,0, span*2, 0.03, 0.06), albedo: [0.35, 0.96, 0.65], emissive: [0.22, 0.95, 0.55], rough: 0.2, alpha: 0.48, additive: true });
+    greenGridLines.push({ mesh: boxMesh, m: M4.trs(M4.create(), gx0 + o, 0.75, gz0, 0,0,0, 0.06, 0.03, span*2), albedo: [0.35, 0.96, 0.65], emissive: [0.22, 0.95, 0.55], rough: 0.2, alpha: 0.48, additive: true });
+  }
+  // Subtle elevation contour rings highlighting the 2.1 deg break toward the water hazard
+  for (const r of [2.6, 5.2, 7.6]) {
+    const pts = [];
+    for (let i = 0; i <= 32; i++) {
+      const a = (i / 32) * Math.PI * 2;
+      pts.push([gx0 + Math.cos(a)*r, 0.76, gz0 + Math.sin(a)*r]);
+    }
+    greenGridLines.push({ mesh: makeTube(pts, 0.045, 5), albedo: [0.98, 0.82, 0.22], emissive: [0.85, 0.65, 0.15], rough: 0.2, alpha: 0.42, additive: true });
+  }
+
   const TOWERS = [[-45, 55, 40], [45, 55, 40], [-45, 55, -75], [45, 55, -75]];
   const staticList = [
     { mesh: groundMesh, texA: gTex.a, texN: gTex.n, rough: 0.64, matType: 1 },
-    // Elevated green platform + cup + pin + flag
+    // Smooth 48-seg elevated green platform + cup + pin + flag
     { mesh: greenMound, m: M4.trs(M4.create(), -14, 0.36, -74, 0,0,0, 1,1,1), albedo: [0.22,0.54,0.23], rough: 0.52 },
+    { mesh: cupMesh, m: M4.trs(M4.create(), -14.0, 0.725, -76.0, 0,0,0, 1,1,1), albedo: [0.04,0.05,0.06], rough: 0.9 },
     { mesh: pinMesh, m: M4.trs(M4.create(), -14.0, 2.5, -76.0, 0,0,0, 1,1,1), albedo: [0.96,0.97,0.98], rough: 0.25, metal: 0.4, castShadow: true },
     { mesh: flagMesh, m: M4.trs(M4.create(), -13.4, 3.95, -76.0, 0,0,0, 1,1,1), albedo: [0.92,0.16,0.18], emissive: [0.28,0.03,0.03], rough: 0.55 },
   ];
@@ -392,28 +416,45 @@ function buildGolf() {
     staticList.push({ mesh: canopyMesh, m: M4.trs(M4.create(), tx, 6.2*sc, tz, 0,0,0, sc, sc, sc), albedo: [0.10,0.26,0.13], rough: 0.85, castShadow: true });
   }
 
-  // Interactive Wind State (bends real-time shot tracer!)
+  // Interactive Wind State (bends flight path smoothly while chaining landing -> next shot cleanly!)
   const st = { windMph: 11, windDeg: 35, idx: 0, t: 0, phase: 0 };
   ui.camMode = 'flyover';
   setLightMode('dusk'); // Golden hour golf is iconic!
 
-  function evalGolfShot(s, u) {
-    const wRad = st.windDeg * Math.PI / 180;
-    const isPutt = s.id === 'g3';
-    const windDriftX = isPutt ? 0 : Math.cos(wRad) * st.windMph * 0.28 * u * u;
-    const windDriftZ = isPutt ? 0 : Math.sin(wRad) * st.windMph * 0.28 * u * u;
-    const x = s.from[0] + (s.to[0] - s.from[0])*u + Math.sin(u*Math.PI)*s.curve + windDriftX;
-    const z = s.from[2] + (s.to[2] - s.from[2])*u + windDriftZ;
-    const y = isPutt ? 0.76 : ((1-u)*(1-u)*s.from[1] + 2*(1-u)*u*s.apex + u*u*s.to[1]);
+  // Compute seamlessly chained wind-adjusted waypoints so Shot 1 -> Shot 2 -> Shot 3 never disconnect!
+  let chainedShots = [];
+  function evalShotPoint(cs, u) {
+    const isPutt = cs.s.id === 'g3';
+    const bend = Math.sin(u * Math.PI);
+    const x = cs.from[0] + (cs.to[0] - cs.from[0])*u + bend * (cs.s.curve + cs.midWindX);
+    const z = cs.from[2] + (cs.to[2] - cs.from[2])*u + bend * cs.midWindZ;
+    const y = isPutt ? 0.77 : ((1-u)*(1-u)*cs.from[1] + 2*(1-u)*u*cs.s.apex + u*u*cs.to[1]);
     return [x, y, z];
   }
 
   let shotTubes = [];
   function rebuildTracers() {
-    shotTubes = DATA.shots.map(s => {
+    const wRad = st.windDeg * Math.PI / 180;
+    const wx = Math.cos(wRad) * st.windMph;
+    const wz = Math.sin(wRad) * st.windMph;
+    // Shot 1 landing shifts modestly within fairway corridor by wind
+    const s0 = DATA.shots[0], s1 = DATA.shots[1], s2 = DATA.shots[2];
+    const p0 = [...s0.from];
+    const p1 = [Math.max(-13, Math.min(5, s0.to[0] + wx * 0.22)), s0.to[1], s0.to[2] + wz * 0.18];
+    // Shot 2 starts EXACTLY at p1 and lands on the green (clamped inside 6.5m of center)
+    const gxOff = Math.max(-4.5, Math.min(4.5, (s1.to[0] - (-14)) + wx * 0.14));
+    const gzOff = Math.max(-4.5, Math.min(4.5, (s1.to[2] - (-74)) + wz * 0.12));
+    const p2 = [-14.0 + gxOff, 0.76, -74.0 + gzOff];
+    const p3 = [...s2.to];
+    chainedShots = [
+      { s: s0, from: p0, to: p1, midWindX: wx * 0.16, midWindZ: wz * 0.08 },
+      { s: s1, from: p1, to: p2, midWindX: wx * 0.14, midWindZ: wz * 0.08 },
+      { s: s2, from: p2, to: p3, midWindX: 0, midWindZ: 0 },
+    ];
+    shotTubes = chainedShots.map(cs => {
       const pts = [];
-      for (let i=0;i<=44;i++) pts.push(evalGolfShot(s, i/44));
-      return { s, tube: makeTube(pts, u => (s.id==='g3' ? 0.08 : 0.16 + 0.18*Math.sin(u*Math.PI)), 8), end: pts[pts.length-1] };
+      for (let i=0;i<=44;i++) pts.push(evalShotPoint(cs, i/44));
+      return { cs, s: cs.s, tube: makeTube(pts, u => (cs.s.id==='g3' ? 0.075 : 0.15 + 0.16*Math.sin(u*Math.PI)), 8), end: pts[pts.length-1] };
     });
   }
   rebuildTracers();
@@ -430,7 +471,6 @@ function buildGolf() {
     const damp = 1 - Math.exp(-3.4 * Math.max(dt, 0.016));
     let eye, ctr, fov;
     if (ui.camMode === 'flyover') {
-      // Sweeping championship aerial drone flyover from tee -> water hazard -> 18th green!
       const p = (st.phase * 0.055) % 1.0;
       const zCam = 98 - p * 145;
       eye = [12 - p * 18, 22 - p * 9, zCam];
@@ -441,7 +481,7 @@ function buildGolf() {
     } else if (ui.camMode === 'approach') {
       eye = [-2.0, 5.5, 4.0]; ctr = [-13.5, 2.0, -74.0]; fov = 30;
     } else if (ui.camMode === 'green') {
-      eye = [-4.0, 6.5, -56.0]; ctr = [-14.0, 1.0, -75.0]; fov = 34;
+      eye = [-4.0, 6.8, -56.5]; ctr = [-14.0, 1.0, -74.5]; fov = 35;
     } else {
       const cy = Math.cos(ui.orbitPitch);
       eye = [ui.orbitTarget[0]+Math.sin(ui.orbitYaw)*cy*ui.orbitDist, Math.max(1.5, ui.orbitTarget[1]+Math.sin(ui.orbitPitch)*ui.orbitDist), ui.orbitTarget[2]+Math.cos(ui.orbitYaw)*cy*ui.orbitDist];
@@ -474,18 +514,23 @@ function buildGolf() {
     }
 
     const opaque = [...staticList];
-    const trans = [];
+    const trans = [...greenGridLines];
     const labels = [];
 
-    // Draw all 3 Eagle-sequence tracers (active brightest)
+    // Draw all 3 chained Eagle-sequence tracers (active brightest, non-stacking label)
     for (let i = 0; i < shotTubes.length; i++) {
       const sh = shotTubes[i];
       const active = (i === st.idx);
-      trans.push({ mesh: sh.tube, albedo: sh.s.col, emissive: sh.s.col.map(v=>v*(active?1.75:0.75)), rough: 0.2, alpha: active ? 0.84 : 0.35, additive: true });
-      labels.push({ x: sh.end[0], y: sh.end[1] + 2.2, z: sh.end[2], text: sh.s.club, cls: active ? 'gold' : 'cyan' });
+      trans.push({ mesh: sh.tube, albedo: sh.s.col, emissive: sh.s.col.map(v=>v*(active?1.75:0.70)), rough: 0.2, alpha: active ? 0.84 : 0.36, additive: true });
+      if (active) {
+        labels.push({ x: sh.end[0], y: sh.end[1] + 2.2, z: sh.end[2], text: sh.s.club, cls: 'gold' });
+      }
+    }
+    if (st.idx !== 2 && ui.camMode === 'green') {
+      labels.push({ x: -14.0, y: 4.4, z: -76.0, text: '18th Pin · 2.1° R→L Slope', cls: 'cyan' });
     }
     const u = Math.min(1, st.t / (cur.s.dur * 0.85));
-    const ball = evalGolfShot(cur.s, u);
+    const ball = evalShotPoint(cur.cs, u);
     opaque.push({ mesh: ballMesh, m: M4.trs(M4.create(), ball[0], ball[1], ball[2], 0,0,0, 1.3,1.3,1.3), albedo: [1,1,1], emissive: [1.5,1.4,0.8], rough: 0.2, castShadow: true });
 
     // Live 3D wind ribbons across the water hazard & fairway
@@ -502,7 +547,7 @@ function buildGolf() {
 
     calloutPill.innerHTML = '<strong>' + cur.s.club + '</strong><span class="muted"> · Ball ' + cur.s.ballMph + ' mph · Wind ' + Math.round(st.windMph) + ' mph</span>';
     hudPrimary.textContent = DATA.hole + ' · ' + cur.s.club;
-    hudSecondary.textContent = 'Wind: ' + Math.round(st.windMph) + ' mph @ ' + Math.round(st.windDeg) + '° (live tracer bend)';
+    hudSecondary.textContent = 'Wind: ' + Math.round(st.windMph) + ' mph @ ' + Math.round(st.windDeg) + '° · Green Slope Grid Active';
 
     updateCam(ball, dt);
     renderPbrFrame({

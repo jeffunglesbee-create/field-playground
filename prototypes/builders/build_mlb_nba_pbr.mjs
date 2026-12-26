@@ -163,8 +163,27 @@ function buildMlb() {
     const sx = Math.sin(am) * (rad + 8), sz = Math.cos(am) * (rad + 8);
     staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), sx, 7.5, sz, -0.35, am, 0, segW + 1, 10.5, 4.0), albedo: [0.10, 0.14, 0.22], rough: 0.85 });
   }
-  // Center-field giant scoreboard monolith
-  staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 17, 134, 0, 0, 0, 34, 13, 2.0), albedo: [0.06, 0.10, 0.18], rough: 0.35, emissive: [0.12, 0.28, 0.52] });
+  // Procedural Statcast Center-Field Scoreboard Texture
+  function buildScoreboardTex() {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 384;
+    const g = c.getContext('2d');
+    g.fillStyle = '#07101f'; g.fillRect(0, 0, 1024, 384);
+    g.strokeStyle = '#38bdf8'; g.lineWidth = 8; g.strokeRect(10, 10, 1004, 364);
+    g.fillStyle = '#0e1b33'; g.fillRect(28, 28, 968, 90);
+    g.fillStyle = '#38bdf8'; g.font = '800 32px ui-monospace, monospace'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText('FIELD STATCAST', 50, 74);
+    g.fillStyle = '#fbbf24'; g.textAlign = 'right';
+    g.fillText('BOT 9 · 2 OUT · 3-2', 974, 74);
+    g.fillStyle = '#f8fafc'; g.font = '900 72px ui-sans-serif, system-ui'; g.textAlign = 'center';
+    g.fillText('99.4 MPH  |  438 FT', 512, 212);
+    g.fillStyle = '#94a3b8'; g.font = '700 25px ui-monospace, monospace';
+    g.fillText('TUNNEL 23.8 FT · 2890 RPM SWEEPER · 112.4 EXIT VELO', 512, 316);
+    return makeTextureFromCanvas(c);
+  }
+  const sbTex = buildScoreboardTex();
+  // Center-field giant scoreboard monolith (textured front + dark structural bezel)
+  staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 17, 134.8, 0, 0, 0, 35.5, 14.2, 1.4), albedo: [0.06, 0.08, 0.13], rough: 0.45, metal: 0.4 });
+  staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 17, 133.9, 0, Math.PI, 0, 33.6, 12.6, 0.3), texA: sbTex, matType: 2, albedo: [1,1,1], rough: 0.25, emissive: [0.06, 0.10, 0.16] });
 
   // 4 Stadium Floodlight Towers
   const TOWERS = [[-65, 42, 40], [65, 42, 40], [-78, 46, 118], [78, 46, 118]];
@@ -177,15 +196,106 @@ function buildMlb() {
   const szFrame = [];
   const szW = 0.225, szY0 = 0.52, szY1 = 1.08, szYm = (szY0+szY1)*0.5;
   const barCol = [0.75, 0.92, 1.0], barEm = [0.22, 0.48, 0.72];
-  // Outer border
   szFrame.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, szY0, 0, 0,0,0, szW*2, 0.012, 0.012), albedo: barCol, emissive: barEm, rough: 0.2 });
   szFrame.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, szY1, 0, 0,0,0, szW*2, 0.012, 0.012), albedo: barCol, emissive: barEm, rough: 0.2 });
   szFrame.push({ mesh: boxMesh, m: M4.trs(M4.create(), -szW, szYm, 0, 0,0,0, 0.012, szY1-szY0, 0.012), albedo: barCol, emissive: barEm, rough: 0.2 });
   szFrame.push({ mesh: boxMesh, m: M4.trs(M4.create(),  szW, szYm, 0, 0,0,0, 0.012, szY1-szY0, 0.012), albedo: barCol, emissive: barEm, rough: 0.2 });
-  // Translucent glass pane
   const szGlass = { mesh: boxMesh, m: M4.trs(M4.create(), 0, szYm, 0, 0,0,0, szW*2, szY1-szY0, 0.008), albedo: [0.35, 0.72, 1.0], emissive: [0.05, 0.14, 0.24], rough: 0.12, alpha: 0.14 };
-  // Tunnel Decision Ring at z = 7.25m (~23.8 ft from plate)
   const tunnelRing = { mesh: ringMesh, m: M4.trs(M4.create(), 0.25, 1.25, 7.25, Math.PI/2, 0, 0, 1.0, 1.0, 1.0), albedo: [0.35, 0.85, 1.0], emissive: [0.18, 0.55, 0.85], rough: 0.2, alpha: 0.28, additive: true };
+
+  // Home & Away Uniform Palettes + Defensive Fielder Positions (meters)
+  const HOME_KIT = { jersey: [0.93, 0.94, 0.96], pants: [0.92, 0.93, 0.95], accent: [0.08, 0.19, 0.46], capCol: [0.08, 0.16, 0.42], shoe: [0.08, 0.12, 0.22], longPants: true };
+  const AWAY_KIT = { jersey: [0.76, 0.79, 0.84], pants: [0.76, 0.79, 0.84], accent: [0.84, 0.14, 0.18], helmetCol: [0.78, 0.11, 0.16], shoe: [0.14, 0.10, 0.12], longPants: true };
+  const FIELDERS = [
+    { pos: [21.5, 0, 23.0],  skin: [0.80,0.58,0.44] }, // 1B
+    { pos: [11.5, 0, 35.5],  skin: [0.58,0.38,0.26] }, // 2B
+    { pos: [-12.0, 0, 34.8], skin: [0.74,0.52,0.38] }, // SS
+    { pos: [-21.2, 0, 22.8], skin: [0.46,0.29,0.20] }, // 3B
+    { pos: [-44.0, 0, 74.0], skin: [0.78,0.56,0.42] }, // LF
+    { pos: [  0.0, 0, 92.0], skin: [0.54,0.35,0.24] }, // CF
+    { pos: [ 44.0, 0, 74.0], skin: [0.82,0.61,0.47] }, // RF
+  ];
+
+  // Emit articulated PBR baseball players synced to pitch/swing phase
+  function emitBaseballPlayers(opaque, tFlight, isHrMode, tCycle, hrDur) {
+    // 1. Pitcher on the mound (z = 18.44 -> strides down mound toward z = 16.9 on delivery)
+    const pPhase = Math.min(1, tFlight / 0.28);
+    const stride = Math.sin(pPhase * Math.PI * 0.5);
+    const armThrow = -1.65 + pPhase * 2.85; // over-the-top release -> follow-through
+    pushPbrPlayer(opaque, {
+      ...HOME_KIT,
+      x: 0.18, y: 0.25 - stride * 0.08, z: 18.15 - stride * 1.15,
+      yaw: Math.PI, crouch: 0.08 + stride * 0.10, leanX: 0.12 + stride * 0.28,
+      legL: -0.25 - stride * 0.35, legR: 0.18 + stride * 0.38, stanceSpread: 0.14,
+      armLX: armThrow, armLZ: 0.35, // pitching arm (right arm when facing -Z is -X side)
+      armRX: 0.55 - stride * 0.35, armRZ: -0.28, gloveSide: 'R',
+      skin: [0.78, 0.56, 0.42],
+    });
+
+    // 2. Right-Handed Batter in left batter's box (x = -0.96, z = 0.08) with PBR maple bat!
+    let swingProg = 0;
+    if (isHrMode) {
+      swingProg = Math.max(0, Math.min(1, (tCycle - (hrDur - 0.16)) / 0.28));
+    } else {
+      // Subtle load & check-take during pitch tunnel
+      swingProg = Math.max(0, Math.min(0.28, (tFlight - 0.24) / 0.22));
+    }
+    const hipTurn = swingProg * 1.45;
+    pushPbrPlayer(opaque, {
+      ...AWAY_KIT,
+      x: -0.98, y: 0.0, z: 0.05,
+      yaw: Math.PI * 0.46 + hipTurn,
+      crouch: 0.12, leanX: 0.10, stanceSpread: 0.19,
+      legL: -0.18, legR: 0.18,
+      armLX: 1.05 + swingProg * 0.55, armLZ: 0.25 - swingProg * 0.55,
+      armRX: 1.15 + swingProg * 0.45, armRZ: -0.18 - swingProg * 0.65,
+      bat: true,
+      batYaw: 0.4 - swingProg * 2.1,
+      batRoll: -0.85 - swingProg * 0.65,
+      batPitch: 0.18 + swingProg * 0.22,
+      batOffX: 0.14 - swingProg * 0.22,
+      batOffY: 0.22 - swingProg * 0.10,
+      batOffZ: 0.16 + swingProg * 0.24,
+      skin: [0.62, 0.41, 0.28],
+    });
+
+    // 3. Catcher crouching behind home plate (hidden only if camera would clip through head)
+    if (ui.camMode !== 'catcher') {
+      pushPbrPlayer(opaque, {
+        ...HOME_KIT,
+        x: 0.06, y: 0.0, z: -1.48,
+        yaw: 0.0, crouch: 0.40, leanX: 0.22, stanceSpread: 0.20,
+        chestPad: true, helmetCol: [0.08, 0.16, 0.42], capCol: null,
+        armLX: 1.08, armLZ: 0.10, gloveSide: 'L',
+        armRX: 0.45, armRZ: -0.25,
+        skin: [0.76, 0.55, 0.41],
+      });
+    } else {
+      // Positioned cleanly in lower-right foreground below Catcher Tunnel lens
+      pushPbrPlayer(opaque, {
+        ...HOME_KIT,
+        x: 0.52, y: -0.12, z: -1.55,
+        yaw: -0.25, crouch: 0.44, leanX: 0.24, stanceSpread: 0.20,
+        chestPad: true, helmetCol: [0.08, 0.16, 0.42], capCol: null,
+        armLX: 1.12, armLZ: 0.18, gloveSide: 'L',
+        armRX: 0.38, armRZ: -0.22,
+        skin: [0.76, 0.55, 0.41],
+      });
+    }
+
+    // 4. Defensive Infielders & Outfielders ready in athletic fielding stance
+    for (const f of FIELDERS) {
+      const yaw = Math.atan2(-f.pos[0], -f.pos[2]);
+      pushPbrPlayer(opaque, {
+        ...HOME_KIT,
+        x: f.pos[0], y: f.pos[1], z: f.pos[2],
+        yaw, crouch: 0.16, leanX: 0.18, stanceSpread: 0.18,
+        armLX: 0.45, armLZ: 0.22, gloveSide: 'L',
+        armRX: 0.42, armRZ: -0.22,
+        skin: f.skin,
+      });
+    }
+  }
 
   // Precompute Statcast 3D pitch & HR trajectory tubes
   function evalPitch(p, t) {
@@ -238,16 +348,16 @@ function buildMlb() {
     const damp = 1 - Math.exp(-4.5 * Math.max(dt, 0.016));
     let eye, ctr, fov;
     if (ui.camMode === 'catcher') {
-      eye = [0.0, 1.15, -3.1]; ctr = [0.05, 1.05, 12.0]; fov = 34;
+      eye = [-0.15, 1.24, -3.55]; ctr = [0.02, 1.08, 12.0]; fov = 36;
     } else if (ui.camMode === 'side') {
-      eye = [-11.5, 2.2, 8.8]; ctr = [0.0, 1.15, 8.5]; fov = 26;
+      eye = [-17.8, 2.55, 8.8]; ctr = [0.0, 1.15, 8.8]; fov = 36;
     } else if (ui.camMode === 'pitcher') {
-      eye = [0.7, 2.25, 21.5]; ctr = [0.0, 0.85, 0.0]; fov = 24;
+      eye = [0.95, 2.35, 21.8]; ctr = [-0.1, 0.92, 0.0]; fov = 26;
     } else if (ui.camMode === 'ballpark') {
       const follow = (st.mode === 'hr' && st.t > 0.42);
-      eye = [-8.0, 18.0, -24.0];
-      ctr = follow ? [ball[0]*0.65, Math.max(4, ball[1]*0.55), Math.max(25, ball[2]*0.72)] : [0, 6.0, 58.0];
-      fov = follow ? 32 : 38;
+      eye = [-8.0, 17.0, -23.0];
+      ctr = follow ? [ball[0]*0.65, Math.max(4, ball[1]*0.55), Math.max(25, ball[2]*0.72)] : [0, 6.0, 56.0];
+      fov = follow ? 34 : 38;
     } else {
       const cy = Math.cos(ui.orbitPitch);
       eye = [ui.orbitTarget[0]+Math.sin(ui.orbitYaw)*cy*ui.orbitDist, Math.max(0.8, ui.orbitTarget[1]+Math.sin(ui.orbitPitch)*ui.orbitDist), ui.orbitTarget[2]+Math.cos(ui.orbitYaw)*cy*ui.orbitDist];
@@ -288,6 +398,7 @@ function buildMlb() {
     if (st.mode === 'tunnel') {
       trans.push(tunnelRing);
       const tFlight = Math.min(0.49, st.t * 0.45);
+      emitBaseballPlayers(opaque, tFlight, false, st.t, 0.405);
       for (let i = 0; i < 4; i++) {
         const pt = pitchTubes[i];
         const bp = evalPitch(pt.p, tFlight);
@@ -298,13 +409,14 @@ function buildMlb() {
         }
       }
       labels.push({ x: 0.25, y: 1.78, z: 7.25, text: 'Tunnel Point (23.8 ft)', cls: 'cyan' });
-      calloutPill.innerHTML = '<strong>4-Pitch Tunnel Overlay</strong><span class="muted"> · 99.4 FF vs 85.8 Sweeper (17" split)</span>';
+      calloutPill.innerHTML = '<strong>4-Pitch Tunnel</strong><span class="muted"> · 99.4 FF vs 85.8 Sweeper (17" split)</span>';
       hudPrimary.textContent = 'TUNNEL OVERLAY · ' + (tFlight*1000).toFixed(0) + ' ms';
       hudSecondary.textContent = 'Decision Split: 150 ms before plate';
       bannerTop.style.opacity = '0';
     } else if (st.mode === 'sequence') {
       const pt = pitchTubes[st.activeIdx];
       const tFlight = Math.min(pt.p.dur, st.t * 0.42);
+      emitBaseballPlayers(opaque, tFlight, false, st.t, pt.p.dur);
       focusBall = evalPitch(pt.p, tFlight);
       opaque.push({ mesh: ballMesh, m: M4.trs(M4.create(), focusBall[0], focusBall[1], focusBall[2], 0,0,0, 1.3,1.3,1.3), albedo: [0.98,0.97,0.94], emissive: pt.p.col.map(v=>v*0.4), rough: 0.22, castShadow: true });
       trans.push({ mesh: pt.tube, albedo: pt.p.col, emissive: pt.p.col.map(v=>v*1.6), rough: 0.2, alpha: 0.72, additive: true });
@@ -316,17 +428,22 @@ function buildMlb() {
     } else {
       // Walk-off Home Run Ballistics!
       const hr = pitchTubes[4];
+      const tFlight = Math.min(hr.p.dur, st.t);
+      emitBaseballPlayers(opaque, tFlight, true, st.t, hr.p.dur);
+      let ballScale = 1.35;
       if (st.t <= hr.p.dur) {
         focusBall = evalPitch(hr.p, st.t);
         trans.push({ mesh: hr.tube, albedo: [0.95,0.4,0.3], emissive: [1.2,0.4,0.25], rough: 0.2, alpha: 0.55, additive: true });
       } else {
         const th = st.t - hr.p.dur;
         focusBall = evalHR(hr.p, th);
+        const dist = Math.hypot(focusBall[0], focusBall[2]);
+        ballScale = 1.45 + Math.min(6.2, dist / 18.0);
         trans.push({ mesh: hr.hrTube, albedo: [1.0, 0.82, 0.22], emissive: [1.8, 1.25, 0.22], rough: 0.2, alpha: 0.78, additive: true });
         opaque.push({ mesh: markerMesh, m: M4.trs(M4.create(), hr.hrEnd[0], hr.hrEnd[1], hr.hrEnd[2], 0,0,0, 8,8,8), albedo: [1,0.85,0.18], emissive: [2.2,1.6,0.2], rough: 0.2 });
         labels.push({ x: hr.hrEnd[0], y: hr.hrEnd[1] + 2.5, z: hr.hrEnd[2], text: '438 ft · 112.4 mph · 28.5°', cls: 'gold' });
       }
-      opaque.push({ mesh: ballMesh, m: M4.trs(M4.create(), focusBall[0], focusBall[1], focusBall[2], 0,0,0, 9,9,9), albedo: [1,0.98,0.92], emissive: [1.8,1.5,0.6], rough: 0.2, castShadow: true });
+      opaque.push({ mesh: ballMesh, m: M4.trs(M4.create(), focusBall[0], focusBall[1], focusBall[2], 0,0,0, ballScale, ballScale, ballScale), albedo: [1,0.98,0.92], emissive: [1.8,1.5,0.6], rough: 0.2, castShadow: true });
       calloutPill.innerHTML = '<strong>WALK-OFF HR</strong><span class="muted"> · 112.4 mph · 28.5° · 438 ft</span>';
       hudPrimary.textContent = 'EXIT 112.4 mph · LA 28.5° · 438 ft';
       hudSecondary.textContent = 'Apex: ' + (focusBall[1]*3.281).toFixed(0) + ' ft · Hang: ' + Math.max(0, st.t - hr.p.dur).toFixed(1) + 's';
@@ -351,7 +468,7 @@ function buildMlb() {
     title: 'FIELD · MLB Statcast Pitch Tunneling & HR Ballistics (Broadcast PBR)',
     brandSub: 'MLB Ballistics PBR',
     matchBadgeHtml: `<div class="score-bug mono"><span class="swatch" style="background:#fb5647"></span><strong>STATCAST</strong><span class="muted">9th · 2 Out · 3–2</span></div>`,
-    provenanceHtml: `<span class="p-badge p-inf">STATCAST KINEMATICS · ILLUSTRATIVE AT-BAT</span><span class="p-badge p-proc">BALLPARK: PROCEDURAL PBR</span>`,
+    provenanceHtml: `<span class="p-badge p-inf">STATCAST KINEMATICS · ILLUSTRATIVE AT-BAT</span><span class="p-badge p-proc">PLAYERS & BALLPARK: PROCEDURAL PBR</span>`,
     camButtonsHtml: `
       <button data-cam="catcher" class="cam-btn is-active">Catcher Tunnel</button>
       <button data-cam="side" class="cam-btn">Side Break</button>
@@ -470,6 +587,19 @@ function buildNba() {
   const ballMesh = makeSphere(0.42, 14, 18);
   const ringMesh = makeCylinder(1.2, 1.2, 0.08, 20);
 
+  // Procedural Court-Side Arena LED Ribbon Texture
+  function buildLedTex() {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#240812'; g.fillRect(0, 0, 1024, 128);
+    g.fillStyle = '#860038'; g.fillRect(0, 8, 1024, 112);
+    g.fillStyle = '#e5a93c'; g.fillRect(0, 8, 1024, 10); g.fillRect(0, 110, 1024, 10);
+    g.fillStyle = '#fef3c7'; g.font = '900 44px ui-sans-serif, system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('CLEVELAND CAVALIERS  ·  ROCKET ARENA  ·  NYK @ CLE', 512, 66);
+    return makeTextureFromCanvas(c);
+  }
+  const ledTex = buildLedTex();
+
   // Arena Lighting Towers (Overhead Arena Rig + Jumbotron Glow)
   const TOWERS = [[-26, 40, -18], [26, 40, -18], [-26, 40, 18], [26, 40, 18]];
   const staticList = [
@@ -477,17 +607,16 @@ function buildNba() {
     // Overhead hanging Jumbotron casting specular reflection onto the varnished hardwood!
     { mesh: boxMesh, m: M4.trs(M4.create(), 0, 34, 0, 0,0,0, 16, 7, 10), albedo: [0.06,0.08,0.14], rough: 0.25, emissive: [0.45, 0.72, 1.15] },
   ];
-  // Arena bowl seating stands
+  // Arena bowl seating stands + Court-side LED ribbon boards + Hoops
   for (const s of [-1, 1]) {
-    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 8, s*44, s*0.48, 0, 0, 124, 22, 2.5), albedo: [0.08, 0.10, 0.15], rough: 0.85 });
-    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), s*66, 8, 0, 0.48, s*Math.PI/2, 0, 84, 22, 2.5), albedo: [0.08, 0.10, 0.15], rough: 0.85 });
-    // Stanchion, orange rim, shooter's square frame
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 1.4, s*30.5, 0, s < 0 ? 0 : Math.PI, 0, 96, 2.6, 0.4), texA: ledTex, matType: 2, albedo: [1,1,1], rough: 0.3, emissive: [0.14, 0.06, 0.04] });
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), 0, 8.5, s*44, s*0.48, 0, 0, 124, 22, 2.5), albedo: [0.08, 0.10, 0.15], rough: 0.85 });
+    staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), s*66, 8.5, 0, 0.48, s*Math.PI/2, 0, 84, 22, 2.5), albedo: [0.08, 0.10, 0.15], rough: 0.85 });
+    // Stanchion, orange rim, net
     const hx = s * 41.75, bx = s * 43.0, px = s * 49.0;
     staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), px, 5.5, 0, 0,0,0, 1.4, 11, 1.4), albedo: [0.12,0.14,0.18], rough: 0.35, metal: 0.6, castShadow: true });
     staticList.push({ mesh: boxMesh, m: M4.trs(M4.create(), (px+bx)*0.5, 11.2, 0, 0,0,0, Math.abs(px-bx), 0.7, 0.7), albedo: [0.14,0.16,0.22], rough: 0.35, metal: 0.6 });
-    // Breakaway orange rim at y = 10.0 ft
     staticList.push({ mesh: rimMesh, m: M4.trs(M4.create(), hx, 10.0, 0, 0,0,0, 1,1,1), albedo: [0.96,0.34,0.06], rough: 0.22, metal: 0.65, emissive: [0.18,0.04,0.0], castShadow: true });
-    // Net mesh
     staticList.push({ mesh: netMesh, m: M4.trs(M4.create(), hx, 9.25, 0, 0,0,0, 1,1,1), albedo: [0.95,0.96,0.98], rough: 0.7, matType: 3, doubleSided: true });
   }
   const glassBoards = [-1, 1].map(s => ({
@@ -495,18 +624,96 @@ function buildNba() {
     albedo: [0.65, 0.85, 1.0], emissive: [0.08, 0.16, 0.26], rough: 0.08, alpha: 0.24,
   }));
 
-  // Build exact parabolic 3D shot arc tubes for all 16 real ESPN shots!
+  // NBA Authentic Uniform Kits (CLE Wine & Gold vs NYK Royal Blue & Orange)
+  const CLE_KIT = { jersey: [0.54, 0.05, 0.22], pants: [0.54, 0.05, 0.22], accent: [0.92, 0.72, 0.22], shoe: [0.92, 0.76, 0.26], sleeves: false };
+  const NYK_KIT = { jersey: [0.11, 0.27, 0.58], pants: [0.11, 0.27, 0.58], accent: [0.96, 0.50, 0.14], shoe: [0.96, 0.52, 0.16], sleeves: false };
+  const SKINS = [[0.45,0.28,0.19], [0.60,0.40,0.27], [0.38,0.23,0.16], [0.74,0.53,0.39], [0.52,0.34,0.23]];
+
+  // Emit 5v5 articulated PBR basketball players (active shooter at exact measured ESPN coordinate!)
+  function emitNbaPlayers(opaque, ev, u) {
+    const offKit = ev.side === 'home' ? CLE_KIT : NYK_KIT;
+    const defKit = ev.side === 'home' ? NYK_KIT : CLE_KIT;
+    const s = ev.to[0] >= 0 ? 1 : -1;
+    const sx = ev.from[0], sz = ev.from[1];
+    const hx = ev.to[0], hz = ev.to[1];
+    const dx = hx - sx, dz = hz - sz;
+    const dist = Math.hypot(dx, dz) || 1;
+    const yawToRim = Math.atan2(dx, dz);
+
+    // 1. Active Shooter at measured ESPN (sx, sz) with jump-shot elevation & follow-through release
+    const jumpCurve = Math.sin(Math.min(1, u / 0.42) * Math.PI);
+    const yJump = ev.isDunk ? jumpCurve * 2.8 : jumpCurve * 1.45;
+    const armUp = u < 0.55 ? 2.45 : Math.max(0.6, 2.45 - (u - 0.55) * 3.0);
+    pushPbrPlayer(opaque, {
+      ...offKit, scale: 3.38,
+      x: sx, y: yJump, z: sz, yaw: yawToRim,
+      crouch: u < 0.08 ? 0.14 : 0.0,
+      armRX: armUp, armRZ: -0.10,
+      armLX: Math.min(2.0, armUp * 0.82), armLZ: 0.16,
+      legL: -jumpCurve * 0.18, legR: jumpCurve * 0.15,
+      skin: SKINS[0],
+    });
+
+    // 2. Closeout Defender contesting ~3.8 ft rim-side with hand high
+    const closeDist = Math.min(dist * 0.55, 3.9);
+    const cx = sx + (dx / dist) * closeDist;
+    const cz = sz + (dz / dist) * closeDist;
+    const contestJump = Math.sin(Math.min(1, Math.max(0, (u - 0.05) / 0.40)) * Math.PI) * 1.05;
+    pushPbrPlayer(opaque, {
+      ...defKit, scale: 3.35,
+      x: cx, y: contestJump, z: cz, yaw: yawToRim + Math.PI,
+      crouch: contestJump > 0.1 ? 0.0 : 0.14,
+      armLX: 2.35, armLZ: 0.15, armRX: 0.65, armRZ: -0.35,
+      skin: SKINS[1],
+    });
+
+    // 3. Illustrative Half-Court 4 Offensive Teammates + 4 Help Defenders (avoiding overlap with shooter)
+    const offSpots = [
+      [s * 18.0,  -4.0], // top of key / ball handler
+      [s * 28.0,  21.0], // right wing / corner
+      [s * 28.0, -21.0], // left wing / corner
+      [s * 36.5,  -7.5], // dunker spot / weakside post
+      [s * 22.0,  13.5], // fallback slot
+    ];
+    let placed = 0;
+    for (let i = 0; i < offSpots.length && placed < 4; i++) {
+      const [ox, oz] = offSpots[i];
+      if (Math.hypot(ox - sx, oz - sz) < 6.5) continue;
+      const oYaw = Math.atan2(hx - ox, hz - oz);
+      pushPbrPlayer(opaque, {
+        ...offKit, scale: 3.30 + (placed % 2) * 0.12,
+        x: ox, y: 0, z: oz, yaw: oYaw, crouch: 0.08,
+        armLX: 0.55, armLZ: 0.25, armRX: 0.55, armRZ: -0.25,
+        skin: SKINS[(placed + 2) % SKINS.length],
+      });
+      // Paired help defender shaded toward the paint
+      const ddx = (hx - ox) * 0.26, ddz = (hz - oz) * 0.26;
+      const dxp = ox + ddx, dzp = oz + ddz;
+      pushPbrPlayer(opaque, {
+        ...defKit, scale: 3.32,
+        x: dxp, y: 0, z: dzp, yaw: Math.atan2(sx - dxp, sz - dzp), crouch: 0.16, stanceSpread: 0.16,
+        armLX: 0.45, armLZ: 0.48, armRX: 0.45, armRZ: -0.48,
+        skin: SKINS[(placed + 3) % SKINS.length],
+      });
+      placed++;
+    }
+  }
+
+  // Filter out non-shot events (e.g. turnovers) so every arc is a genuine measured shot attempt!
+  const realShots = DATA.events.filter(ev => ev.made || ev.isMiss);
+
+  // Build exact parabolic 3D shot arc tubes for all real ESPN shots
   function evalShot(ev, u) {
     const x0 = ev.from[0], z0 = ev.from[1], x1 = ev.to[0], z1 = ev.to[1];
-    const y0 = ev.isDunk ? 8.8 : 7.4;
+    const y0 = ev.isDunk ? 8.8 : 7.8;
     const y1 = ev.made ? 10.05 : 10.25;
-    const apex = ev.isDunk ? 10.8 : Math.min(23.5, 13.5 + ev.distFt * 0.34);
+    const apex = ev.isDunk ? 10.8 : Math.min(22.5, 13.5 + ev.distFt * 0.32);
     const x = x0 + (x1 - x0) * u;
     const z = z0 + (z1 - z0) * u;
     const y = (1-u)*(1-u)*y0 + 2*(1-u)*u*apex + u*u*y1;
     return [x, y, z];
   }
-  const shotObjs = DATA.events.map(ev => {
+  const shotObjs = realShots.map(ev => {
     const pts = [];
     for (let i=0;i<=36;i++) pts.push(evalShot(ev, i/36));
     const col = ev.made ? (ev.side === 'home' ? [0.98, 0.78, 0.18] : [0.24, 0.78, 1.0]) : [0.95, 0.32, 0.42];
@@ -530,10 +737,10 @@ function buildNba() {
     const damp = 1 - Math.exp(-3.8 * Math.max(dt, 0.016));
     let eye, ctr, fov;
     if (ui.camMode === 'arena') {
-      eye = [ball[0]*0.35, 25.0, 56.0]; ctr = [ball[0]*0.55, 4.5, 0.0]; fov = 32;
+      eye = [ball[0]*0.35, 25.0, 56.0]; ctr = [ball[0]*0.55, 4.5, 0.0]; fov = 33;
     } else if (ui.camMode === 'baseline') {
       const s = ball[0] >= 0 ? 1 : -1;
-      eye = [s * 54.0, 4.2, 21.0]; ctr = [s * 24.0, 7.2, 0.0]; fov = 30;
+      eye = [s * 54.0, 6.4, 24.5]; ctr = [s * 28.0, 6.4, 0.0]; fov = 37;
     } else if (ui.camMode === 'overhead') {
       eye = [0, 76, 18]; ctr = [0, 0, 0]; fov = 42;
     } else {
@@ -559,7 +766,7 @@ function buildNba() {
     fpsA += dt; fpsC++;
     if (fpsA >= 0.5) { fpsBadge.textContent = Math.round(fpsC/fpsA) + ' fps · GL2'; fpsA=0; fpsC=0; }
 
-    const shotDur = st.mode === 'barrage' ? 1.15 : 2.1;
+    const shotDur = st.mode === 'barrage' ? 1.45 : 2.3;
     if (ui.playing) {
       st.t += dt;
       if (st.t >= shotDur) { st.t = 0; st.idx = (st.idx + 1) % shotObjs.length; }
@@ -578,12 +785,13 @@ function buildNba() {
         trans.push({ mesh: s.tube, albedo: s.col, emissive: s.col.map(v=>v*(s.ev.made?1.25:0.55)), rough: 0.2, alpha: s.ev.made ? 0.65 : 0.28, additive: true });
         opaque.push({ mesh: ringMesh, m: M4.trs(M4.create(), s.ev.from[0], 0.05, s.ev.from[1], 0,0,0, 1,1,1), albedo: s.col, emissive: s.col.map(v=>v*0.9), rough: 0.2 });
       }
-      calloutPill.innerHTML = '<strong>All 16 Measured Shots</strong><span class="muted"> · Gold = CLE · Cyan = NYK · Rose = Miss</span>';
-      hudPrimary.textContent = '16 MEASURED ESPN SHOTS · ROCKET ARENA';
-      hudSecondary.textContent = 'Gold/Cyan = Made · Rose = Missed';
+      calloutPill.innerHTML = '<strong>All ' + shotObjs.length + ' Measured Shots</strong><span class="muted"> · Gold = CLE · Cyan = NYK · Rose = Miss</span>';
+      hudPrimary.textContent = shotObjs.length + ' MEASURED ESPN SHOTS · ROCKET ARENA';
+      hudSecondary.textContent = 'Gold = CLE Make · Cyan = NYK Make · Rose = Miss';
       bannerTop.style.opacity = '0';
     } else {
-      // Show recent barrage arcs fading gently
+      // Articulated 5v5 PBR players on the active half-court!
+      emitNbaPlayers(opaque, cur.ev, u);
       const showCount = st.mode === 'barrage' ? 5 : 1;
       for (let k = 0; k < showCount; k++) {
         const j = (st.idx - k + shotObjs.length) % shotObjs.length;
@@ -593,10 +801,12 @@ function buildNba() {
         opaque.push({ mesh: ringMesh, m: M4.trs(M4.create(), s.ev.from[0], 0.05, s.ev.from[1], 0,0,0, 1.15,1,1.15), albedo: s.col, emissive: s.col.map(v=>v*1.2*fade), rough: 0.2 });
       }
       opaque.push({ mesh: ballMesh, m: M4.trs(M4.create(), ball[0], ball[1], ball[2], 0,0,0, 1.15,1.15,1.15), albedo: [0.92,0.40,0.10], emissive: [0.35,0.12,0.02], rough: 0.35, castShadow: true });
-      labels.push({ x: cur.ev.from[0], y: 3.5, z: cur.ev.from[1], text: cur.ev.shooter + ' · ' + cur.ev.distFt.toFixed(0) + ' ft ' + (cur.ev.made ? (cur.ev.is3?'3PT ✓':'2PT ✓') : 'MISS'), cls: cur.ev.made ? (cur.ev.side==='home'?'gold':'cyan') : 'rose' });
+      labels.push({ x: cur.ev.from[0], y: 8.6, z: cur.ev.from[1], text: cur.ev.shooter + ' · ' + cur.ev.distFt.toFixed(0) + ' ft ' + (cur.ev.made ? (cur.ev.is3?'3PT ✓':'2PT ✓') : 'MISS'), cls: cur.ev.made ? (cur.ev.side==='home'?'gold':'cyan') : 'rose' });
       calloutPill.innerHTML = '<strong>' + cur.ev.shooter + '</strong><span class="muted"> · ' + cur.ev.clk + ' Q' + cur.ev.per + ' · ' + cur.ev.distFt.toFixed(1) + ' ft</span>';
       hudPrimary.textContent = 'Q' + cur.ev.per + ' ' + cur.ev.clk + ' · ' + cur.ev.score + ' · Shot ' + (st.idx+1) + '/' + shotObjs.length;
-      hudSecondary.textContent = cur.ev.text.slice(0, 56);
+      const shotKind = cur.ev.isDunk ? 'DUNK' : (cur.ev.is3 ? '3PT' : '2PT');
+      const astStr = cur.ev.assister ? ' (Ast: ' + cur.ev.assister + ')' : '';
+      hudSecondary.textContent = cur.ev.shooter + ' · ' + cur.ev.distFt.toFixed(0) + ' ft ' + shotKind + (cur.ev.made ? ' MAKE' : ' MISS') + astStr;
       if (u > 0.82 && cur.ev.made) {
         bannerPill.textContent = (cur.ev.is3 ? 'SPLASH 3PT · ' : 'BUCKET · ') + cur.ev.shooter + ' (' + cur.ev.distFt.toFixed(0) + ' ft)';
         bannerTop.style.opacity = '1';
@@ -620,7 +830,7 @@ function buildNba() {
     title: 'FIELD · NBA Varnished-Hardwood 3D Shot Barrage (Broadcast PBR)',
     brandSub: 'NBA Hardwood PBR',
     matchBadgeHtml: `<div class="score-bug mono"><span class="swatch" style="background:#38bdf8"></span><strong>NYK</strong><span style="color:var(--primary);font-weight:700;">@</span><strong>CLE</strong><span class="swatch" style="background:#e5a93c"></span><span class="muted">Rocket Arena</span></div>`,
-    provenanceHtml: `<span class="p-badge p-meas">MEASURED SHOTS · ESPN 401910160</span><span class="p-badge p-inf">ARCS: PHYSICS</span><span class="p-badge p-proc">ARENA: PROCEDURAL PBR</span>`,
+    provenanceHtml: `<span class="p-badge p-meas">SHOOTER & SHOTS: MEASURED ESPN 401910160</span><span class="p-badge p-inf">9 OTHERS: ILLUSTRATIVE SPACING</span><span class="p-badge p-proc">ARENA: PBR</span>`,
     camButtonsHtml: `
       <button data-cam="arena" class="cam-btn is-active">Broadcast Arena</button>
       <button data-cam="baseline" class="cam-btn">Baseline Gloss</button>
@@ -630,7 +840,7 @@ function buildNba() {
       <div class="seg">
         <button data-mode="barrage" class="mode-btn is-active">Shot Barrage</button>
         <button data-mode="single" class="mode-btn">Single Shot</button>
-        <button data-mode="all" class="mode-btn">All 16 Chart</button>
+        <button data-mode="all" class="mode-btn">All 15 Chart</button>
       </div>`,
     wetnessLabel: 'Hardwood Varnish Gloss',
     defaultWetness: 72,
