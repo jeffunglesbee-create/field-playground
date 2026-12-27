@@ -235,6 +235,16 @@
       </div>
       
       <div class="ins-sec">
+        <div class="ins-row">
+          <div class="ins-lbl"><span class="muted">Stadium Wind Speed</span><span id="valWind" class="mono">14 mph</span></div>
+          <input id="slWind" type="range" min="0" max="32" value="14" />
+        </div>
+        <div class="ins-row">
+          <div class="ins-lbl"><span class="muted">Wind Direction</span><span id="valWindDir" class="mono">25°</span></div>
+          <input id="slWindDir" type="range" min="0" max="360" value="25" />
+        </div>
+      </div>
+      <div class="ins-sec">
         <label class="ins-chk"><span class="muted">Camera Depth-of-Field (Bokeh)</span><input id="chkDof" type="checkbox" checked /></label>
         <label class="ins-chk"><span class="muted">PCF Soft Shadows (2048px)</span><input id="chkShadows" type="checkbox" checked /></label>
         <label class="ins-chk"><span class="muted">3D Callout Labels</span><input id="chkLabels" type="checkbox" checked /></label>
@@ -254,13 +264,17 @@
       </div>
       
       <select id="selSource">
-        <option value="relay" selected>Relay /espn-summary (25s)</option>
+        <option value="relay" selected>Relay /espn-summary (→Direct)</option>
+        <option value="direct">Direct ESPN (→Relay)</option>
         <option value="ws">Relay WS + /espn-summary</option>
-        <option value="direct">Direct ESPN (CORS *)</option>
       </select>
-      <button id="btnPoll" class="mode-btn">↻ Poll</button>
+      <select id="selGame"><option value="401873145">Snapshot: CIN 24–20 IND (12/26)</option></select>
+      <select id="selPrecip"><option value="clear" selected>Clear</option><option value="rain">Rain + Wet Turf</option><option value="snow">Snow Flurries</option></select>
+      <button id="btnLive" class="mode-btn is-active">LIVE: ON</button>
+      <button id="btnPoll" class="mode-btn">↻</button>
       <div class="seg">
-        <button data-mode="all" class="mode-btn is-active">All 8 Drives</button>
+        <button data-mode="all" class="mode-btn is-active">All Drives</button>
+        <button data-mode="buildup" class="mode-btn">Build-Up</button>
         <button data-mode="single" class="mode-btn">Isolate Active</button>
       </div>
     </div>
@@ -279,7 +293,7 @@
         <button data-light="dusk" class="light-btn">Dusk</button>
         <button data-light="day" class="light-btn">Daylight</button>
       </div>
-      <div class="prov-strip"><span class="p-badge p-meas">RELAY /espn-summary (25s)</span><span class="p-badge p-inf">16-BONE SKINNED QB/WR/DB · 8 SEPARATED LANES</span><span class="p-badge p-proc">CROWD · DoF</span></div>
+      <div class="prov-strip"><span class="p-badge p-meas">RELAY ↔ DIRECT ESPN</span><span class="p-badge p-inf">16-BONE SKINNED · 8 LANES · WIND & PRECIP</span><span class="p-badge p-proc">CROWD · DoF</span></div>
     </div>
   </footer>
 
@@ -1794,6 +1808,7 @@
       const col = dr.res==='INT' ? [0.78,0.40,1.0] : (dr.res==='TD' ? (isCin?[1.0,0.52,0.12]:[0.24,0.68,1.0]) : [0.22,0.92,0.62]);
       const rail = dr.res==='TD' ? [1.0,0.84,0.18] : (dr.res==='INT'?[0.98,0.28,0.42]:col);
       const pts = [];
+      const passArcs = [];
       dr.plays.forEach((pl, pi) => {
         const x0 = isCin ? (50 - pl.s) : (-50 + pl.s);
         const x1 = isCin ? (50 - pl.e) : (-50 + pl.e);
@@ -1802,45 +1817,136 @@
         if (pi === 0) pts.push([x0, h, zLane]);
         pts.push([(x0+x1)*0.5, h + arc + 0.25, zLane]);
         pts.push([x1, h, zLane]);
+        if (/pass|td/i.test(pl.t) && Math.abs(pl.y) >= 8) {
+          const ap = [];
+          const apex = Math.min(11, 3.2 + Math.abs(pl.y) * 0.18);
+          for (let k=0;k<=20;k++) { const u=k/20; ap.push([x0+(x1-x0)*u, (1-u)*(1-u)*1.5+2*(1-u)*u*apex+u*u*1.5, zLane + Math.sin(u*Math.PI)*((pi%2?1:-1)*2.4)]); }
+          passArcs.push({ tube: makeTube(ap, 0.15, 6), col });
+        }
       });
       const xStart = pts[0][0], xEnd = pts[pts.length-1][0];
-      return { dr, di, zLane, isCin, col, rail, pts, xStart, xEnd, tube: makeTube(pts, dr.res==='TD'?0.42:0.26, 7) };
+      return { dr, di, zLane, isCin, col, rail, pts, passArcs, xStart, xEnd, tube: makeTube(pts, dr.res==='TD'?0.42:0.26, 7) };
     });
   }
 
   let currentMeta = DATA.meta;
   let driveObjs = compileDrives(DATA.drives);
-  const st = { mode:'all', idx:0, t:0, phase:0, source:'relay', status:'RELAY /espn-summary (25s)', pollCount:0 };
+  const st = { mode:'all', idx:0, t:0, phase:0, source:'relay', actual:'snapshot', status:'SNAPSHOT · CIN 24–20 IND', pollCount:0, wsState:'off', ws:null, live:true, timer:null, precip:'clear', windMph:14, windDeg:25 };
   ui.camMode = 'skycam';
+  const PRECIP = [];
+  { const r = mulberry32(777); for (let i=0;i<140;i++) PRECIP.push({ x:(r()-0.5)*120, y:r()*34, z:(r()-0.5)*60, sp:14+r()*10 }); }
 
   function updateBadges() {
+    const sb = document.querySelector('.score-bug');
+    if (sb) {
+      sb.innerHTML = '<span class="swatch" style="background:'+(currentMeta.away.color||'#fb4f14')+'"></span><strong>' + currentMeta.away.abbr + ' ' + currentMeta.away.score + '–' + currentMeta.home.score + ' ' + currentMeta.home.abbr + '</strong><span class="swatch" style="background:'+(currentMeta.home.color||'#002c5f')+'"></span><span class="muted">' + currentMeta.clock + '</span>';
+    }
     const prov = document.querySelector('.prov-strip');
     if (prov) {
-      const ds = st.source==='relay'?'RELAY /espn-summary (25s)':st.source==='ws'?'RELAY WS /ws/game/nfl':'DIRECT ESPN (CORS *)';
-      prov.innerHTML = '<span class="p-badge p-meas">'+ds+'</span><span class="p-badge p-inf">16-BONE SKINNED QB/WR/DB · ' + driveObjs.length + ' SEPARATED LANES</span><span class="p-badge p-proc">'+st.status+'</span>';
+      const wsTag = st.source==='ws' ? (' · WS ' + st.wsState.toUpperCase()) : '';
+      prov.innerHTML = '<span class="p-badge p-meas">'+st.actual.toUpperCase()+wsTag+'</span><span class="p-badge p-inf">16-BONE SKINNED · ' + driveObjs.length + ' LANES · WIND '+Math.round(st.windMph)+' MPH</span><span class="p-badge p-proc">'+st.status+'</span>';
     }
+    const lb = document.getElementById('btnLive');
+    if (lb) { lb.textContent = st.live ? 'LIVE: ON' : 'REPLAY'; lb.classList.toggle('is-active', st.live); }
+  }
+
+  function closeWs() { if (st.ws) { try { st.ws.close(); } catch (_) {} st.ws = null; } st.wsState = 'off'; }
+  function syncWs() {
+    closeWs();
+    if (!st.live || st.source !== 'ws') return;
+    try {
+      const ws = new WebSocket(RELAY_BASE.replace(/^http/,'ws') + '/ws/game/nfl/' + encodeURIComponent(currentMeta.eventId));
+      st.ws = ws; st.wsState = 'connecting'; updateBadges();
+      ws.onopen = () => { st.wsState = 'open'; try { ws.send(JSON.stringify({ type:'hello', gameId:currentMeta.eventId, sport:'nfl' })); } catch (_) {} updateBadges(); };
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'facts') {
+            if (Number.isFinite(msg.homeScore)) currentMeta.home.score = msg.homeScore;
+            if (Number.isFinite(msg.awayScore)) currentMeta.away.score = msg.awayScore;
+            if (msg.clock) currentMeta.clock = msg.clock;
+            st.wsState = 'live'; updateBadges(); pollLive();
+          }
+        } catch (_) {}
+      };
+      ws.onerror = () => { st.wsState = 'err'; updateBadges(); };
+      ws.onclose = () => { if (st.ws === ws) { st.ws = null; if (st.wsState !== 'err') st.wsState = 'closed'; updateBadges(); } };
+    } catch (_) { st.wsState = 'err'; updateBadges(); }
+  }
+
+  async function fetchScoreboard() {
+    try {
+      const r = await fetch(ESPN_BASE + '/scoreboard', { cache:'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      const gs = (d.events || []).map(e => {
+        const c = e.competitions?.[0];
+        const h = c?.competitors?.find(t=>t.homeAway==='home'), a = c?.competitors?.find(t=>t.homeAway==='away');
+        return { id:String(e.id), label:(a?.team?.abbreviation||'AWY')+' '+(a?.score||'0')+'–'+(h?.score||'0')+' '+(h?.team?.abbreviation||'HOM')+' ('+(c?.status?.type?.shortDetail||'')+')' };
+      });
+      const sel = document.getElementById('selGame');
+      if (sel && gs.length) {
+        sel.innerHTML = '<option value="401873145">Snapshot: CIN 24–20 IND (12/26)</option>' + gs.map(x=>'<option value="'+x.id+'">'+x.label+'</option>').join('');
+        if (gs.some(x=>x.id===currentMeta.eventId)) sel.value = currentMeta.eventId;
+      }
+    } catch (_) {}
   }
 
   async function pollLive() {
-    const url = st.source==='direct'
+    const pUrl = st.source==='direct'
       ? ESPN_BASE + '/summary?event=' + encodeURIComponent(currentMeta.eventId)
       : RELAY_BASE + '/espn-summary/sports/football/nfl/summary?event=' + encodeURIComponent(currentMeta.eventId);
+    const aUrl = st.source==='direct'
+      ? RELAY_BASE + '/espn-summary/sports/football/nfl/summary?event=' + encodeURIComponent(currentMeta.eventId)
+      : ESPN_BASE + '/summary?event=' + encodeURIComponent(currentMeta.eventId);
+    const pName = st.source==='direct' ? 'direct espn' : 'relay /espn-summary';
+    const aName = st.source==='direct' ? 'relay fallback' : 'direct espn fallback';
     try {
-      const r = await fetch(url, { cache:'no-store' });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+      let r, used = pName;
+      try { r = await fetch(pUrl, { cache:'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); }
+      catch (_) { r = await fetch(aUrl, { cache:'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); used = aName; }
       const d = await r.json();
+      const comp = d.header?.competitions?.[0];
+      const hRaw = comp?.competitors?.find(c=>c.homeAway==='home'), aRaw = comp?.competitors?.find(c=>c.homeAway==='away');
+      if (hRaw && aRaw) {
+        currentMeta.home = { abbr:hRaw.team?.abbreviation||'HOM', name:hRaw.team?.displayName||'', score:parseInt(hRaw.score||'0',10)||0, color:hRaw.team?.color?'#'+hRaw.team.color:'#002c5f' };
+        currentMeta.away = { abbr:aRaw.team?.abbreviation||'AWY', name:aRaw.team?.displayName||'', score:parseInt(aRaw.score||'0',10)||0, color:aRaw.team?.color?'#'+aRaw.team.color:'#fb4f14' };
+        currentMeta.clock = comp?.status?.type?.shortDetail || currentMeta.clock;
+      }
       const raw = [...(d.drives?.previous||[])];
       if (d.drives?.current) raw.push({ ...d.drives.current, result:'LIVE' });
       const mapped = raw.slice(0,10).map((dr,i)=>({
         i:i+1, tm:dr.team?.abbreviation||'NFL', res:dr.result||'LIVE', yds:dr.yards||0,
         plays:(dr.plays||[]).filter(p=>p.start && Number.isFinite(p.start.yardsToEndzone) && !/timeout|warning|end period|kickoff/i.test(p.type?.text||'')).map(p=>({ s:p.start.yardsToEndzone, e:p.end?.yardsToEndzone??p.start.yardsToEndzone, y:p.statYardage||0, t:(p.type?.text||'Play').slice(0,22), sc:/touchdown|field goal good/i.test(p.type?.text||'') }))
       })).filter(dr=>dr.plays.length>0);
-      if (mapped.length) { driveObjs = compileDrives(mapped); st.pollCount++; st.status = 'LIVE 200 · POLL #' + st.pollCount; }
-    } catch (_) { st.status = 'SNAPSHOT (12/26 LIVE)'; }
+      if (mapped.length) { driveObjs = compileDrives(mapped); st.actual = used; st.pollCount++; st.status = 'LIVE 200 · POLL #' + st.pollCount; }
+    } catch (_) { st.actual = 'snapshot'; st.status = 'SNAPSHOT (12/26 LIVE)'; }
     updateBadges();
   }
 
-  document.getElementById('selSource').addEventListener('change', e => { st.source = e.target.value; updateBadges(); });
+  function schedulePoll() {
+    if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+    if (!st.live) return;
+    st.timer = setTimeout(async () => { await pollLive(); schedulePoll(); }, 20000);
+  }
+
+  bindSlider('slWind', 'valWind', n => Math.round(n) + ' mph', n => { st.windMph = n; updateBadges(); });
+  bindSlider('slWindDir', 'valWindDir', n => Math.round(n) + '°', n => st.windDeg = n);
+  document.getElementById('selPrecip').addEventListener('change', e => {
+    st.precip = e.target.value;
+    const wVal = st.precip==='rain' ? 88 : (st.precip==='snow' ? 64 : 42);
+    ui.wetness = wVal / 100;
+    const sl = document.getElementById('slWetness'), vl = document.getElementById('valWetness');
+    if (sl) sl.value = wVal; if (vl) vl.textContent = wVal + '%';
+  });
+  document.getElementById('selSource').addEventListener('change', e => { st.source = e.target.value; syncWs(); pollLive(); });
+  document.getElementById('selGame').addEventListener('change', e => { currentMeta.eventId = e.target.value; syncWs(); pollLive(); });
+  document.getElementById('btnLive').addEventListener('click', () => {
+    st.live = !st.live;
+    if (st.live) { syncWs(); pollLive(); schedulePoll(); }
+    else { closeWs(); if (st.timer) { clearTimeout(st.timer); st.timer = null; } }
+    updateBadges();
+  });
   document.getElementById('btnPoll').addEventListener('click', pollLive);
   document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => {
     st.mode = b.dataset.mode; st.t = 0; ui.camSnap = true;
@@ -1886,16 +1992,39 @@
     const bi = Math.min(cur.pts.length-1, Math.floor(u*(cur.pts.length-1)));
     const bp = cur.pts[bi];
 
-    // Draw all 8 cleanly separated Z-lane drive ribbons + end-cap pylons
+    // Draw cleanly separated Z-lane drive ribbons + passArcs + end-cap pylons (Build-Up reveals progressively)
+    const maxDi = st.mode === 'buildup' ? cur.di : (driveObjs.length - 1);
     for (const d of driveObjs) {
+      if (st.mode === 'buildup' && d.di > maxDi) continue;
       const isActive = d.di === cur.di;
-      trans.push({ mesh:d.tube, albedo:d.col, emissive:d.col.map(v=>v*(isActive?1.5:0.55)), rough:0.22, alpha:(st.mode==='all'||isActive)?(isActive?0.94:0.52):0.18, additive:true });
-      // Base strip shadow/divider rail so every lane stays razor-distinct
+      trans.push({ mesh:d.tube, albedo:d.col, emissive:d.col.map(v=>v*(isActive?1.5:0.55)), rough:0.22, alpha:(st.mode!=='single'||isActive)?(isActive?0.94:0.52):0.18, additive:true });
+      if (isActive && d.passArcs) {
+        for (const pa of d.passArcs) trans.push({ mesh:pa.tube, albedo:[0.85,0.95,1.0], emissive:pa.col.map(v=>v*1.15), rough:0.2, alpha:0.78, additive:true });
+      }
       opaque.push({ mesh:boxMesh, m:M4.trs(M4.create(), (d.xStart+d.xEnd)*0.5, 0.06, d.zLane, 0,0,0, Math.max(1,Math.abs(d.xEnd-d.xStart)), 0.12, 1.35), albedo:d.col.map(v=>v*0.42), emissive:d.col.map(v=>v*(isActive?0.35:0.08)), rough:0.6 });
-      // Outcome pylon
       opaque.push({ mesh:boxMesh, m:M4.trs(M4.create(), d.xEnd, 0.85, d.zLane, 0,0,0, 0.55, 1.7, 0.55), albedo:d.rail, emissive:d.rail.map(v=>v*0.9), rough:0.2 });
-      if (st.mode==='all' || isActive) {
+      if (st.mode!=='single' || isActive) {
         labels.push({ x:d.xEnd, y:2.6, z:d.zLane, text:'#'+d.dr.i+' '+d.dr.tm+' · '+d.dr.res+' ('+d.dr.yds+'y)', cls:d.dr.res==='TD'?'gold':(d.dr.res==='INT'?'rose':'cyan') });
+      }
+    }
+
+    // Wind-driven rain/snow precipitation particles (restored from build_soccer_nfl_pbr.mjs)
+    if (st.precip !== 'clear') {
+      const wRad = st.windDeg * Math.PI / 180;
+      const wx = Math.cos(wRad) * st.windMph * 0.25, wz = Math.sin(wRad) * st.windMph * 0.25;
+      const isSnow = st.precip === 'snow';
+      for (const p of PRECIP) {
+        const fall = isSnow ? p.sp * 0.28 : p.sp * 1.45;
+        const y = ((p.y - st.phase * fall) % 34 + 34) % 34;
+        const x = ((p.x + st.phase * wx + 60) % 120 + 120) % 120 - 60;
+        const z = ((p.z + st.phase * wz + 30) % 60 + 60) % 60 - 30;
+        trans.push({
+          mesh:boxMesh,
+          m:M4.trs(M4.create(), x, y, z, 0, 0, isSnow?0:(-wx*0.03), isSnow?0.24:0.06, isSnow?0.24:1.15, isSnow?0.24:0.06),
+          albedo:isSnow?[0.96,0.98,1.0]:[0.72,0.88,1.0],
+          emissive:isSnow?[0.4,0.45,0.52]:[0.24,0.42,0.68],
+          rough:0.2, alpha:isSnow?0.68:0.34, additive:true,
+        });
       }
     }
 
@@ -1905,11 +2034,8 @@
     const dir = cur.isCin ? 1 : -1;
     const runYaw = dir > 0 ? Math.PI*0.5 : -Math.PI*0.5;
     const spr = Math.sin(st.phase*10)*0.45;
-    // Active ball carrier sprinting down the ribbon
     pushPbrPlayer(opaque, { ...attKit, scale:1.85, x:bp[0], y:0, z:cur.zLane, yaw:runYaw, crouch:0.14, leanX:0.22, legL:spr, legR:-spr, armLX:0.55-spr, armLZ:0.25, armRX:0.85, armRZ:-0.25, elbowR:0.9, skin:[0.56,0.38,0.26] });
-    // QB at drive line of scrimmage
     pushPbrPlayer(opaque, { ...attKit, scale:1.85, x:cur.xStart - dir*2.2, y:0, z:cur.zLane, yaw:runYaw, crouch:0.10, twistY:-0.4, armRX:1.65, elbowR:0.8, armLX:0.45, skin:[0.78,0.58,0.44] });
-    // Lead blocker / WR + 3 pursuing defenders
     pushPbrPlayer(opaque, { ...attKit, scale:1.85, x:bp[0]+dir*3.5, y:0, z:cur.zLane-2.1, yaw:runYaw, crouch:0.12, legL:-spr, legR:spr, skin:[0.48,0.31,0.20] });
     pushPbrPlayer(opaque, { ...attKit, scale:1.85, x:bp[0]+dir*2.0, y:0, z:cur.zLane+2.2, yaw:runYaw, crouch:0.12, legL:spr, legR:-spr, skin:[0.66,0.46,0.33] });
     for (let k=0;k<3;k++) {
@@ -1918,9 +2044,9 @@
     }
     opaque.push({ mesh:ballMesh, m:M4.trs(M4.create(), bp[0], bp[1]+0.4, bp[2], 0,0,0, 1.4,0.9,0.9), albedo:[0.62,0.30,0.14], emissive:cur.col.map(v=>v*0.5), rough:0.4 });
 
-    calloutPill.innerHTML = '<strong>Drive #' + cur.dr.i + ' · ' + cur.dr.tm + ' · ' + cur.dr.res + ' (' + cur.dr.yds + ' yds)</strong><span class="muted"> · ' + cur.dr.plays.length + ' plays</span>';
-    hudPrimary.textContent = 'CIN 24–20 IND · ' + driveObjs.length + ' SEPARATED DRIVES (ESPN 401873145)';
-    hudSecondary.textContent = 'Orange: CIN · Blue: IND · Purple: INT · Timeouts/warnings stripped · Relay /espn-summary (25s TTL)';
+    calloutPill.innerHTML = '<strong>Drive #' + cur.dr.i + ' · ' + cur.dr.tm + ' · ' + cur.dr.res + ' (' + cur.dr.yds + ' yds)</strong><span class="muted"> · ' + cur.dr.plays.length + ' plays · ' + cur.passArcs.length + ' pass arcs</span>';
+    hudPrimary.textContent = currentMeta.away.abbr + ' ' + currentMeta.away.score + '–' + currentMeta.home.score + ' ' + currentMeta.home.abbr + ' · ' + driveObjs.length + ' SEPARATED DRIVES';
+    hudSecondary.textContent = 'Orange: CIN · Blue: IND · Purple: INT · Wind ' + Math.round(st.windMph) + ' mph @ ' + Math.round(st.windDeg) + '° · ' + st.actual.toUpperCase();
     if (cur.dr.res==='TD' && u>0.7) { bannerPill.textContent = 'TOUCHDOWN · DRIVE #' + cur.dr.i + ' ' + cur.dr.tm + ' (' + cur.dr.yds + ' YDS)'; bannerTop.style.opacity='1'; } else bannerTop.style.opacity='0';
 
     updateCam(cur, dt);
@@ -1937,6 +2063,7 @@
   updateBadges();
   setCamBtn('skycam');
   requestAnimationFrame(tick);
+  (async () => { await fetchScoreboard(); await pollLive(); schedulePoll(); })();
   
 })();
 </script>

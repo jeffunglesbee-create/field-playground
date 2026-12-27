@@ -200,8 +200,10 @@ function buildNhlLivePbr() {
 
   let currentMeta = DATA.meta;
   let shotObjs = DATA.shots.map(compileShot);
-  const st = { mode:'story', idx:0, t:0, phase:0, source:'relay', status:'200 · RELAY /nhl/* (SNAPSHOT)', pollCount:0 };
+  const st = { mode:'story', idx:0, t:0, phase:0, source:'relay', status:'SNAPSHOT · PHI 4–1 BOS', pollCount:0, shiftCount:null, wsState:'off', ws:null, live:true, timer:null };
   ui.camMode = 'zone';
+  const NHL_COL = { BOS:'#f5b814', PHI:'#f05a1e', TBL:'#002868', FLA:'#c8102e', NYR:'#0038a8', NYI:'#f47d30', TOR:'#00205b', MTL:'#af1e2d', CAR:'#cc0000', NJD:'#ce1126', PIT:'#fcb514', WSH:'#c8102e', DET:'#ce1126', BUF:'#003087', LAK:'#a2aaad', VGK:'#b4975a', SJS:'#006d75', CGY:'#d2001c', VAN:'#00205b', WPG:'#041e42', MIN:'#154734', NSH:'#ffb81c', CBJ:'#002654', UTA:'#69b3e7' };
+  const teamCss = (abbr, fb) => NHL_COL[abbr] || fb || '#94a3b8';
 
   function getPool() {
     if (st.mode === 'goals') { const g = shotObjs.filter(s=>s.ev.o==='goal'); return g.length ? g : shotObjs; }
@@ -210,26 +212,91 @@ function buildNhlLivePbr() {
 
   function updateBadges() {
     const sb = document.querySelector('.score-bug');
-    if (sb) sb.innerHTML = '<span class="swatch" style="background:#f05a1e"></span><strong>' + currentMeta.away.abbr + ' ' + currentMeta.away.score + '–' + currentMeta.home.score + ' ' + currentMeta.home.abbr + '</strong><span class="swatch" style="background:#f5b814"></span><span class="muted">' + currentMeta.clock + '</span>';
+    const aCol = teamCss(currentMeta.away.abbr, currentMeta.away.color);
+    const hCol = teamCss(currentMeta.home.abbr, currentMeta.home.color);
+    if (sb) sb.innerHTML = '<span class="swatch" style="background:'+aCol+'"></span><strong>' + currentMeta.away.abbr + ' ' + currentMeta.away.score + '–' + currentMeta.home.score + ' ' + currentMeta.home.abbr + '</strong><span class="swatch" style="background:'+hCol+'"></span><span class="muted">' + currentMeta.clock + '</span>';
     const prov = document.querySelector('.prov-strip');
     if (prov) {
+      const wsTag = st.source==='ws' ? (' · WS ' + st.wsState.toUpperCase()) : '';
+      const shTag = st.shiftCount !== null ? (' · SHIFTS ' + st.shiftCount) : '';
       const b1 = st.source === 'direct'
-        ? '<span class="p-badge p-proc">DIRECT api-web.nhle.com: CORS BLOCKED (NO ACAO) → SNAPSHOT</span>'
-        : (st.source === 'ws' ? '<span class="p-badge p-meas">RELAY WS /ws/game/nhl/' + currentMeta.gameId + ' + /nhl/*</span>'
-          : '<span class="p-badge p-meas">RELAY /nhl/v1/gamecenter/' + currentMeta.gameId + '/play-by-play</span>');
-      prov.innerHTML = b1 + '<span class="p-badge p-inf">16-BONE SKINNED SKATERS + GOALIE</span><span class="p-badge p-proc">CROWD · DoF · ' + st.status + '</span>';
+        ? '<span class="p-badge p-proc">DIRECT api-web.nhle.com (CORS TEST)</span>'
+        : '<span class="p-badge p-meas">RELAY /nhl/* ' + currentMeta.gameId + wsTag + shTag + '</span>';
+      prov.innerHTML = b1 + '<span class="p-badge p-inf">16-BONE SKINNED SKATERS + GOALIE</span><span class="p-badge p-proc">' + st.status + '</span>';
     }
+    const lb = document.getElementById('btnLive');
+    if (lb) { lb.textContent = st.live ? 'LIVE: ON' : 'REPLAY'; lb.classList.toggle('is-active', st.live); }
+  }
+
+  function closeWs() { if (st.ws) { try { st.ws.close(); } catch (_) {} st.ws = null; } st.wsState = 'off'; }
+  function syncWs() {
+    closeWs();
+    if (!st.live || st.source !== 'ws') return;
+    try {
+      const ws = new WebSocket(RELAY_BASE.replace(/^http/,'ws') + '/ws/game/nhl/' + encodeURIComponent(currentMeta.gameId));
+      st.ws = ws; st.wsState = 'connecting'; updateBadges();
+      ws.onopen = () => { st.wsState = 'open'; try { ws.send(JSON.stringify({ type:'hello', gameId:currentMeta.gameId, sport:'nhl' })); } catch (_) {} updateBadges(); };
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'facts') {
+            if (Number.isFinite(msg.homeScore)) currentMeta.home.score = msg.homeScore;
+            if (Number.isFinite(msg.awayScore)) currentMeta.away.score = msg.awayScore;
+            if (msg.clock) currentMeta.clock = msg.clock;
+            st.wsState = 'live'; updateBadges(); pollRelay();
+          }
+        } catch (_) {}
+      };
+      ws.onerror = () => { st.wsState = 'err'; updateBadges(); };
+      ws.onclose = () => { if (st.ws === ws) { st.ws = null; if (st.wsState !== 'err') st.wsState = 'closed'; updateBadges(); } };
+    } catch (_) { st.wsState = 'err'; updateBadges(); }
+  }
+
+  async function fetchScoreboard() {
+    const today = new Date().toISOString().slice(0, 10);
+    try {
+      const r = await fetch(RELAY_BASE + '/nhl/v1/score/' + today, { cache:'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      const gs = (d.games || []).map(g => ({
+        id: String(g.id),
+        label: (g.awayTeam?.abbrev||'AWY') + ' ' + (g.awayTeam?.score??'-') + '–' + (g.homeTeam?.score??'-') + ' ' + (g.homeTeam?.abbrev||'HOM') + ' (' + (g.gameState||'') + ')',
+      }));
+      const sel = document.getElementById('selGame');
+      if (sel && gs.length) {
+        const keep = '<option value="2026020576">Snapshot: PHI 4–1 BOS (2026020576)</option>';
+        sel.innerHTML = keep + gs.map(x => '<option value="'+x.id+'">'+x.label+'</option>').join('');
+        if (gs.some(x => x.id === currentMeta.gameId)) sel.value = currentMeta.gameId;
+      }
+    } catch (_) {
+      const sel = document.getElementById('selGame');
+      if (sel && sel.options.length <= 1) sel.innerHTML = '<option value="2026020576">Offline: PHI 4–1 BOS (2026020576)</option>';
+    }
+  }
+
+  async function fetchShiftCharts(gameId) {
+    try {
+      const r = await fetch(RELAY_BASE + '/nhl-stats/shiftcharts?cayenneExp=gameId=' + encodeURIComponent(gameId), { cache:'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      st.shiftCount = Array.isArray(d.data) ? d.data.length : 0;
+    } catch (_) { st.shiftCount = null; }
   }
 
   async function pollRelay() {
     if (st.source === 'direct') {
-      st.status = 'CORS BLOCKED · USE RELAY';
+      try {
+        const r = await fetch('https://api-web.nhle.com/v1/gamecenter/' + encodeURIComponent(currentMeta.gameId) + '/play-by-play', { cache:'no-store' });
+        st.status = r.ok ? 'DIRECT 200 OK' : 'DIRECT HTTP ' + r.status;
+      } catch (e) {
+        st.status = 'DIRECT CORS BLOCKED (' + (e?.message||'ERR') + ') → SNAPSHOT';
+      }
       updateBadges();
       return;
     }
     try {
       const url = RELAY_BASE + '/nhl/v1/gamecenter/' + encodeURIComponent(currentMeta.gameId) + '/play-by-play';
-      const r = await fetch(url, { cache:'no-store' });
+      const [r] = await Promise.all([fetch(url, { cache:'no-store' }), fetchShiftCharts(currentMeta.gameId)]);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
       const rm = {};
@@ -243,7 +310,12 @@ function buildNhlLivePbr() {
         r: Boolean(p.pptReplayUrl),
       }));
       if (mapped.length) {
-        currentMeta = { ...currentMeta, home:{...currentMeta.home, score:d.homeTeam?.score??currentMeta.home.score}, away:{...currentMeta.away, score:d.awayTeam?.score??currentMeta.away.score}, clock:d.gameState||'LIVE' };
+        currentMeta = {
+          ...currentMeta,
+          home:{ abbr:d.homeTeam?.abbrev||currentMeta.home.abbr, name:d.homeTeam?.abbrev||'', score:d.homeTeam?.score??currentMeta.home.score },
+          away:{ abbr:d.awayTeam?.abbrev||currentMeta.away.abbr, name:d.awayTeam?.abbrev||'', score:d.awayTeam?.score??currentMeta.away.score },
+          clock: d.gameState || 'LIVE',
+        };
         shotObjs = mapped.map(compileShot);
         st.pollCount++;
         st.status = 'LIVE RELAY 200 · POLL #' + st.pollCount;
@@ -254,11 +326,27 @@ function buildNhlLivePbr() {
     updateBadges();
   }
 
+  function schedulePoll() {
+    if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+    if (!st.live) return;
+    st.timer = setTimeout(async () => { await pollRelay(); schedulePoll(); }, 20000);
+  }
+
   document.getElementById('selSource').addEventListener('change', e => {
     st.source = e.target.value;
-    if (st.source === 'direct') st.status = 'CORS BLOCKED · SNAPSHOT';
-    else if (st.source === 'ws') st.status = 'WS FACTS HEARTBEAT + /nhl/*';
-    else st.status = 'RELAY /nhl/* (200)';
+    syncWs();
+    pollRelay();
+  });
+  document.getElementById('selGame').addEventListener('change', e => {
+    currentMeta.gameId = e.target.value;
+    st.shiftCount = null;
+    syncWs();
+    pollRelay();
+  });
+  document.getElementById('btnLive').addEventListener('click', () => {
+    st.live = !st.live;
+    if (st.live) { syncWs(); pollRelay(); schedulePoll(); }
+    else { closeWs(); if (st.timer) { clearTimeout(st.timer); st.timer = null; } }
     updateBadges();
   });
   document.getElementById('btnPoll').addEventListener('click', pollRelay);
@@ -421,6 +509,7 @@ function buildNhlLivePbr() {
   updateBadges();
   setCamBtn('zone');
   requestAnimationFrame(tick);
+  (async () => { await fetchScoreboard(); await pollRelay(); schedulePoll(); })();
   `;
 
   const html = buildBroadcastPbrHtml({
@@ -436,11 +525,13 @@ function buildNhlLivePbr() {
       <button data-cam="orbit" class="cam-btn">Free Orbit</button>`,
     extraFooterHtml: `
       <select id="selSource">
-        <option value="relay" selected>Relay /nhl/* (200 CORS *)</option>
+        <option value="relay" selected>Relay /nhl/* + ShiftCharts</option>
         <option value="ws">Relay WS + /nhl/*</option>
-        <option value="direct">Direct api-web.nhle.com (CORS ✕)</option>
+        <option value="direct">Direct api-web.nhle.com (CORS Test)</option>
       </select>
-      <button id="btnPoll" class="mode-btn">↻ Poll</button>
+      <select id="selGame"><option value="2026020576">Snapshot: PHI 4–1 BOS (2026020576)</option></select>
+      <button id="btnLive" class="mode-btn is-active">LIVE: ON</button>
+      <button id="btnPoll" class="mode-btn">↻</button>
       <div class="seg">
         <button data-mode="story" class="mode-btn is-active">Story (19)</button>
         <button data-mode="goals" class="mode-btn">Goals (3)</button>

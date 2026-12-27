@@ -164,7 +164,7 @@ function buildNbaLivePbr() {
 
   let currentMeta = DATA.meta;
   let shotObjs = DATA.shots.map(mapShot);
-  const st = { mode:'story', idx:8, t:0, phase:0, source:'relay', status:'RELAY /espn-summary (25s)', pollCount:0 };
+  const st = { mode:'story', idx:8, t:0, phase:0, source:'relay', actual:'snapshot', status:'SNAPSHOT · IND 56–54 UTAH', pollCount:0, wsState:'off', ws:null, live:true, timer:null };
   ui.camMode = 'court';
 
   function emitNbaPlayers(opaque, sh, u) {
@@ -175,7 +175,6 @@ function buildNbaLivePbr() {
     const dx = hx - sx, dz = hz - sz, dist = Math.hypot(dx, dz) || 1;
     const yawToRim = Math.atan2(dx, dz);
 
-    // 1. 16-Bone GPU-Skinned Active Shooter at measured ESPN coordinate!
     const jumpCurve = Math.sin(Math.min(1, u / 0.42) * Math.PI);
     const yJump = sh.ev.isDunk ? jumpCurve * 2.8 : jumpCurve * 1.45;
     const armUp = u < 0.55 ? 2.45 : Math.max(0.6, 2.45 - (u - 0.55) * 3.0);
@@ -186,7 +185,6 @@ function buildNbaLivePbr() {
       legL: -jumpCurve*0.22, kneeL: jumpCurve*0.45, legR: jumpCurve*0.14, kneeR: jumpCurve*0.35,
       skin: SKINS[0],
     });
-    // 2. Closeout Defender contesting rim-side
     const closeDist = Math.min(dist * 0.55, 3.9);
     const cx = sx + (dx/dist)*closeDist, cz = sz + (dz/dist)*closeDist;
     const cJump = Math.sin(Math.min(1, Math.max(0,(u-0.05)/0.40))*Math.PI)*1.05;
@@ -194,7 +192,6 @@ function buildNbaLivePbr() {
       ...defKit, scale: 3.35, x: cx, y: cJump, z: cz, yaw: yawToRim + Math.PI,
       crouch: cJump>0.1?0:0.14, armLX: 2.38, armLZ: 0.14, elbowL: 0.18, armRX: 0.65, armRZ: -0.35, elbowR: 0.65, skin: SKINS[1],
     });
-    // 3. 4 Offensive Teammates + 4 Help Defenders (full 5v5!)
     const spots = [[s*18,-4],[s*28,21],[s*28,-21],[s*36.5,-7.5],[s*22,13.5]];
     let placed = 0;
     for (let i=0;i<spots.length && placed<4;i++) {
@@ -208,39 +205,114 @@ function buildNbaLivePbr() {
   }
 
   function updateBadges() {
+    const sb = document.querySelector('.score-bug');
+    if (sb) {
+      sb.innerHTML = '<span class="swatch" style="background:'+(currentMeta.away.color||'#f5be18')+'"></span><strong>' + currentMeta.away.abbr + ' ' + currentMeta.away.score + '–' + currentMeta.home.score + ' ' + currentMeta.home.abbr + '</strong><span class="swatch" style="background:'+(currentMeta.home.color||'#1b3a78')+'"></span><span class="muted">' + currentMeta.clock + '</span>';
+    }
     const prov = document.querySelector('.prov-strip');
     if (prov) {
-      const ds = st.source === 'relay' ? 'RELAY /espn-summary (25s)' : st.source === 'ws' ? 'RELAY WS /ws/game/nba' : 'DIRECT ESPN (CORS *)';
-      prov.innerHTML = '<span class="p-badge p-meas">' + ds + '</span><span class="p-badge p-inf">5v5 16-BONE SKINNED · ' + currentMeta.sentinelsFiltered + ' SENTINELS FILTERED</span><span class="p-badge p-proc">' + st.status + '</span>';
+      const wsTag = st.source==='ws' ? (' · WS ' + st.wsState.toUpperCase()) : '';
+      prov.innerHTML = '<span class="p-badge p-meas">' + st.actual.toUpperCase() + wsTag + '</span><span class="p-badge p-inf">5v5 16-BONE SKINNED · ' + currentMeta.sentinelsFiltered + ' SENTINELS FILTERED</span><span class="p-badge p-proc">' + st.status + '</span>';
     }
+    const lb = document.getElementById('btnLive');
+    if (lb) { lb.textContent = st.live ? 'LIVE: ON' : 'REPLAY'; lb.classList.toggle('is-active', st.live); }
+  }
+
+  function closeWs() { if (st.ws) { try { st.ws.close(); } catch (_) {} st.ws = null; } st.wsState = 'off'; }
+  function syncWs() {
+    closeWs();
+    if (!st.live || st.source !== 'ws') return;
+    try {
+      const ws = new WebSocket(RELAY_BASE.replace(/^http/,'ws') + '/ws/game/nba/' + encodeURIComponent(currentMeta.eventId));
+      st.ws = ws; st.wsState = 'connecting'; updateBadges();
+      ws.onopen = () => { st.wsState = 'open'; try { ws.send(JSON.stringify({ type:'hello', gameId:currentMeta.eventId, sport:'nba' })); } catch (_) {} updateBadges(); };
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'facts') {
+            if (Number.isFinite(msg.homeScore)) currentMeta.home.score = msg.homeScore;
+            if (Number.isFinite(msg.awayScore)) currentMeta.away.score = msg.awayScore;
+            if (msg.clock) currentMeta.clock = msg.clock;
+            st.wsState = 'live'; updateBadges(); pollLive();
+          }
+        } catch (_) {}
+      };
+      ws.onerror = () => { st.wsState = 'err'; updateBadges(); };
+      ws.onclose = () => { if (st.ws === ws) { st.ws = null; if (st.wsState !== 'err') st.wsState = 'closed'; updateBadges(); } };
+    } catch (_) { st.wsState = 'err'; updateBadges(); }
+  }
+
+  async function fetchScoreboard() {
+    try {
+      const r = await fetch(ESPN_BASE + '/scoreboard', { cache:'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      const gs = (d.events || []).map(e => {
+        const c = e.competitions?.[0];
+        const h = c?.competitors?.find(t=>t.homeAway==='home'), a = c?.competitors?.find(t=>t.homeAway==='away');
+        return { id:String(e.id), label:(a?.team?.abbreviation||'AWY')+' '+(a?.score||'0')+'–'+(h?.score||'0')+' '+(h?.team?.abbreviation||'HOM')+' ('+(c?.status?.type?.shortDetail||'')+')' };
+      });
+      const sel = document.getElementById('selGame');
+      if (sel && gs.length) {
+        sel.innerHTML = '<option value="401910189">Snapshot: IND 56–54 UTAH (12/26)</option>' + gs.map(x=>'<option value="'+x.id+'">'+x.label+'</option>').join('');
+        if (gs.some(x=>x.id===currentMeta.eventId)) sel.value = currentMeta.eventId;
+      }
+    } catch (_) {}
   }
 
   async function pollLive() {
-    const url = st.source === 'direct'
+    const pUrl = st.source==='direct'
       ? ESPN_BASE + '/summary?event=' + encodeURIComponent(currentMeta.eventId)
       : RELAY_BASE + '/espn-summary/sports/basketball/nba/summary?event=' + encodeURIComponent(currentMeta.eventId);
+    const aUrl = st.source==='direct'
+      ? RELAY_BASE + '/espn-summary/sports/basketball/nba/summary?event=' + encodeURIComponent(currentMeta.eventId)
+      : ESPN_BASE + '/summary?event=' + encodeURIComponent(currentMeta.eventId);
+    const pName = st.source==='direct' ? 'direct espn' : 'relay /espn-summary';
+    const aName = st.source==='direct' ? 'relay fallback' : 'direct espn fallback';
     try {
-      const r = await fetch(url, { cache:'no-store' });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+      let r, used = pName;
+      try { r = await fetch(pUrl, { cache:'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); }
+      catch (_) { r = await fetch(aUrl, { cache:'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); used = aName; }
       const d = await r.json();
-      const homeId = d.header?.competitions?.[0]?.competitors?.find(c=>c.homeAway==='home')?.id;
+      const comp = d.header?.competitions?.[0];
+      const hRaw = comp?.competitors?.find(c=>c.homeAway==='home'), aRaw = comp?.competitors?.find(c=>c.homeAway==='away');
+      const homeId = hRaw?.id;
       let sent = 0; const mapped = [];
       for (const p of (d.plays||[])) {
         if (p.coordinate && (Math.abs(p.coordinate.x)>100 || Math.abs(p.coordinate.y)>100)) { sent++; continue; }
         if (!p.shootingPlay || !p.coordinate || /free throw/i.test(p.type?.text||'')) continue;
         mapped.push({ id:String(p.id), l:'Q'+(p.period?.number||1)+' '+(p.clock?.displayValue||''), h:p.team?.id===homeId, m:!!p.scoringPlay, v:p.scoreValue||0, x:+p.coordinate.x, y:+p.coordinate.y, d:(p.text||'').slice(0,68) });
       }
+      if (hRaw && aRaw) {
+        currentMeta.home = { abbr:hRaw.team?.abbreviation||'HOM', name:hRaw.team?.displayName||'', score:parseInt(hRaw.score||'0',10)||0, color:hRaw.team?.color?'#'+hRaw.team.color:'#1b3a78' };
+        currentMeta.away = { abbr:aRaw.team?.abbreviation||'AWY', name:aRaw.team?.displayName||'', score:parseInt(aRaw.score||'0',10)||0, color:aRaw.team?.color?'#'+aRaw.team.color:'#f5be18' };
+        currentMeta.clock = comp?.status?.type?.shortDetail || currentMeta.clock;
+      }
       if (mapped.length) {
         currentMeta.sentinelsFiltered = sent;
         shotObjs = mapped.slice(-24).map(mapShot);
+        st.actual = used;
         st.pollCount++;
         st.status = 'LIVE 200 · POLL #' + st.pollCount;
       }
-    } catch (_) { st.status = 'SNAPSHOT (12/26 HT)'; }
+    } catch (_) { st.actual = 'snapshot'; st.status = 'SNAPSHOT (12/26 HT)'; }
     updateBadges();
   }
 
-  document.getElementById('selSource').addEventListener('change', e => { st.source = e.target.value; updateBadges(); });
+  function schedulePoll() {
+    if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+    if (!st.live) return;
+    st.timer = setTimeout(async () => { await pollLive(); schedulePoll(); }, 20000);
+  }
+
+  document.getElementById('selSource').addEventListener('change', e => { st.source = e.target.value; syncWs(); pollLive(); });
+  document.getElementById('selGame').addEventListener('change', e => { currentMeta.eventId = e.target.value; syncWs(); pollLive(); });
+  document.getElementById('btnLive').addEventListener('click', () => {
+    st.live = !st.live;
+    if (st.live) { syncWs(); pollLive(); schedulePoll(); }
+    else { closeWs(); if (st.timer) { clearTimeout(st.timer); st.timer = null; } }
+    updateBadges();
+  });
   document.getElementById('btnPoll').addEventListener('click', pollLive);
   document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => {
     st.mode = b.dataset.mode; st.idx = 0; st.t = 0; ui.camSnap = true;
@@ -250,7 +322,7 @@ function buildNbaLivePbr() {
 
   function updateCam(sh, dt) {
     const damp = 1 - Math.exp(-3.8 * Math.max(dt, 0.016));
-    const s = st.mode === 'barrage' ? 1 : (sh.to[0] >= 0 ? 1 : -1);
+    const s = (st.mode === 'barrage' || st.mode === 'chart') ? 1 : (sh.to[0] >= 0 ? 1 : -1);
     let eye, ctr, fov;
     if (ui.camMode === 'court') { eye = [s*10, 14, 34]; ctr = [s*30, 5.5, 0]; fov = 40; }
     else if (ui.camMode === 'baseline') { eye = [s*52, 8.5, 14*s]; ctr = [s*26, 6.0, 0]; fov = 42; }
@@ -287,14 +359,22 @@ function buildNbaLivePbr() {
     const bi = Math.min(cur.pts.length-1, Math.floor(u*(cur.pts.length-1)));
     const ball = cur.pts[bi];
 
-    if (st.mode === 'barrage') {
+    if (st.mode === 'chart') {
+      for (const sh of shotObjs) {
+        opaque.push({ mesh:ringMesh, m:M4.trs(M4.create(), sh.fromNorm[0], 0.08, sh.fromNorm[1], 0,0,0, sh.ev.m?1.5:1.1, 1, sh.ev.m?1.5:1.1), albedo:sh.col, emissive:sh.col.map(v=>v*1.1), rough:0.2 });
+      }
+      calloutPill.innerHTML = '<strong>All ' + shotObjs.length + ' Shots Chart (Normalized)</strong><span class="muted"> · ' + currentMeta.sentinelsFiltered + ' sentinels filtered</span>';
+      hudPrimary.textContent = currentMeta.away.abbr + ' ' + currentMeta.away.score + '–' + currentMeta.home.score + ' ' + currentMeta.home.abbr + ' · SHOT CHART';
+      hudSecondary.textContent = 'Green rings: Made · Rose rings: Missed · Overhead floor distribution';
+      bannerTop.style.opacity = '0';
+    } else if (st.mode === 'barrage') {
       for (const sh of shotObjs) {
         trans.push({ mesh:sh.tubeNorm, albedo:sh.col, emissive:sh.col.map(v=>v*1.4), rough:0.2, alpha:0.68, additive:true });
         opaque.push({ mesh:ringMesh, m:M4.trs(M4.create(), sh.fromNorm[0], 0.05, sh.fromNorm[1], 0,0,0, 1,1,1), albedo:sh.col, emissive:sh.col.map(v=>v*0.9), rough:0.2 });
       }
       emitNbaPlayers(opaque, cur, 0.25);
       calloutPill.innerHTML = '<strong>All ' + shotObjs.length + ' Real Shots (Normalized Half-Court)</strong><span class="muted"> · ' + currentMeta.sentinelsFiltered + ' sentinels filtered</span>';
-      hudPrimary.textContent = 'IND 56–54 UTAH · SHOT BARRAGE (ESPN 401910189)';
+      hudPrimary.textContent = currentMeta.away.abbr + ' ' + currentMeta.away.score + '–' + currentMeta.home.score + ' ' + currentMeta.home.abbr + ' · SHOT BARRAGE';
       hudSecondary.textContent = 'Green: Made · Rose: Missed · Period-end sentinel coords (|x| > 100) stripped automatically';
       bannerTop.style.opacity = '0';
     } else {
@@ -304,7 +384,7 @@ function buildNbaLivePbr() {
       opaque.push({ mesh:ballMesh, m:M4.trs(M4.create(), ball[0], ball[1], ball[2], 0,0,0, 1.2,1.2,1.2), albedo:[0.95,0.42,0.10], emissive:cur.col.map(v=>v*0.35), rough:0.3, castShadow:true });
       labels.push({ x:cur.from[0], y:8.6, z:cur.from[1], text:cur.ev.l+' · '+(cur.ev.m?'MAKE '+cur.ev.v+'PT':'MISS'), cls:cur.ev.m?'gold':'rose' });
       calloutPill.innerHTML = '<strong>' + cur.ev.l + ' · ' + (cur.ev.m?'MADE '+cur.ev.v+'PT':'MISSED') + '</strong><span class="muted"> · (' + cur.ev.x + ', ' + cur.ev.y + ')</span>';
-      hudPrimary.textContent = cur.ev.l + ' · IND @ UTAH · Shot ' + (st.idx+1) + '/' + shotObjs.length + ' · ' + currentMeta.sentinelsFiltered + ' sentinels stripped';
+      hudPrimary.textContent = cur.ev.l + ' · ' + currentMeta.away.abbr + ' @ ' + currentMeta.home.abbr + ' · Shot ' + (st.idx+1) + '/' + shotObjs.length + ' · ' + currentMeta.sentinelsFiltered + ' sentinels stripped';
       hudSecondary.textContent = cur.ev.d;
       if (cur.ev.m && u > 0.72) { bannerPill.textContent = cur.ev.l + ' · +' + cur.ev.v + ' PTS · ' + cur.ev.d.toUpperCase(); bannerTop.style.opacity='1'; } else bannerTop.style.opacity='0';
     }
@@ -313,9 +393,9 @@ function buildNbaLivePbr() {
     renderPbrFrame({
       opaqueList:opaque, transList:trans, towers:TOWERS,
       shadowBounds:[-54,54,-32,32,4,120], shadowCtr:[0,0,0],
-      ballPos:ball, ballShadowOn:st.mode!=='barrage',
+      ballPos:ball, ballShadowOn:st.mode==='story',
       excitement:(cur.ev.m && u>0.65)?1.0:0.28,
-      focusDist:st.mode==='barrage'?null:Math.hypot(ui.camEye[0]-cur.from[0], ui.camEye[1]-5, ui.camEye[2]-cur.from[1]),
+      focusDist:st.mode!=='story'?null:Math.hypot(ui.camEye[0]-cur.from[0], ui.camEye[1]-5, ui.camEye[2]-cur.from[1]),
     });
     projectLabels(labels);
     requestAnimationFrame(tick);
@@ -323,13 +403,14 @@ function buildNbaLivePbr() {
   updateBadges();
   setCamBtn('court');
   requestAnimationFrame(tick);
+  (async () => { await fetchScoreboard(); await pollLive(); schedulePoll(); })();
   `;
 
   const html = buildBroadcastPbrHtml({
     title: 'FIELD · NBA Live Relay (IND @ UTAH 12/26) — Broadcast PBR',
     brandSub: 'NBA RELAY · /espn-summary PBR',
     matchBadgeHtml: `<div class="score-bug mono"><span class="swatch" style="background:#f5be18"></span><strong>IND 56–54 UTAH</strong><span class="swatch" style="background:#1b3a78"></span><span class="muted">HT · 12/26</span></div>`,
-    provenanceHtml: `<span class="p-badge p-meas">RELAY /espn-summary (25s)</span><span class="p-badge p-inf">5v5 16-BONE SKINNED · 64 SENTINELS FILTERED</span><span class="p-badge p-proc">CROWD · DoF</span>`,
+    provenanceHtml: `<span class="p-badge p-meas">RELAY ↔ DIRECT ESPN</span><span class="p-badge p-inf">5v5 16-BONE SKINNED · 64 SENTINELS FILTERED</span><span class="p-badge p-proc">CROWD · DoF</span>`,
     camButtonsHtml: `
       <button data-cam="court" class="cam-btn is-active">Half-Court</button>
       <button data-cam="baseline" class="cam-btn">Baseline</button>
@@ -338,14 +419,17 @@ function buildNbaLivePbr() {
       <button data-cam="orbit" class="cam-btn">Free Orbit</button>`,
     extraFooterHtml: `
       <select id="selSource">
-        <option value="relay" selected>Relay /espn-summary (25s)</option>
+        <option value="relay" selected>Relay /espn-summary (→Direct)</option>
+        <option value="direct">Direct ESPN (→Relay)</option>
         <option value="ws">Relay WS + /espn-summary</option>
-        <option value="direct">Direct ESPN (CORS *)</option>
       </select>
-      <button id="btnPoll" class="mode-btn">↻ Poll</button>
+      <select id="selGame"><option value="401910189">Snapshot: IND 56–54 UTAH (12/26)</option></select>
+      <button id="btnLive" class="mode-btn is-active">LIVE: ON</button>
+      <button id="btnPoll" class="mode-btn">↻</button>
       <div class="seg">
-        <button data-mode="story" class="mode-btn is-active">Play Story (15)</button>
+        <button data-mode="story" class="mode-btn is-active">Play Story</button>
         <button data-mode="barrage" class="mode-btn">Shot Barrage</button>
+        <button data-mode="chart" class="mode-btn">All Shots Chart</button>
       </div>`,
     wetnessLabel: 'Hardwood Gloss',
     defaultWetness: 74,

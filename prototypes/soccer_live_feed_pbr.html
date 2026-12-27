@@ -254,10 +254,10 @@
       </div>
       
       <select id="selSource" title="Transport">
-        <option value="relay" selected>Relay /espn-summary</option>
-        <option value="bsd">Relay /bsd/* (+Token)</option>
+        <option value="relay" selected>Relay /espn-summary (→Direct)</option>
+        <option value="direct">Direct ESPN (→Relay)</option>
         <option value="ws">Relay WS + Summary</option>
-        <option value="direct">Direct ESPN (CORS *)</option>
+        <option value="bsd">Relay + /bsd/contract Check</option>
       </select>
       <select id="selLeague" title="League">
         <option value="eng.1" selected>EPL</option>
@@ -293,7 +293,7 @@
         <button data-light="dusk" class="light-btn">Dusk</button>
         <button data-light="day" class="light-btn">Daylight</button>
       </div>
-      <div class="prov-strip"><span class="p-badge p-meas">LIVE FEED · ESPN SOCCER API (POLL 15s)</span><span class="p-badge p-inf">MODELLED xG · 16-BONE SKINNED PLAYERS</span><span class="p-badge p-proc">CROWD · DoF</span></div>
+      <div class="prov-strip"><span class="p-badge p-meas">LIVE FEED · RELAY ↔ DIRECT ESPN</span><span class="p-badge p-inf">MODELLED xG · 16-BONE SKINNED PLAYERS</span><span class="p-badge p-proc">CROWD · DoF</span></div>
     </div>
   </footer>
 
@@ -1728,9 +1728,13 @@
   const RELAY_BASE = 'https://field-relay-nba.jeffunglesbee.workers.dev';
   const POLL_MS = 15000;
   function getSummaryUrl(league, eventId, src) {
-    if (src === 'relay') return RELAY_BASE + '/espn-summary/sports/soccer/' + league + '/summary?event=' + encodeURIComponent(eventId);
-    if (src === 'bsd')   return RELAY_BASE + '/espn-summary/sports/soccer/' + league + '/summary?event=' + encodeURIComponent(eventId);
-    return ESPN_BASE + '/' + league + '/summary?event=' + encodeURIComponent(eventId);
+    if (src === 'direct') return ESPN_BASE + '/' + league + '/summary?event=' + encodeURIComponent(eventId);
+    return RELAY_BASE + '/espn-summary/sports/soccer/' + league + '/summary?event=' + encodeURIComponent(eventId);
+  }
+  function getAltSummaryUrl(league, eventId, src) {
+    return src === 'direct'
+      ? RELAY_BASE + '/espn-summary/sports/soccer/' + league + '/summary?event=' + encodeURIComponent(eventId)
+      : ESPN_BASE + '/' + league + '/summary?event=' + encodeURIComponent(eventId);
   }
 
   function hexToRgb01(hex, fallback) {
@@ -1948,6 +1952,10 @@
     league: 'eng.1',
     eventId: currentMeta.eventId,
     dataSource: 'relay', // 'relay' | 'bsd' | 'ws' | 'direct'
+    actualTransport: 'snapshot',
+    wsState: 'off',
+    ws: null,
+    bsdInfo: null,
     liveEnabled: true,
     source: 'fallback', // 'live-espn' | 'fallback' | 'error'
     statusText: 'OFFLINE FALLBACK',
@@ -1978,10 +1986,11 @@
     }
     const prov = document.querySelector('.prov-strip');
     if (prov) {
-      const dsLabel = feedState.dataSource === 'relay' ? 'RELAY /espn-summary' : feedState.dataSource === 'bsd' ? 'RELAY /bsd/* (+TOKEN)' : feedState.dataSource === 'ws' ? 'RELAY WS /ws/game/' : 'DIRECT ESPN';
+      const wsTag = feedState.dataSource === 'ws' ? (' · WS ' + feedState.wsState.toUpperCase()) : '';
+      const bsdTag = (feedState.dataSource === 'bsd' && feedState.bsdInfo) ? (' · ' + feedState.bsdInfo) : '';
       const srcBadge = feedState.source === 'live-espn'
-        ? '<span class="p-badge p-meas">LIVE · ' + dsLabel + ' (' + feedState.league.toUpperCase() + ')</span>'
-        : '<span class="p-badge p-inf">' + dsLabel + ' · SNAPSHOT TOT 1–0 BOU 12/26</span>';
+        ? '<span class="p-badge p-meas">LIVE · ' + feedState.actualTransport.toUpperCase() + wsTag + bsdTag + '</span>'
+        : '<span class="p-badge p-inf">SNAPSHOT TOT 1–0 BOU 12/26' + wsTag + bsdTag + '</span>';
       const ts = feedState.lastUpdated ? new Date(feedState.lastUpdated).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', second:'2-digit' }) : '—';
       prov.innerHTML = srcBadge +
         '<span class="p-badge p-inf">MODELLED xG · 16-BONE SKINNED PLAYERS</span>' +
@@ -2165,16 +2174,74 @@
     }
   }
 
+  function closeWs() {
+    if (feedState.ws) { try { feedState.ws.close(); } catch (_) {} feedState.ws = null; }
+    feedState.wsState = 'off';
+  }
+  function syncWs() {
+    closeWs();
+    if (!feedState.liveEnabled || feedState.dataSource !== 'ws') return;
+    try {
+      const wsUrl = RELAY_BASE.replace(/^http/, 'ws') + '/ws/game/soccer/' + encodeURIComponent(feedState.eventId);
+      const ws = new WebSocket(wsUrl);
+      feedState.ws = ws;
+      feedState.wsState = 'connecting';
+      updateHeaderBadge();
+      ws.onopen = () => {
+        feedState.wsState = 'open';
+        try { ws.send(JSON.stringify({ type: 'hello', gameId: feedState.eventId, sport: 'soccer' })); } catch (_) {}
+        updateHeaderBadge();
+      };
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'facts') {
+            if (Number.isFinite(msg.homeScore)) currentMeta.home.score = msg.homeScore;
+            if (Number.isFinite(msg.awayScore)) currentMeta.away.score = msg.awayScore;
+            if (msg.clock) currentMeta.clock = msg.clock;
+            feedState.wsState = 'live';
+            updateHeaderBadge();
+            fetchMatchSummary();
+          }
+        } catch (_) {}
+      };
+      ws.onerror = () => { feedState.wsState = 'err'; updateHeaderBadge(); };
+      ws.onclose = () => { if (feedState.ws === ws) { feedState.ws = null; if (feedState.wsState !== 'err') feedState.wsState = 'closed'; updateHeaderBadge(); } };
+    } catch (_) { feedState.wsState = 'err'; updateHeaderBadge(); }
+  }
+  async function checkBsdContract() {
+    try {
+      const r = await fetch(RELAY_BASE + '/bsd/contract', { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      feedState.bsdInfo = 'BSD CONTRACT OK (' + (d?.coordinateSystem?.sampleRate?.ball || '~5s') + ' · events ESPN)';
+    } catch (e) {
+      feedState.bsdInfo = 'BSD CONTRACT ERR (' + String(e.message || e) + ')';
+    }
+    updateHeaderBadge();
+  }
+
   async function fetchMatchSummary(opts = {}) {
     if (feedState.isFetching) return;
     feedState.isFetching = true;
     if (feedState.abortCtrl) feedState.abortCtrl.abort();
     const ctrl = new AbortController();
     feedState.abortCtrl = ctrl;
+    const primaryUrl = getSummaryUrl(feedState.league, feedState.eventId, feedState.dataSource);
+    const altUrl = getAltSummaryUrl(feedState.league, feedState.eventId, feedState.dataSource);
+    const primaryName = feedState.dataSource === 'direct' ? 'direct espn' : 'relay /espn-summary';
+    const altName = feedState.dataSource === 'direct' ? 'relay fallback' : 'direct espn fallback';
     try {
-      const url = getSummaryUrl(feedState.league, feedState.eventId, feedState.dataSource);
-      const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      let res, usedLabel = primaryName;
+      try {
+        res = await fetch(primaryUrl, { cache: 'no-store', signal: ctrl.signal });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+      } catch (e1) {
+        if (e1 && e1.name === 'AbortError') return;
+        res = await fetch(altUrl, { cache: 'no-store', signal: ctrl.signal });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        usedLabel = altName;
+      }
       const data = await res.json();
       const { meta, events } = normalizeSummary(data);
 
@@ -2188,11 +2255,12 @@
       rebuildStadium(currentMeta);
 
       feedState.source = 'live-espn';
+      feedState.actualTransport = usedLabel;
       feedState.lastUpdated = Date.now();
       feedState.pollCount++;
       feedState.errorCount = 0;
       feedState.lastError = null;
-      feedState.statusText = 'LIVE ESPN · ' + shotObjs.length + ' SHOTS';
+      feedState.statusText = 'LIVE ' + usedLabel.toUpperCase() + ' · ' + shotObjs.length + ' SHOTS';
 
       if (switching) {
         const firstGoal = shotObjs.findIndex(s => s.ev.outcome === 'goal');
@@ -2200,7 +2268,6 @@
         st.t = 0;
         ui.camSnap = true;
       } else if (newEvents.length > 0 && prevCount > 0) {
-        // Auto-cut to the latest incoming live shot/goal!
         st.idx = shotObjs.length - 1;
         st.t = 0;
         ui.camSnap = true;
@@ -2214,7 +2281,8 @@
       feedState.lastError = String(err.message || err);
       if (feedState.source !== 'live-espn') {
         feedState.source = 'fallback';
-        feedState.statusText = 'FALLBACK (API ERR)';
+        feedState.actualTransport = 'snapshot';
+        feedState.statusText = 'SNAPSHOT FALLBACK';
       }
       updateHeaderBadge();
     } finally {
@@ -2235,6 +2303,7 @@
   async function selectEvent(eventId, league) {
     if (league) feedState.league = league;
     feedState.eventId = String(eventId);
+    syncWs();
     await fetchMatchSummary({ reset: true });
     schedulePoll();
   }
@@ -2250,8 +2319,8 @@
 
   function toggleLive(force) {
     feedState.liveEnabled = typeof force === 'boolean' ? force : !feedState.liveEnabled;
-    if (feedState.liveEnabled) { fetchMatchSummary(); schedulePoll(); }
-    else if (feedState.timerId) { clearTimeout(feedState.timerId); feedState.timerId = null; }
+    if (feedState.liveEnabled) { syncWs(); fetchMatchSummary(); schedulePoll(); }
+    else { closeWs(); if (feedState.timerId) { clearTimeout(feedState.timerId); feedState.timerId = null; } }
     updateHeaderBadge();
   }
 
@@ -2272,7 +2341,13 @@
   }
 
   document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
-  el('selSource')?.addEventListener('change', (e) => { feedState.dataSource = e.target.value; updateHeaderBadge(); fetchMatchSummary(); });
+  el('selSource')?.addEventListener('change', (e) => {
+    feedState.dataSource = e.target.value;
+    syncWs();
+    if (feedState.dataSource === 'bsd') checkBsdContract();
+    updateHeaderBadge();
+    fetchMatchSummary();
+  });
   el('selLeague')?.addEventListener('change', (e) => setLeague(e.target.value));
   el('selMatch')?.addEventListener('change', (e) => selectEvent(e.target.value, feedState.league));
   el('btnLiveToggle')?.addEventListener('click', () => toggleLive());
@@ -2506,6 +2581,8 @@
   const params = new URLSearchParams(location.search);
   const urlLeague = params.get('league');
   const urlEvent = params.get('event');
+  const urlSource = params.get('source');
+  if (urlSource && ['relay','direct','ws','bsd'].includes(urlSource)) { feedState.dataSource = urlSource; const ss = el('selSource'); if (ss) ss.value = urlSource; }
   if (urlLeague) { feedState.league = urlLeague; const sl = el('selLeague'); if (sl) sl.value = urlLeague; }
   if (urlEvent) feedState.eventId = urlEvent;
   if (params.get('live') === '0') feedState.liveEnabled = false;
@@ -2524,6 +2601,8 @@
     }
     const sel = el('selMatch');
     if (sel && list.some(m => m.id === feedState.eventId)) sel.value = feedState.eventId;
+    syncWs();
+    if (feedState.dataSource === 'bsd') checkBsdContract();
     await fetchMatchSummary({ reset: true });
     schedulePoll();
   })();

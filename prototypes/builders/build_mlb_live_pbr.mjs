@@ -115,14 +115,22 @@ function buildMlbLivePbr() {
   staticList.push({ mesh:boxMesh, m:M4.trs(M4.create(), 0, 17, 134.8, 0,0,0, 35.5,14.2,1.4), albedo:[0.06,0.08,0.13], rough:0.45, metal:0.4 });
   staticList.push({ mesh:boxMesh, m:M4.trs(M4.create(), 0, 17, 133.9, 0,Math.PI,0, 33.6,12.6,0.3), texA:sbTex, matType:2, albedo:[1,1,1], emissive:[0.06,0.10,0.16], rough:0.25 });
 
+  const ringMesh = makeCylinder(0.42, 0.42, 0.08, 24, true);
   const TOWERS = [[-65,42,40],[65,42,40],[-78,46,118],[78,46,118]];
   for (const [tx,ty,tz] of TOWERS) {
+    staticList.push({ mesh:postMesh, m:M4.trs(M4.create(), tx, ty*0.5, tz, 0,0,0, 14, ty, 14), albedo:[0.18,0.21,0.26], rough:0.45, metal:0.7 });
     staticList.push({ mesh:boxMesh, m:M4.trs(M4.create(), tx, ty, tz, 0.35, Math.atan2(-tx,18-tz), 0, 8,3.2,1.2), albedo:[1,1,1], emissive:[6.4,6.8,7.4], rough:0.2 });
   }
-  const szGlass = { mesh:boxMesh, m:M4.trs(M4.create(), 0, 0.80, 0, 0,0,0, 0.45, 0.56, 0.01), albedo:[0.35,0.72,1.0], emissive:[0.06,0.16,0.26], rough:0.12, alpha:0.16 };
+  const szW=0.225, szY0=0.52, szY1=1.08, szYm=(szY0+szY1)*0.5;
+  const barCol=[0.75,0.92,1.0], barEm=[0.22,0.48,0.72];
+  staticList.push({ mesh:boxMesh, m:M4.trs(M4.create(), 0, szY0, 0, 0,0,0, szW*2, 0.012, 0.012), albedo:barCol, emissive:barEm, rough:0.2 });
+  staticList.push({ mesh:boxMesh, m:M4.trs(M4.create(), 0, szY1, 0, 0,0,0, szW*2, 0.012, 0.012), albedo:barCol, emissive:barEm, rough:0.2 });
+  staticList.push({ mesh:boxMesh, m:M4.trs(M4.create(), -szW, szYm, 0, 0,0,0, 0.012, szY1-szY0, 0.012), albedo:barCol, emissive:barEm, rough:0.2 });
+  staticList.push({ mesh:boxMesh, m:M4.trs(M4.create(),  szW, szYm, 0, 0,0,0, 0.012, szY1-szY0, 0.012), albedo:barCol, emissive:barEm, rough:0.2 });
+  const szGlass = { mesh:boxMesh, m:M4.trs(M4.create(), 0, szYm, 0, 0,0,0, szW*2, szY1-szY0, 0.008), albedo:[0.35,0.72,1.0], emissive:[0.06,0.16,0.26], rough:0.12, alpha:0.16 };
+  const tunnelRing = { mesh:ringMesh, m:M4.trs(M4.create(), 0.25, 1.25, 7.25, Math.PI/2, 0, 0, 1.0,1.0,1.0), albedo:[0.35,0.85,1.0], emissive:[0.18,0.55,0.85], rough:0.2, alpha:0.32, additive:true };
 
-  // Build exact 9-parameter Statcast pitch arcs (y0~50ft -> y=0 plate)
-  const pitchObjs = DATA.pitches.map(p => {
+  function compilePitch(p) {
     const A = 0.5*p.ay, B = p.vy, C = p.y0;
     const tEnd = (-B - Math.sqrt(Math.max(0, B*B - 4*A*C))) / (2*A);
     const pts = [];
@@ -132,32 +140,32 @@ function buildMlbLivePbr() {
     }
     const col = p.ty==='CH' ? [0.22,0.82,1.0] : (p.res==='Called Strike'?[0.22,0.92,0.48]:(p.res==='In Play'?[1.0,0.84,0.16]:[0.98,0.44,0.20]));
     return { p, pts, col, tube: makeTube(pts, 0.022, 7) };
-  });
-
-  // Build top 6 Statcast batted ball ballistic arcs scaled to exact measured totalDistance!
-  const hitObjs = DATA.hits.map(h => {
+  }
+  function compileHit(h) {
     const dx = h.cx - 125.42, dy = 198.27 - h.cy;
     const dpx = Math.hypot(dx, dy) || 1;
     const tx = (dx/dpx)*h.dist*S, tz = (dy/dpx)*h.dist*S;
     const apex = Math.max(6.5, h.dist*S*Math.tan(h.la*Math.PI/180)*0.52);
     const pts = [];
     for (let i=0;i<=32;i++) { const u=i/32; pts.push([tx*u, 0.9 + 4*u*(1-u)*apex, tz*u]); }
-    const col = h.ev==='Double' ? [1.0,0.84,0.16] : [0.70,0.52,1.0];
+    const col = h.ev==='Double' || h.ev==='Home Run' ? [1.0,0.84,0.16] : [0.70,0.52,1.0];
     return { h, pts, col, tx, tz, tube: makeTube(pts, 0.24, 7) };
-  });
+  }
 
-  // Authentic MIL Navy/Gold & TB White/Navy Uniforms + 7 Fielders
+  let pitchObjs = DATA.pitches.map(compilePitch);
+  let hitObjs = DATA.hits.map(compileHit);
+  let currentMeta = { ...DATA.meta, awayAbbr:'MIL', homeAbbr:'TB', awayScore:2, homeScore:3, state:'849804' };
+
   const TB_KIT  = { jersey:[0.93,0.94,0.96], pants:[0.92,0.93,0.95], accent:[0.08,0.19,0.46], capCol:[0.08,0.16,0.42], shoe:[0.08,0.12,0.22], longPants:true };
   const MIL_KIT = { jersey:[0.08,0.16,0.34], pants:[0.82,0.84,0.88], accent:[0.96,0.78,0.16], helmetCol:[0.08,0.16,0.34], shoe:[0.12,0.12,0.16], longPants:true };
   const FIELDERS = [[21.5,0,23.0],[11.5,0,35.5],[-12.0,0,34.8],[-21.2,0,22.8],[-44.0,0,74.0],[0,0,92.0],[44.0,0,74.0]];
 
-  const st = { mode:'tunnel', idx:0, t:0, phase:0, source:'direct', status:'DIRECT v1.1 (200 CORS *)', pollCount:0 };
+  const st = { mode:'tunnel', idx:0, t:0, phase:0, source:'direct', status:'SNAPSHOT · 849804', savantInfo:null, pollCount:0, live:true, timer:null };
   ui.camMode = 'ump';
 
   function emitPlayers(opaque, u, isHitMode) {
     const pPhase = Math.min(1, u / 0.55);
     const stride = Math.sin(pPhase * Math.PI * 0.5);
-    // 1. 16-Bone GPU-Skinned Pitcher (mid-delivery stride + whip arm!)
     pushPbrPlayer(opaque, {
       ...MIL_KIT, x:0.18, y:0.25-stride*0.08, z:18.15-stride*1.15, yaw:Math.PI,
       crouch:0.08+stride*0.10, leanX:0.10+stride*0.26, twistY:-0.45+stride*0.95,
@@ -165,7 +173,6 @@ function buildMlbLivePbr() {
       armLX:-1.35+pPhase*2.55, armLZ:0.32, elbowL:0.65-pPhase*0.45,
       armRX:0.65-stride*0.30, armRZ:-0.32, elbowR:0.85, gloveSide:'R', skin:[0.78,0.56,0.42],
     });
-    // 2. 16-Bone GPU-Skinned Batter (grip-locked maple bat pivoting from right hand bone 8!)
     const swing = isHitMode ? Math.max(0, Math.min(1, u*3.2)) : Math.max(0, Math.min(0.24, (u-0.35)*1.4));
     pushPbrPlayer(opaque, {
       ...TB_KIT, helmetCol:[0.08,0.16,0.42], capCol:null, x:-0.98, y:0, z:0.05,
@@ -175,38 +182,109 @@ function buildMlbLivePbr() {
       armRX:1.05+swing*0.55, armRZ:0.22-swing*0.30, elbowR:1.15-swing*0.65,
       bat:true, batYaw:0.25-swing*1.65, batRoll:-0.42-swing*0.65, batPitch:2.15-swing*0.95, skin:[0.60,0.40,0.27],
     });
-    // 3. Catcher crouching behind plate
     pushPbrPlayer(opaque, { ...MIL_KIT, helmetCol:[0.08,0.16,0.34], x:0, y:0, z:-1.45, yaw:0, crouch:0.44, leanX:0.30, armLX:0.65, armLZ:0.25, elbowL:0.75, armRX:0.65, armRZ:-0.25, elbowR:0.75, gloveSide:'L', chestPad:true, skin:[0.74,0.52,0.38] });
-    // 4. 7 Defensive Fielders (4 infielders + 3 outfielders)
     FIELDERS.forEach(([fx,fy,fz], i) => {
       pushPbrPlayer(opaque, { ...TB_KIT, x:fx, y:fy, z:fz, yaw:Math.atan2(-fx,-fz), crouch:0.14, stanceSpread:0.18, armLX:0.45, armLZ:0.25, armRX:0.45, armRZ:-0.25, gloveSide:'L', skin:i%2?[0.80,0.58,0.44]:[0.54,0.36,0.25] });
     });
   }
 
   function updateBadges() {
+    const sb = document.querySelector('.score-bug');
+    if (sb) sb.innerHTML = '<span class="swatch" style="background:#002d62"></span><strong>' + currentMeta.awayAbbr + ' ' + currentMeta.awayScore + '–' + currentMeta.homeScore + ' ' + currentMeta.homeAbbr + '</strong><span class="swatch" style="background:#38bdf8"></span><span class="muted">' + currentMeta.state + '</span>';
     const prov = document.querySelector('.prov-strip');
     if (prov) {
+      const sv = st.savantInfo ? (' · ' + st.savantInfo) : '';
       const b1 = st.source==='relay_v1'
-        ? '<span class="p-badge p-proc">RELAY /mlb-stats/v1/feed/live → 404 ! (USE DIRECT v1.1)</span>'
-        : (st.source==='relay_savant' ? '<span class="p-badge p-meas">RELAY /mlb-stats/*.json (R2) + DIRECT v1.1</span>'
-          : '<span class="p-badge p-meas">DIRECT statsapi.mlb.com/api/v1.1/feed/live (CORS *)</span>');
-      prov.innerHTML = b1 + '<span class="p-badge p-inf">16-BONE SKINNED PITCHER/BATTER/FIELDERS</span><span class="p-badge p-proc">' + st.status + '</span>';
+        ? '<span class="p-badge p-proc">RELAY /mlb-stats/v1 (404 TEST)</span>'
+        : '<span class="p-badge p-meas">DIRECT statsapi v1.1 (CORS *)' + sv + '</span>';
+      prov.innerHTML = b1 + '<span class="p-badge p-inf">16-BONE SKINNED · szFrame + tunnelRing</span><span class="p-badge p-proc">' + st.status + '</span>';
     }
+    const lb = document.getElementById('btnLive');
+    if (lb) { lb.textContent = st.live ? 'LIVE: ON' : 'REPLAY'; lb.classList.toggle('is-active', st.live); }
   }
 
-  document.getElementById('selSource').addEventListener('change', e => {
-    st.source = e.target.value;
-    st.status = st.source==='relay_v1' ? '404 ON /api/v1 → USE DIRECT v1.1' : (st.source==='relay_savant' ? 'SAVANT R2 + v1.1 SNAPSHOT' : 'DIRECT v1.1 (200 CORS *)');
-    updateBadges();
-  });
-  document.getElementById('btnPoll').addEventListener('click', async () => {
-    if (st.source==='relay_v1') { st.status='404 ON /api/v1 (VERIFIED)'; updateBadges(); return; }
+  async function fetchSchedule() {
     try {
-      const r = await fetch('https://statsapi.mlb.com/api/v1.1/game/849804/feed/live', { cache:'no-store' });
-      st.status = r.ok ? 'LIVE v1.1 · 200 OK' : 'HTTP ' + r.status;
+      const r = await fetch('https://statsapi.mlb.com/api/v1/schedule?sportId=1', { cache:'no-store' });
+      if (!r.ok) return;
+      const d = await r.json();
+      const gs = (d.dates||[]).flatMap(x => x.games||[]).slice(0, 12);
+      const sel = document.getElementById('selGame');
+      if (sel && gs.length) {
+        sel.innerHTML = '<option value="849804">Snapshot: MIL 2–3 TB (849804)</option>' + gs.map(g => '<option value="'+g.gamePk+'">'+(g.teams?.away?.team?.name||'AWY')+' @ '+(g.teams?.home?.team?.name||'HOM')+' ('+g.gamePk+')</option>').join('');
+      }
+    } catch (_) {}
+  }
+
+  async function fetchSavantR2() {
+    try {
+      const r = await fetch(RELAY_BASE + '/mlb-stats/pitch_arsenals.json', { cache:'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      const rows = d?.data ? Object.keys(d.data).length : (Array.isArray(d) ? d.length : Object.keys(d||{}).length);
+      st.savantInfo = 'SAVANT R2 ' + rows + ' ROWS';
+    } catch (e) { st.savantInfo = 'SAVANT R2 ERR'; }
+  }
+
+  async function pollLive() {
+    if (st.source === 'relay_v1') {
+      try {
+        const r = await fetch(RELAY_BASE + '/mlb-stats/game/' + encodeURIComponent(currentMeta.gamePk) + '/feed/live', { cache:'no-store' });
+        st.status = 'RELAY /api/v1 → HTTP ' + r.status + (r.status===404?' (USE v1.1)':'');
+      } catch (_) { st.status = 'RELAY /api/v1 UNREACHABLE (404 KNOWN)'; }
+      updateBadges();
+      return;
+    }
+    try {
+      const tasks = [fetch('https://statsapi.mlb.com/api/v1.1/game/' + encodeURIComponent(currentMeta.gamePk) + '/feed/live', { cache:'no-store' })];
+      if (st.source === 'relay_savant') tasks.push(fetchSavantR2());
+      const [r] = await Promise.all(tasks);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      const all = d.liveData?.plays?.allPlays || [];
+      const ab = all.slice().reverse().find(p => (p.playEvents||[]).filter(e => e.isPitch && e.pitchData?.coordinates?.aY !== undefined).length >= 4);
+      if (ab) {
+        const ps = (ab.playEvents||[]).filter(e=>e.isPitch && e.pitchData?.coordinates?.aY!==undefined).map(e=>{
+          const c = e.pitchData.coordinates;
+          return { ty:e.details?.type?.code||'FF', nm:e.details?.type?.description||'Fastball', res:e.details?.call?.description||'', mph:e.pitchData.startSpeed, x0:c.x0, y0:c.y0, z0:c.z0, vx:c.vX0, vy:c.vY0, vz:c.vZ0, ax:c.aX, ay:c.aY, az:c.aZ, px:c.pX, pz:c.pZ };
+        });
+        if (ps.length) {
+          pitchObjs = ps.map(compilePitch);
+          currentMeta.ab = (ab.matchup?.pitcher?.fullName||'Pitcher') + ' vs ' + (ab.matchup?.batter?.fullName||'Batter');
+        }
+      }
+      const hs = all.flatMap(p => {
+        const ev = (p.playEvents||[]).find(e=>e.hitData?.totalDistance);
+        return ev ? [{ ev:p.result?.event||'Hit', p:p.matchup?.pitcher?.fullName||'', b:p.matchup?.batter?.fullName||'', dist:ev.hitData.totalDistance, mph:ev.hitData.launchSpeed, la:ev.hitData.launchAngle, cx:ev.hitData.coordinates?.coordX??125, cy:ev.hitData.coordinates?.coordY??80 }] : [];
+      }).sort((a,b)=>b.dist-a.dist).slice(0,6);
+      if (hs.length) hitObjs = hs.map(compileHit);
+      const lines = d.liveData?.linescore;
+      currentMeta.awayAbbr = d.gameData?.teams?.away?.abbreviation || currentMeta.awayAbbr;
+      currentMeta.homeAbbr = d.gameData?.teams?.home?.abbreviation || currentMeta.homeAbbr;
+      currentMeta.awayScore = lines?.teams?.away?.runs ?? currentMeta.awayScore;
+      currentMeta.homeScore = lines?.teams?.home?.runs ?? currentMeta.homeScore;
+      currentMeta.state = d.gameData?.status?.abstractGameState || currentMeta.state;
+      st.pollCount++;
+      st.status = 'LIVE v1.1 200 · POLL #' + st.pollCount;
     } catch (_) { st.status = 'SNAPSHOT (849804)'; }
     updateBadges();
+  }
+
+  function schedulePoll() {
+    if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+    if (!st.live) return;
+    st.timer = setTimeout(async () => { await pollLive(); schedulePoll(); }, 20000);
+  }
+
+  document.getElementById('selSource').addEventListener('change', e => { st.source = e.target.value; pollLive(); });
+  document.getElementById('selGame').addEventListener('change', e => { currentMeta.gamePk = e.target.value; pollLive(); });
+  document.getElementById('btnLive').addEventListener('click', () => {
+    st.live = !st.live;
+    if (st.live) { pollLive(); schedulePoll(); }
+    else if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+    updateBadges();
   });
+  document.getElementById('btnPoll').addEventListener('click', pollLive);
   document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => {
     st.mode = b.dataset.mode; st.idx = 0; st.t = 0; ui.camSnap = true;
     document.querySelectorAll('.mode-btn').forEach(x=>x.classList.toggle('is-active', x===b));
@@ -244,8 +322,9 @@ function buildMlbLivePbr() {
     const dt = Math.max(0, Math.min(0.05, (now-lastNow)/1000)); lastNow=now;
     fpsA+=dt; fpsC++; if (fpsA>=0.5) { fpsBadge.textContent = Math.round(fpsC/fpsA)+' fps · GL2'; fpsA=0; fpsC=0; }
 
-    const opaque = [...staticList], trans = [szGlass], labels = [];
+    const opaque = [...staticList], trans = [szGlass, tunnelRing], labels = [];
     const isHit = st.mode === 'hits';
+    const isSeq = st.mode === 'sequence';
     const arr = isHit ? hitObjs : pitchObjs;
     if (st.idx >= arr.length) st.idx = 0;
     const dur = isHit ? 3.2 : 2.1;
@@ -265,10 +344,11 @@ function buildMlbLivePbr() {
       labels.push({ x:cur.tx*0.65, y:10, z:cur.tz*0.65, text:cur.h.b+' '+cur.h.ev+' · '+cur.h.dist+' ft ('+cur.h.mph+' mph)', cls:'gold' });
       calloutPill.innerHTML = '<strong>' + cur.h.b + ' · ' + cur.h.ev + ' · ' + cur.h.dist + ' ft</strong><span class="muted"> · EV ' + cur.h.mph + ' mph · LA ' + cur.h.la + '°</span>';
       hudPrimary.textContent = 'STATCAST v1.1 · ' + cur.h.dist + ' FT ' + cur.h.ev.toUpperCase() + ' vs ' + cur.h.p;
-      hudSecondary.textContent = (st.source==='relay_v1' ? 'Relay /mlb-stats/v1 returns 404 for /feed/live — use Direct statsapi v1.1!' : 'Direct statsapi.mlb.com/api/v1.1/game/849804/feed/live · Exact coordinates');
+      hudSecondary.textContent = (st.source==='relay_v1' ? 'Relay /mlb-stats/v1 returns 404 for /feed/live — use Direct statsapi v1.1!' : 'Direct statsapi.mlb.com/api/v1.1/game/' + currentMeta.gamePk + '/feed/live');
       if (cur.h.dist>=400 && u>0.6) { bannerPill.textContent = cur.h.b.toUpperCase() + ' · ' + cur.h.dist + ' FT · ' + cur.h.mph + ' MPH EXIT VELO!'; bannerTop.style.opacity='1'; } else bannerTop.style.opacity='0';
     } else {
       pitchObjs.forEach((po, i) => {
+        if (isSeq && i !== st.idx) return;
         const act = i === st.idx;
         trans.push({ mesh:po.tube, albedo:po.col, emissive:po.col.map(v=>v*(act?1.75:0.42)), rough:0.2, alpha:act?0.92:0.32, additive:true });
       });
@@ -276,8 +356,8 @@ function buildMlbLivePbr() {
       ball = cur.pts[Math.min(cur.pts.length-1, Math.floor(u*(cur.pts.length-1)))];
       opaque.push({ mesh:ballMesh, m:M4.trs(M4.create(), ball[0], ball[1], ball[2], 0,0,0, 1.3,1.3,1.3), albedo:[0.98,0.98,1], emissive:cur.col.map(v=>v*0.8), rough:0.2 });
       labels.push({ x:ball[0], y:ball[1]+0.35, z:ball[2], text:cur.p.ty+' '+cur.p.mph+' mph · '+cur.p.res, cls:cur.p.ty==='CH'?'cyan':'gold' });
-      calloutPill.innerHTML = '<strong>' + cur.p.nm + ' · ' + cur.p.mph + ' mph (' + cur.p.res + ')</strong><span class="muted"> · ' + DATA.meta.ab + '</span>';
-      hudPrimary.textContent = 'DIRECT STATCAST v1.1 · 9-PARAM EXACT PITCH TUNNEL (' + (st.idx+1) + '/' + pitchObjs.length + ')';
+      calloutPill.innerHTML = '<strong>' + cur.p.nm + ' · ' + cur.p.mph + ' mph (' + cur.p.res + ')</strong><span class="muted"> · ' + currentMeta.ab + '</span>';
+      hudPrimary.textContent = 'DIRECT STATCAST v1.1 · ' + (isSeq?'PITCH-BY-PITCH':'9-PARAM TUNNEL') + ' (' + (st.idx+1) + '/' + pitchObjs.length + ')';
       hudSecondary.textContent = st.source==='relay_v1' ? 'Relay MLB_STATS_API_BASE uses /api/v1 (404 on /feed/live) — rendering Direct v1.1 snapshot' : 'y0='+cur.p.y0+'ft · ax='+cur.p.ax+' · ay='+cur.p.ay+' · az='+cur.p.az;
       bannerTop.style.opacity = '0';
     }
@@ -296,13 +376,14 @@ function buildMlbLivePbr() {
   updateBadges();
   setCamBtn('ump');
   requestAnimationFrame(tick);
+  (async () => { await fetchSchedule(); await pollLive(); schedulePoll(); })();
   `;
 
   const html = buildBroadcastPbrHtml({
     title: 'FIELD · MLB Live Statcast v1.1 (MIL @ TB 849804) — Broadcast PBR',
     brandSub: 'MLB STATCAST · v1.1 PBR',
     matchBadgeHtml: `<div class="score-bug mono"><span class="swatch" style="background:#002d62"></span><strong>MIL 2–3 TB</strong><span class="swatch" style="background:#38bdf8"></span><span class="muted">849804</span></div>`,
-    provenanceHtml: `<span class="p-badge p-meas">DIRECT statsapi.mlb.com/api/v1.1/feed/live (CORS *)</span><span class="p-badge p-inf">16-BONE SKINNED PITCHER/BATTER/FIELDERS</span><span class="p-badge p-proc">CROWD · DoF</span>`,
+    provenanceHtml: `<span class="p-badge p-meas">DIRECT statsapi.mlb.com/api/v1.1/feed/live (CORS *)</span><span class="p-badge p-inf">16-BONE SKINNED · szFrame + tunnelRing</span><span class="p-badge p-proc">CROWD · DoF</span>`,
     camButtonsHtml: `
       <button data-cam="ump" class="cam-btn is-active">Umpire Tunnel</button>
       <button data-cam="side" class="cam-btn">Side Release</button>
@@ -313,12 +394,15 @@ function buildMlbLivePbr() {
       <select id="selSource">
         <option value="direct" selected>Direct v1.1 (200 CORS *)</option>
         <option value="relay_savant">Relay Savant R2 + v1.1</option>
-        <option value="relay_v1">Relay /mlb-stats/v1 (404 !)</option>
+        <option value="relay_v1">Relay /mlb-stats/v1 (404 Test)</option>
       </select>
-      <button id="btnPoll" class="mode-btn">↻ Poll</button>
+      <select id="selGame"><option value="849804">Snapshot: MIL 2–3 TB (849804)</option></select>
+      <button id="btnLive" class="mode-btn is-active">LIVE: ON</button>
+      <button id="btnPoll" class="mode-btn">↻</button>
       <div class="seg">
-        <button data-mode="tunnel" class="mode-btn is-active">Pitch Tunnel (5)</button>
-        <button data-mode="hits" class="mode-btn">Batted Balls (6)</button>
+        <button data-mode="tunnel" class="mode-btn is-active">Pitch Tunnel</button>
+        <button data-mode="sequence" class="mode-btn">Pitch-by-Pitch</button>
+        <button data-mode="hits" class="mode-btn">Batted Balls</button>
       </div>`,
     wetnessLabel: 'Dew / Dirt Sheen',
     defaultWetness: 46,
