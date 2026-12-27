@@ -164,7 +164,7 @@ function buildMlbLivePbr() {
   const MIL_KIT = { jersey:[0.08,0.16,0.34], pants:[0.82,0.84,0.88], accent:[0.96,0.78,0.16], helmetCol:[0.08,0.16,0.34], shoe:[0.12,0.12,0.16], longPants:true };
   const FIELDERS = [[21.5,0,23.0],[11.5,0,35.5],[-12.0,0,34.8],[-21.2,0,22.8],[-44.0,0,74.0],[0,0,92.0],[44.0,0,74.0]];
 
-  const st = { mode:'tunnel', idx:0, t:0, phase:0, source:'direct', status:'SNAPSHOT · 849804', savantInfo:null, pollCount:0, live:true, timer:null };
+  const st = { mode:'tunnel', idx:0, t:0, phase:0, switchAge:10, source:'direct', status:'SNAPSHOT · 849804', savantInfo:null, pollCount:0, live:true, timer:null };
   ui.camMode = 'ump';
 
   function emitPlayers(opaque, u, isHitMode) {
@@ -345,9 +345,23 @@ function buildMlbLivePbr() {
     const isSeq = st.mode === 'sequence';
     const arr = isHit ? hitObjs : pitchObjs;
     if (st.idx >= arr.length) st.idx = 0;
-    const dur = isHit ? 3.2 : 2.1;
-    if (ui.playing) { st.t += dt; st.phase += dt; if (st.t >= dur) { st.t=0; st.idx=(st.idx+1)%arr.length; } scrubber.value=Math.round(((st.idx+st.t/dur)/arr.length)*1000); }
-    const u = Math.min(1, st.t / (isHit ? 2.1 : 1.0));
+    const dur = isHit ? 3.5 : 2.5;
+    if (ui.playing) {
+      st.t += dt; st.phase += dt; st.switchAge += dt;
+      if (st.t >= dur) { st.t=0; st.switchAge=0; st.idx=(st.idx+1)%arr.length; }
+      scrubber.value=Math.round(((st.idx+st.t/dur)/Math.max(1, arr.length))*1000);
+    }
+    const u = clamp01((st.t - 0.14) / (isHit ? 2.1 : 1.0));
+    const mlbEnv = st.switchAge < 0.42 ? Math.sin(clamp01(st.switchAge / 0.42) * Math.PI) : 0;
+    const mlbItem = arr[st.idx];
+    setPlayTransition(
+      0,
+      mlbEnv * 0.72,
+      isHit ? 'NEXT BATTED BALL' : ('PITCH ' + (st.idx+1) + '/' + arr.length),
+      isHit ? (mlbItem.h.b + ' · ' + mlbItem.h.ev) : (mlbItem.p.ty + ' ' + mlbItem.p.mph + ' mph'),
+      isHit ? (mlbItem.h.dist + ' ft · ' + mlbItem.h.mph + ' mph EV') : mlbItem.p.res,
+      st.t / dur
+    );
     emitPlayers(opaque, u, isHit);
 
     let ball = [0, 1.5, 18];

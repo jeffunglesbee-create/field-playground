@@ -129,6 +129,27 @@ export function buildBroadcastPbrHtml({
   }
   .hud-pill-blue { color: #93c5fd; border-color: rgba(56,189,248,0.35); }
   .hud-pill-gold { color: #fde047; border-color: rgba(250,204,21,0.4); }
+  #playFade {
+    pointer-events: none; position: absolute; inset: 0; z-index: 23; opacity: 0;
+    background: radial-gradient(circle at 50% 45%, rgba(8,13,23,0.42), rgba(5,9,18,0.92));
+    will-change: opacity;
+  }
+  #transCard {
+    pointer-events: none; position: absolute; top: 50%; left: 50%; z-index: 26;
+    transform: translate(-50%, -44%) scale(0.96); opacity: 0;
+    padding: 9px 18px; border-radius: 10px; text-align: center;
+    background: rgba(11,18,32,0.88); border: 1px solid rgba(56,189,248,0.5);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    display: flex; flex-direction: column; gap: 2px; will-change: opacity, transform;
+  }
+  .trans-kicker { font-size: 10px; font-weight: 700; letter-spacing: 0.11em; text-transform: uppercase; color: #38bdf8; }
+  .trans-title { font-size: 14px; font-weight: 800; color: #f8fafc; white-space: nowrap; }
+  .trans-sub { font-size: 11px; color: #94a3b8; white-space: nowrap; }
+  #playProgress {
+    pointer-events: none; position: absolute; bottom: 0; left: 0; height: 2px; width: 0%;
+    z-index: 24; background: linear-gradient(90deg, #38bdf8, #fbbf24); opacity: 0.85;
+  }
 
   #inspectorDrawer {
     position: absolute; top: 12px; right: 12px; z-index: 30;
@@ -254,6 +275,13 @@ export function buildBroadcastPbrHtml({
       </div>
     </div>
     <div id="bannerTop" style="opacity:0;"><div id="bannerPill" class="banner-pill"></div></div>
+    <div id="playFade"></div>
+    <div id="transCard">
+      <div id="transKicker" class="trans-kicker"></div>
+      <div id="transTitle" class="trans-title"></div>
+      <div id="transSub" class="trans-sub"></div>
+    </div>
+    <div id="playProgress"></div>
     <div id="telemetryHud" class="mono">
       <span id="hudPrimary" class="hud-pill">--</span>
       <span id="hudSecondary" class="hud-pill hud-pill-blue">--</span>
@@ -1139,6 +1167,35 @@ export function buildBroadcastPbrHtml({
   const labelsLayer = document.getElementById('labelsLayer');
   const calloutPill = document.getElementById('calloutPill');
   const bannerTop = document.getElementById('bannerTop');
+  const playFade = document.getElementById('playFade');
+  const transCard = document.getElementById('transCard');
+  const transKicker = document.getElementById('transKicker');
+  const transTitle = document.getElementById('transTitle');
+  const transSub = document.getElementById('transSub');
+  const playProgress = document.getElementById('playProgress');
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  const easeOutCubic = (x) => { const t = clamp01(x); return 1 - (1 - t) * (1 - t) * (1 - t); };
+  const easeInOutCubic = (x) => { const t = clamp01(x); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+  function setPlayTransition(dipAlpha, cardAlpha, kicker, title, sub, progPct) {
+    if (playFade) playFade.style.opacity = dipAlpha > 0.005 ? dipAlpha.toFixed(3) : '0';
+    if (transCard) {
+      const ca = clamp01(cardAlpha || 0);
+      const isFlip = dipAlpha > 0.01;
+      transCard.style.opacity = ca > 0.005 ? ca.toFixed(3) : '0';
+      transCard.style.top = isFlip ? '50%' : '54px';
+      transCard.style.transform = isFlip
+        ? ('translate(-50%, ' + (-46 + (1 - ca) * 6).toFixed(2) + '%) scale(' + (0.96 + ca * 0.04).toFixed(3) + ')')
+        : ('translate(-50%, ' + ((1 - ca) * -8).toFixed(2) + 'px) scale(' + (0.97 + ca * 0.03).toFixed(3) + ')');
+      if (ca > 0.01) {
+        if (transKicker) transKicker.textContent = kicker || '';
+        if (transTitle) transTitle.textContent = title || '';
+        if (transSub) transSub.textContent = sub || '';
+      }
+    }
+    if (playProgress && Number.isFinite(progPct)) {
+      playProgress.style.width = (clamp01(progPct) * 100).toFixed(1) + '%';
+    }
+  }
   const bannerPill = document.getElementById('bannerPill');
   const hudPrimary = document.getElementById('hudPrimary');
   const hudSecondary = document.getElementById('hudSecondary');

@@ -199,7 +199,7 @@ function buildNhlLivePbr() {
 
   let currentMeta = DATA.meta;
   let shotObjs = DATA.shots.map(compileShot);
-  const st = { mode:'story', idx:0, t:0, phase:0, source:'relay', status:'SNAPSHOT · PHI 4–1 BOS', pollCount:0, shiftCount:null, wsState:'off', ws:null, live:true, timer:null };
+  const st = { mode:'story', idx:0, t:0, phase:0, prevShot:null, switchAge:10, lastFlip:false, source:'relay', status:'SNAPSHOT · PHI 4–1 BOS', pollCount:0, shiftCount:null, wsState:'off', ws:null, live:true, timer:null };
   ui.camMode = 'zone';
   const NHL_COL = { BOS:'#f5b814', PHI:'#f05a1e', TBL:'#002868', FLA:'#c8102e', NYR:'#0038a8', NYI:'#f47d30', TOR:'#00205b', MTL:'#af1e2d', CAR:'#cc0000', NJD:'#ce1126', PIT:'#fcb514', WSH:'#c8102e', DET:'#ce1126', BUF:'#003087', LAK:'#a2aaad', VGK:'#b4975a', SJS:'#006d75', CGY:'#d2001c', VAN:'#00205b', WPG:'#041e42', MIN:'#154734', NSH:'#ffb81c', CBJ:'#002654', UTA:'#69b3e7' };
   const teamCss = (abbr, fb) => NHL_COL[abbr] || fb || '#94a3b8';
@@ -420,18 +420,27 @@ function buildNhlLivePbr() {
 
     const pool = getPool();
     if (st.idx >= pool.length) st.idx = 0;
-    const dur = 2.6;
+    const dur = 3.2;
     if (ui.playing) {
-      st.t += dt; st.phase += dt;
-      if (st.t >= dur) { st.t = 0; st.idx = (st.idx + 1) % pool.length; }
-      scrubber.value = Math.round(((st.idx + st.t/dur)/pool.length)*1000);
+      st.t += dt; st.phase += dt; st.switchAge += dt;
+      if (st.t >= dur) {
+        const prev = pool[st.idx] || null;
+        st.prevShot = prev;
+        st.idx = (st.idx + 1) % pool.length;
+        st.t = 0; st.switchAge = 0;
+        st.lastFlip = Boolean(prev && (prev.ev.x >= 0) !== (pool[st.idx].ev.x >= 0));
+      }
+      scrubber.value = Math.round(((st.idx + st.t/dur)/Math.max(1, pool.length))*1000);
     }
 
     const opaque = [...staticList];
     const trans = [...glassPanels];
     const labels = [];
     const cur = pool[st.idx];
-    const u = Math.min(1, st.t / 1.45);
+    const enterT = easeOutCubic(st.t / 0.42);
+    const exitT = st.t > dur - 0.50 ? 1 - easeInOutCubic((st.t - (dur - 0.50)) / 0.50) : 1;
+    const vis = Math.min(enterT, Math.max(0.24, exitT));
+    const u = clamp01((st.t - 0.18) / 1.45);
     const puck = evalArc(cur.ev, u);
 
     if (st.mode === 'all') {
@@ -445,6 +454,7 @@ function buildNhlLivePbr() {
       hudPrimary.textContent = 'PHI 4–1 BOS · ALL ' + shotObjs.length + ' OFFICIAL api-web.nhle.com SHOTS (VIA RELAY /nhl/*)';
       hudSecondary.textContent = 'Gold: Goal (pptReplayUrl flagged) · Cyan: Saved · Rose: Missed · Exact 200×85ft rink coords';
       bannerTop.style.opacity = '0';
+      setPlayTransition(0, 0, '', '', '', 0);
     } else {
       const attKit = cur.ev.h ? BOS_KIT : PHI_KIT;
       const defKit = cur.ev.h ? PHI_KIT : BOS_KIT;
@@ -492,8 +502,12 @@ function buildNhlLivePbr() {
         pushPbrPlayer(opaque, { ...defKit, x:dx, y:0, z:dz, yaw:skYaw, crouch:0.22, leanX:0.26, legL:sp, legR:-sp, armLX:0.45-sp, armLZ:0.28, armRX:0.45+sp, armRZ:-0.28, skin:sk });
       });
 
-      trans.push({ mesh:cur.tube, albedo:cur.col, emissive:cur.col.map(v=>v*1.7), rough:0.2, alpha:0.86, additive:true });
-      opaque.push({ mesh:discMesh, m:M4.trs(M4.create(), sx, 0.03, sz, 0,0,0, 0.7,1,0.7), albedo:cur.col, emissive:cur.col.map(v=>v*1.0), rough:0.2 });
+      if (st.prevShot && st.switchAge < 0.75) {
+        const gf = 1 - easeInOutCubic(st.switchAge / 0.75);
+        trans.push({ mesh:st.prevShot.tube, albedo:st.prevShot.col, emissive:st.prevShot.col.map(v=>v*0.9), rough:0.2, alpha:0.40*gf, additive:true });
+      }
+      trans.push({ mesh:cur.tube, albedo:cur.col, emissive:cur.col.map(v=>v*1.7*vis), rough:0.2, alpha:0.86*vis, additive:true });
+      opaque.push({ mesh:discMesh, m:M4.trs(M4.create(), sx, 0.03, sz, 0,0,0, 0.35+0.35*enterT,1,0.35+0.35*enterT), albedo:cur.col, emissive:cur.col.map(v=>v*1.0*vis), rough:0.2 });
       opaque.push({ mesh:puckMesh, m:M4.trs(M4.create(), puck[0], puck[1], puck[2], 0,0,0, 1.3,1.3,1.3), albedo:[0.06,0.06,0.08], emissive:cur.col.map(v=>v*0.55), rough:0.2, castShadow:true });
 
       const astTxt = cur.ev.ast ? (' · Ast: ' + cur.ev.ast) : '';
@@ -503,10 +517,21 @@ function buildNhlLivePbr() {
       calloutPill.innerHTML = '<strong>' + cur.ev.l + ' · ' + cur.ev.a + gtTxt + ' (' + cur.ev.st + ')</strong><span class="muted"> · ' + cur.ev.o.toUpperCase() + astTxt + '</span>';
       hudPrimary.textContent = cur.ev.l + ' · ' + currentMeta.away.abbr + ' ' + currentMeta.away.score + '–' + currentMeta.home.score + ' ' + currentMeta.home.abbr + ' · ' + currentMeta.venue + ' · Shot ' + (st.idx+1) + '/' + pool.length;
       hudSecondary.textContent = (cur.ev.o==='goal' ? 'GOAL vs ' + (cur.ev.g||'GK') + astTxt : 'vs ' + (cur.ev.g||'GK') + ' · coord [' + cur.ev.x + ', ' + cur.ev.y + '] ft') + (st.shiftCount!==null ? (' · ' + st.shiftCount + ' shifts') : '');
-      if (cur.ev.o === 'goal' && u > 0.62) {
+      if (cur.ev.o === 'goal' && u > 0.62 && exitT > 0.5) {
         bannerPill.textContent = 'GOAL ' + cur.ev.l + ' · ' + cur.ev.a.toUpperCase() + gtTxt + astTxt + ' vs ' + (cur.ev.g||'GK').toUpperCase();
         bannerTop.style.opacity = '1';
       } else bannerTop.style.opacity = '0';
+
+      const flipWin = st.lastFlip ? 0.72 : 0.36;
+      const transEnv = st.switchAge < flipWin ? Math.sin(clamp01(st.switchAge / flipWin) * Math.PI) : 0;
+      setPlayTransition(
+        st.lastFlip ? 0.48 * transEnv : 0,
+        st.lastFlip ? transEnv : 0,
+        'ZONE CHANGE · ' + cur.ev.l,
+        cur.ev.a + gtTxt,
+        cur.ev.o.toUpperCase() + ' vs ' + (cur.ev.g||'GK'),
+        st.t / dur
+      );
     }
 
     updateCam(cur.ev, dt);

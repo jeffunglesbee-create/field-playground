@@ -147,7 +147,7 @@ function buildNflLivePbr() {
 
   let currentMeta = DATA.meta;
   let driveObjs = compileDrives(DATA.drives);
-  const st = { mode:'all', idx:0, t:0, phase:0, source:'relay', actual:'snapshot', status:'SNAPSHOT · CIN 24–20 IND', pollCount:0, wsState:'off', ws:null, live:true, timer:null, precip:'clear', windMph:14, windDeg:25 };
+  const st = { mode:'all', idx:0, t:0, phase:0, switchAge:10, source:'relay', actual:'snapshot', status:'SNAPSHOT · CIN 24–20 IND', pollCount:0, wsState:'off', ws:null, live:true, timer:null, precip:'clear', windMph:14, windDeg:25 };
   ui.camMode = 'skycam';
   const PRECIP = [];
   { const r = mulberry32(777); for (let i=0;i<140;i++) PRECIP.push({ x:(r()-0.5)*120, y:r()*34, z:(r()-0.5)*60, sp:14+r()*10 }); }
@@ -305,14 +305,20 @@ function buildNflLivePbr() {
     const dt = Math.max(0, Math.min(0.05, (now-lastNow)/1000)); lastNow=now;
     fpsA+=dt; fpsC++; if (fpsA>=0.5) { fpsBadge.textContent = Math.round(fpsC/fpsA)+' fps · GL2'; fpsA=0; fpsC=0; }
     if (st.idx >= driveObjs.length) st.idx = 0;
-    const dur = 3.2;
-    if (ui.playing) { st.t += dt; st.phase += dt; if (st.t >= dur) { st.t=0; st.idx=(st.idx+1)%driveObjs.length; } scrubber.value=Math.round(((st.idx+st.t/dur)/driveObjs.length)*1000); }
+    const dur = 3.6;
+    if (ui.playing) {
+      st.t += dt; st.phase += dt; st.switchAge += dt;
+      if (st.t >= dur) { st.t=0; st.switchAge=0; st.idx=(st.idx+1)%driveObjs.length; }
+      scrubber.value=Math.round(((st.idx+st.t/dur)/Math.max(1, driveObjs.length))*1000);
+    }
 
     const opaque = [...staticList], trans = [], labels = [];
     const cur = driveObjs[st.idx];
     const u = Math.min(1, st.t / 2.2);
     const bi = Math.min(cur.pts.length-1, Math.floor(u*(cur.pts.length-1)));
     const bp = cur.pts[bi];
+    const nflEnv = st.switchAge < 0.55 ? Math.sin(clamp01(st.switchAge / 0.55) * Math.PI) : 0;
+    setPlayTransition(0, nflEnv * 0.82, 'DRIVE #' + cur.dr.i + ' · ' + cur.dr.tm, cur.dr.res, cur.dr.desc || (cur.dr.yds + ' yds'), st.t / dur);
 
     // Draw cleanly separated Z-lane drive ribbons + passArcs + end-cap pylons (Build-Up reveals progressively)
     const maxDi = st.mode === 'buildup' ? cur.di : (driveObjs.length - 1);

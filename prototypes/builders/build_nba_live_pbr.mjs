@@ -165,25 +165,41 @@ function buildNbaLivePbr() {
 
   let currentMeta = DATA.meta;
   let shotObjs = DATA.shots.map(mapShot);
-  const st = { mode:'story', idx:8, t:0, phase:0, source:'relay', actual:'snapshot', status:'SNAPSHOT · IND 56–54 UTAH', pollCount:0, wsState:'off', ws:null, live:true, timer:null };
+  const st = { mode:'story', idx:8, t:0, phase:0, prevShot:null, switchAge:10, lastFlip:false, source:'relay', actual:'snapshot', status:'SNAPSHOT · IND 56–54 UTAH', pollCount:0, wsState:'off', ws:null, live:true, timer:null };
   ui.camMode = 'court';
 
-  function emitNbaPlayers(opaque, sh, u) {
+  function advanceNbaShot(nextIdx, instant) {
+    if (!shotObjs.length) return;
+    const target = ((nextIdx % shotObjs.length) + shotObjs.length) % shotObjs.length;
+    const prev = shotObjs[st.idx] || null;
+    st.prevShot = instant ? null : prev;
+    st.idx = target;
+    st.t = instant ? 0.85 : 0;
+    st.switchAge = instant ? 10 : 0;
+    st.lastFlip = Boolean(prev && (prev.to[0] >= 0) !== (shotObjs[target].to[0] >= 0));
+  }
+
+  function emitNbaPlayers(opaque, sh, u, prevSh, glide) {
     const offKit = sh.ev.h ? UTAH_KIT : IND_KIT;
     const defKit = sh.ev.h ? IND_KIT  : UTAH_KIT;
     const s = sh.to[0] >= 0 ? 1 : -1;
-    const sx = sh.from[0], sz = sh.from[1], hx = sh.to[0], hz = sh.to[1];
+    const canGlide = prevSh && !st.lastFlip && glide < 0.999;
+    const g = canGlide ? easeInOutCubic(glide) : 1;
+    const sx = canGlide ? prevSh.from[0] + (sh.from[0] - prevSh.from[0]) * g : sh.from[0];
+    const sz = canGlide ? prevSh.from[1] + (sh.from[1] - prevSh.from[1]) * g : sh.from[1];
+    const hx = sh.to[0], hz = sh.to[1];
     const dx = hx - sx, dz = hz - sz, dist = Math.hypot(dx, dz) || 1;
     const yawToRim = Math.atan2(dx, dz);
+    const runSwing = canGlide ? Math.sin(glide * Math.PI * 3.0) * 0.42 * (1 - g) : 0;
 
     const jumpCurve = Math.sin(Math.min(1, u / 0.42) * Math.PI);
     const yJump = sh.ev.isDunk ? jumpCurve * 2.8 : jumpCurve * 1.45;
     const armUp = u < 0.55 ? 2.45 : Math.max(0.6, 2.45 - (u - 0.55) * 3.0);
     pushPbrPlayer(opaque, {
       ...offKit, scale: 3.38, x: sx, y: yJump, z: sz, yaw: yawToRim,
-      crouch: u < 0.08 ? 0.14 : 0.0, armRX: armUp, armRZ: -0.08, elbowR: u<0.15?1.15:0.22,
-      armLX: Math.min(2.0, armUp*0.80), armLZ: 0.16, elbowL: 0.65,
-      legL: -jumpCurve*0.22, kneeL: jumpCurve*0.45, legR: jumpCurve*0.14, kneeR: jumpCurve*0.35,
+      crouch: u < 0.08 ? 0.14 : 0.0, armRX: canGlide ? 0.65 + runSwing : armUp, armRZ: -0.08, elbowR: u<0.15?1.15:0.22,
+      armLX: canGlide ? 0.65 - runSwing : Math.min(2.0, armUp*0.80), armLZ: 0.16, elbowL: 0.65,
+      legL: canGlide ? -runSwing : -jumpCurve*0.22, kneeL: jumpCurve*0.45, legR: canGlide ? runSwing : jumpCurve*0.14, kneeR: jumpCurve*0.35,
       skin: SKINS[0],
     });
     const closeDist = Math.min(dist * 0.55, 3.9);
@@ -191,7 +207,8 @@ function buildNbaLivePbr() {
     const cJump = Math.sin(Math.min(1, Math.max(0,(u-0.05)/0.40))*Math.PI)*1.05;
     pushPbrPlayer(opaque, {
       ...defKit, scale: 3.35, x: cx, y: cJump, z: cz, yaw: yawToRim + Math.PI,
-      crouch: cJump>0.1?0:0.14, armLX: 2.38, armLZ: 0.14, elbowL: 0.18, armRX: 0.65, armRZ: -0.35, elbowR: 0.65, skin: SKINS[1],
+      crouch: cJump>0.1?0:0.14, armLX: canGlide ? 0.55 + runSwing : 2.38, armLZ: 0.14, elbowL: 0.18, armRX: canGlide ? 0.55 - runSwing : 0.65, armRZ: -0.35, elbowR: 0.65,
+      legL: runSwing, legR: -runSwing, skin: SKINS[1],
     });
     const spots = [[s*18,-4],[s*28,21],[s*28,-21],[s*36.5,-7.5],[s*22,13.5]];
     let placed = 0;
@@ -339,15 +356,19 @@ function buildNbaLivePbr() {
     st.mode = b.dataset.mode; st.idx = 0; st.t = 0; ui.camSnap = true;
     document.querySelectorAll('.mode-btn').forEach(x => x.classList.toggle('is-active', x === b));
   }));
-  scrubber.addEventListener('input', () => { st.idx = Math.min(shotObjs.length-1, Math.floor((parseFloat(scrubber.value)/1000)*shotObjs.length)); st.t=0; });
+  scrubber.addEventListener('input', () => { advanceNbaShot(Math.min(shotObjs.length-1, Math.floor((parseFloat(scrubber.value)/1000)*shotObjs.length)), false); });
 
-  function updateCam(sh, dt) {
-    const damp = 1 - Math.exp(-3.8 * Math.max(dt, 0.016));
+  function updateCam(sh, dt, u, isMake) {
+    const damp = 1 - Math.exp(-3.4 * Math.max(dt, 0.016));
     const s = (st.mode === 'barrage' || st.mode === 'chart') ? 1 : (sh.to[0] >= 0 ? 1 : -1);
+    const follow = st.mode === 'story' ? easeInOutCubic(u) : 0;
+    const tx = sh.from[0] * (1 - follow * 0.72) + sh.to[0] * (follow * 0.72);
+    const tz = sh.from[1] * (1 - follow * 0.85) + sh.to[1] * (follow * 0.85);
+    const zoom = (st.mode === 'story' && isMake && u > 0.65) ? -2.4 * easeOutCubic((u - 0.65) / 0.35) : 0;
     let eye, ctr, fov;
-    if (ui.camMode === 'court') { eye = [s*10, 14, 34]; ctr = [s*30, 5.5, 0]; fov = 40; }
-    else if (ui.camMode === 'baseline') { eye = [s*52, 8.5, 14*s]; ctr = [s*26, 6.0, 0]; fov = 42; }
-    else if (ui.camMode === 'broadcast') { eye = [0, 22, 54]; ctr = [0, 4, 0]; fov = 40; }
+    if (ui.camMode === 'court') { eye = [s*9 + follow*s*4.5, 14 - follow*0.8, 34 - follow*2.2]; ctr = [s*28*0.35 + tx*0.65, 5.2 + follow*1.4, tz*0.32]; fov = 40 + zoom; }
+    else if (ui.camMode === 'baseline') { eye = [s*52, 8.5, 14*s]; ctr = [s*26, 6.0, tz*0.25]; fov = 42 + zoom; }
+    else if (ui.camMode === 'broadcast') { eye = [tx*0.18, 22, 54]; ctr = [tx*0.35, 4, tz*0.20]; fov = 40 + zoom * 0.6; }
     else if (ui.camMode === 'top') { eye = [0, 82, 10]; ctr = [0, 0, 0]; fov = 44; }
     else {
       const cy = Math.cos(ui.orbitPitch);
@@ -361,22 +382,31 @@ function buildNbaLivePbr() {
 
   let lastNow = performance.now(), fpsA = 0, fpsC = 0;
   window.__FIELD_PBR = {
-    getState: () => ({ sport:'nba_live_relay', source:st.source, mode:st.mode, idx:st.idx, shots:shotObjs.length, sentinels:currentMeta.sentinelsFiltered, camMode:ui.camMode }),
+    getState: () => ({ sport:'nba_live_relay', source:st.source, mode:st.mode, idx:st.idx, shots:shotObjs.length, sentinels:currentMeta.sentinelsFiltered, camMode:ui.camMode, switchAge:st.switchAge, lastFlip:st.lastFlip }),
     setRenderMode, setCam: setCamBtn,
     setMode: (m) => { st.mode = m; ui.camSnap = true; document.querySelectorAll('.mode-btn').forEach(x=>x.classList.toggle('is-active', x.dataset.mode===m)); },
-    selectShot: (i) => { st.idx = i; st.t = 0.55; },
+    selectShot: (i) => advanceNbaShot(i, true),
+    transitionTo: (i) => advanceNbaShot(i, false),
   };
 
   function tick(now) {
     const dt = Math.max(0, Math.min(0.05, (now-lastNow)/1000)); lastNow=now;
     fpsA+=dt; fpsC++; if (fpsA>=0.5) { fpsBadge.textContent = Math.round(fpsC/fpsA)+' fps · GL2'; fpsA=0; fpsC=0; }
     if (st.idx >= shotObjs.length) st.idx = 0;
-    const dur = 2.8;
-    if (ui.playing) { st.t += dt; st.phase += dt; if (st.t >= dur) { st.t=0; st.idx=(st.idx+1)%shotObjs.length; } scrubber.value=Math.round(((st.idx+st.t/dur)/shotObjs.length)*1000); }
+    const dur = 3.5;
+    if (ui.playing) {
+      st.t += dt; st.phase += dt; st.switchAge += dt;
+      if (st.t >= dur) advanceNbaShot(st.idx + 1, false);
+      scrubber.value = Math.round(((st.idx + st.t / dur) / Math.max(1, shotObjs.length)) * 1000);
+    }
 
     const opaque = [...staticList], trans = [...glassBoards], labels = [];
     const cur = shotObjs[st.idx];
-    const u = Math.min(1, st.t / 1.5);
+    const enterT = easeOutCubic(st.t / 0.45);
+    const exitT = st.t > dur - 0.55 ? 1 - easeInOutCubic((st.t - (dur - 0.55)) / 0.55) : 1;
+    const vis = Math.min(enterT, Math.max(0.22, exitT));
+    const glide = clamp01(st.switchAge / 0.62);
+    const u = clamp01((st.t - 0.22) / 1.55);
     const bi = Math.min(cur.pts.length-1, Math.floor(u*(cur.pts.length-1)));
     const ball = cur.pts[bi];
 
@@ -388,20 +418,27 @@ function buildNbaLivePbr() {
       hudPrimary.textContent = currentMeta.away.abbr + ' ' + currentMeta.away.score + '–' + currentMeta.home.score + ' ' + currentMeta.home.abbr + ' · SHOT CHART';
       hudSecondary.textContent = 'Green rings: Made · Rose rings: Missed · Overhead floor distribution';
       bannerTop.style.opacity = '0';
+      setPlayTransition(0, 0, '', '', '', 0);
     } else if (st.mode === 'barrage') {
       for (const sh of shotObjs) {
         trans.push({ mesh:sh.tubeNorm, albedo:sh.col, emissive:sh.col.map(v=>v*1.4), rough:0.2, alpha:0.68, additive:true });
         opaque.push({ mesh:ringMesh, m:M4.trs(M4.create(), sh.fromNorm[0], 0.05, sh.fromNorm[1], 0,0,0, 1,1,1), albedo:sh.col, emissive:sh.col.map(v=>v*0.9), rough:0.2 });
       }
-      emitNbaPlayers(opaque, cur, 0.25);
+      emitNbaPlayers(opaque, cur, 0.25, null, 1);
       calloutPill.innerHTML = '<strong>All ' + shotObjs.length + ' Real Shots (Normalized Half-Court)</strong><span class="muted"> · ' + currentMeta.sentinelsFiltered + ' sentinels filtered</span>';
       hudPrimary.textContent = currentMeta.away.abbr + ' ' + currentMeta.away.score + '–' + currentMeta.home.score + ' ' + currentMeta.home.abbr + ' · SHOT BARRAGE';
       hudSecondary.textContent = 'Green: Made · Rose: Missed · Period-end sentinel coords (|x| > 100) stripped automatically';
       bannerTop.style.opacity = '0';
+      setPlayTransition(0, 0, '', '', '', 0);
     } else {
-      emitNbaPlayers(opaque, cur, u);
-      trans.push({ mesh:cur.tube, albedo:cur.col, emissive:cur.col.map(v=>v*1.7), rough:0.2, alpha:0.86, additive:true });
-      opaque.push({ mesh:ringMesh, m:M4.trs(M4.create(), cur.from[0], 0.05, cur.from[1], 0,0,0, 1.3,1,1.3), albedo:cur.col, emissive:cur.col.map(v=>v*1.1), rough:0.2 });
+      emitNbaPlayers(opaque, cur, u, st.prevShot, glide);
+      if (st.prevShot && st.switchAge < 0.85) {
+        const gf = (1 - easeInOutCubic(st.switchAge / 0.85));
+        trans.push({ mesh:st.prevShot.tube, albedo:st.prevShot.col, emissive:st.prevShot.col.map(v=>v*0.9), rough:0.2, alpha:0.42 * gf, additive:true });
+      }
+      const rScale = 0.45 + 0.85 * enterT;
+      trans.push({ mesh:cur.tube, albedo:cur.col, emissive:cur.col.map(v=>v*1.7*vis), rough:0.2, alpha:0.86*vis, additive:true });
+      opaque.push({ mesh:ringMesh, m:M4.trs(M4.create(), cur.from[0], 0.05, cur.from[1], 0,0,0, rScale,1,rScale), albedo:cur.col, emissive:cur.col.map(v=>v*1.1*vis), rough:0.2 });
       opaque.push({ mesh:ballMesh, m:M4.trs(M4.create(), ball[0], ball[1], ball[2], 0,0,0, 1.2,1.2,1.2), albedo:[0.95,0.42,0.10], emissive:cur.col.map(v=>v*0.35), rough:0.3, castShadow:true });
       const nbaActor = cur.ev.a || 'Shooter';
       const nbaAst = cur.ev.ast ? (' · Ast: ' + cur.ev.ast) : '';
@@ -409,10 +446,23 @@ function buildNbaLivePbr() {
       calloutPill.innerHTML = '<strong>' + cur.ev.l + ' · ' + nbaActor + ' · ' + (cur.ev.m?'MADE '+cur.ev.v+'PT':'MISSED') + '</strong><span class="muted">' + nbaAst + '</span>';
       hudPrimary.textContent = cur.ev.l + ' · ' + currentMeta.away.abbr + ' ' + currentMeta.away.score + '–' + currentMeta.home.score + ' ' + currentMeta.home.abbr + ' · ' + (currentMeta.venue||'Arena') + ' · Shot ' + (st.idx+1) + '/' + shotObjs.length;
       hudSecondary.textContent = cur.ev.d + (nbaAst ? '' : ' · ' + currentMeta.sentinelsFiltered + ' sentinels stripped');
-      if (cur.ev.m && u > 0.72) { bannerPill.textContent = cur.ev.l + ' · +' + cur.ev.v + ' PTS · ' + cur.ev.d.toUpperCase(); bannerTop.style.opacity='1'; } else bannerTop.style.opacity='0';
+      if (cur.ev.m && u > 0.72 && exitT > 0.5) { bannerPill.textContent = cur.ev.l + ' · +' + cur.ev.v + ' PTS · ' + cur.ev.d.toUpperCase(); bannerTop.style.opacity='1'; } else bannerTop.style.opacity='0';
+
+      const flipWin = st.lastFlip ? 0.78 : 0.45;
+      const transEnv = st.switchAge < flipWin ? Math.sin(clamp01(st.switchAge / flipWin) * Math.PI) : 0;
+      const dip = st.lastFlip ? 0.54 * transEnv : 0;
+      const cardA = st.lastFlip ? transEnv : (st.switchAge < 0.45 ? 0.85 * transEnv : 0);
+      const teamCode = cur.ev.h ? currentMeta.home.abbr : currentMeta.away.abbr;
+      setPlayTransition(
+        dip, cardA,
+        st.lastFlip ? ('POSSESSION FLIP · ' + teamCode + ' OFFENSE') : ('NEXT PLAY · ' + teamCode),
+        cur.ev.l + ' · ' + nbaActor,
+        (cur.ev.m ? ('MADE ' + cur.ev.v + 'PT') : 'MISSED SHOT') + nbaAst,
+        st.t / dur
+      );
     }
 
-    updateCam(cur, dt);
+    updateCam(cur, dt, u, cur.ev.m);
     renderPbrFrame({
       opaqueList:opaque, transList:trans, towers:TOWERS,
       shadowBounds:[-54,54,-32,32,4,120], shadowCtr:[0,0,0],

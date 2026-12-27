@@ -109,6 +109,27 @@
   }
   .hud-pill-blue { color: #93c5fd; border-color: rgba(56,189,248,0.35); }
   .hud-pill-gold { color: #fde047; border-color: rgba(250,204,21,0.4); }
+  #playFade {
+    pointer-events: none; position: absolute; inset: 0; z-index: 23; opacity: 0;
+    background: radial-gradient(circle at 50% 45%, rgba(8,13,23,0.42), rgba(5,9,18,0.92));
+    will-change: opacity;
+  }
+  #transCard {
+    pointer-events: none; position: absolute; top: 50%; left: 50%; z-index: 26;
+    transform: translate(-50%, -44%) scale(0.96); opacity: 0;
+    padding: 9px 18px; border-radius: 10px; text-align: center;
+    background: rgba(11,18,32,0.88); border: 1px solid rgba(56,189,248,0.5);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    display: flex; flex-direction: column; gap: 2px; will-change: opacity, transform;
+  }
+  .trans-kicker { font-size: 10px; font-weight: 700; letter-spacing: 0.11em; text-transform: uppercase; color: #38bdf8; }
+  .trans-title { font-size: 14px; font-weight: 800; color: #f8fafc; white-space: nowrap; }
+  .trans-sub { font-size: 11px; color: #94a3b8; white-space: nowrap; }
+  #playProgress {
+    pointer-events: none; position: absolute; bottom: 0; left: 0; height: 2px; width: 0%;
+    z-index: 24; background: linear-gradient(90deg, #38bdf8, #fbbf24); opacity: 0.85;
+  }
 
   #inspectorDrawer {
     position: absolute; top: 12px; right: 12px; z-index: 30;
@@ -234,6 +255,13 @@
       </div>
     </div>
     <div id="bannerTop" style="opacity:0;"><div id="bannerPill" class="banner-pill"></div></div>
+    <div id="playFade"></div>
+    <div id="transCard">
+      <div id="transKicker" class="trans-kicker"></div>
+      <div id="transTitle" class="trans-title"></div>
+      <div id="transSub" class="trans-sub"></div>
+    </div>
+    <div id="playProgress"></div>
     <div id="telemetryHud" class="mono">
       <span id="hudPrimary" class="hud-pill">--</span>
       <span id="hudSecondary" class="hud-pill hud-pill-blue">--</span>
@@ -1148,6 +1176,35 @@
   const labelsLayer = document.getElementById('labelsLayer');
   const calloutPill = document.getElementById('calloutPill');
   const bannerTop = document.getElementById('bannerTop');
+  const playFade = document.getElementById('playFade');
+  const transCard = document.getElementById('transCard');
+  const transKicker = document.getElementById('transKicker');
+  const transTitle = document.getElementById('transTitle');
+  const transSub = document.getElementById('transSub');
+  const playProgress = document.getElementById('playProgress');
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  const easeOutCubic = (x) => { const t = clamp01(x); return 1 - (1 - t) * (1 - t) * (1 - t); };
+  const easeInOutCubic = (x) => { const t = clamp01(x); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+  function setPlayTransition(dipAlpha, cardAlpha, kicker, title, sub, progPct) {
+    if (playFade) playFade.style.opacity = dipAlpha > 0.005 ? dipAlpha.toFixed(3) : '0';
+    if (transCard) {
+      const ca = clamp01(cardAlpha || 0);
+      const isFlip = dipAlpha > 0.01;
+      transCard.style.opacity = ca > 0.005 ? ca.toFixed(3) : '0';
+      transCard.style.top = isFlip ? '50%' : '54px';
+      transCard.style.transform = isFlip
+        ? ('translate(-50%, ' + (-46 + (1 - ca) * 6).toFixed(2) + '%) scale(' + (0.96 + ca * 0.04).toFixed(3) + ')')
+        : ('translate(-50%, ' + ((1 - ca) * -8).toFixed(2) + 'px) scale(' + (0.97 + ca * 0.03).toFixed(3) + ')');
+      if (ca > 0.01) {
+        if (transKicker) transKicker.textContent = kicker || '';
+        if (transTitle) transTitle.textContent = title || '';
+        if (transSub) transSub.textContent = sub || '';
+      }
+    }
+    if (playProgress && Number.isFinite(progPct)) {
+      playProgress.style.width = (clamp01(progPct) * 100).toFixed(1) + '%';
+    }
+  }
   const bannerPill = document.getElementById('bannerPill');
   const hudPrimary = document.getElementById('hudPrimary');
   const hudSecondary = document.getElementById('hudSecondary');
@@ -2129,7 +2186,7 @@
   let knownIds = new Set(DATA.events.map(e => e.id));
   rebuildStadium(currentMeta);
 
-  const st = { mode: 'story', idx: Math.min(2, Math.max(0, shotObjs.length - 1)), t: 0, rain: false, phase: 0 };
+  const st = { mode: 'story', idx: Math.min(2, Math.max(0, shotObjs.length - 1)), t: 0, rain: false, phase: 0, prevShot: null, switchAge: 10, lastFlip: false };
   ui.camMode = 'box';
 
   // ==================== LIVE FEED ADAPTER ====================
@@ -2564,29 +2621,44 @@
     if (vW) vW.textContent = Math.round(ui.wetness * 100) + '%';
   });
 
+  function advanceSocShot(pool, nextIdx, instant) {
+    if (!pool || !pool.length) return;
+    const target = ((nextIdx % pool.length) + pool.length) % pool.length;
+    const prev = pool[st.idx] || null;
+    st.prevShot = instant ? null : prev;
+    st.idx = target;
+    st.t = instant ? 0.85 : 0;
+    st.switchAge = instant ? 10 : 0;
+    st.lastFlip = Boolean(prev && (prev.ev.to[0] >= 0) !== (pool[target].ev.to[0] >= 0));
+  }
+
   scrubber.addEventListener('input', () => {
     const pool = getActivePool();
     const u = parseFloat(scrubber.value)/1000;
-    st.idx = Math.min(pool.length-1, Math.floor(u * pool.length));
-    st.t = 0;
+    advanceSocShot(pool, Math.min(pool.length-1, Math.floor(u * pool.length)), false);
   });
 
-  function updateCam(ev, dt) {
-    const damp = 1 - Math.exp(-3.8 * Math.max(dt, 0.016));
+  function updateCam(ev, dt, u) {
+    const damp = 1 - Math.exp(-3.2 * Math.max(dt, 0.016));
     const sideSign = (st.mode === 'all') ? 1 : (ev.to[0] >= 0 ? 1 : -1);
+    const follow = st.mode === 'all' ? 0 : easeInOutCubic(u || 0);
+    const leadX = ev.from[0] * (1 - follow * 0.65) + ev.to[0] * (follow * 0.65);
+    const leadZ = ev.from[1] * (1 - follow * 0.55) + ev.to[1] * (follow * 0.55);
+    const isBig = ev.outcome === 'goal' || ev.outcome === 'woodwork';
+    const zoom = (st.mode !== 'all' && u > 0.62) ? (isBig ? -2.6 : -1.2) * easeOutCubic((u - 0.62) / 0.38) : 0;
     let eye, ctr, fov;
     if (ui.camMode === 'box') {
-      eye = [sideSign * 23.0, 4.4, 21.5];
-      ctr = [sideSign * 44.5, 1.35, st.mode === 'all' ? 0.0 : ev.from[1] * 0.45];
-      fov = 29;
+      eye = [sideSign * (23.0 + follow * 2.2), 4.4 - follow * 0.35, 21.5 - follow * 1.4];
+      ctr = [st.mode === 'all' ? sideSign * 44.5 : sideSign * 44.5 * 0.45 + leadX * 0.55, 1.35, st.mode === 'all' ? 0.0 : leadZ * 0.55];
+      fov = 29 + zoom;
     } else if (ui.camMode === 'netcam') {
       eye = [sideSign * 53.2, 2.35, 5.1 * sideSign];
-      ctr = [sideSign * 37.0, 1.25, st.mode === 'all' ? 0.0 : ev.from[1] * 0.45];
-      fov = 35;
+      ctr = [st.mode === 'all' ? sideSign * 37.0 : leadX, 1.25, st.mode === 'all' ? 0.0 : leadZ * 0.5];
+      fov = 35 + zoom * 0.8;
     } else if (ui.camMode === 'broadcast') {
-      eye = [sideSign * 22.0, 18.5, 38.0];
-      ctr = [sideSign * 36.5, 1.0, 0.0];
-      fov = 31;
+      eye = [sideSign * 22.0 + leadX * 0.14, 18.5, 38.0];
+      ctr = [sideSign * 36.5 * 0.55 + leadX * 0.45, 1.0, leadZ * 0.25];
+      fov = 31 + zoom * 0.6;
     } else if (ui.camMode === 'top') {
       eye = [sideSign * 34.0, 44.0, 16.0];
       ctr = [sideSign * 34.0, 0.0, 0.0];
@@ -2611,9 +2683,12 @@
       events: shotObjs.length,
       camMode: ui.camMode,
       meta: currentMeta,
+      switchAge: st.switchAge,
+      lastFlip: st.lastFlip,
     }),
     setRenderMode, setCam: setCamBtn, setMode,
-    selectShot: (i) => { st.idx = Math.max(0, Math.min(shotObjs.length-1, i)); st.t = 0.55; },
+    selectShot: (i) => advanceSocShot(getActivePool(), Math.max(0, Math.min(getActivePool().length-1, i)), true),
+    transitionTo: (i) => advanceSocShot(getActivePool(), Math.max(0, Math.min(getActivePool().length-1, i)), false),
     feed: {
       setLeague, selectEvent, refresh: () => fetchMatchSummary(), toggleLive,
       getFeedState: () => ({
@@ -2633,18 +2708,22 @@
 
     const pool = getActivePool();
     if (st.idx >= pool.length) st.idx = 0;
-    const dur = 2.9;
+    const dur = 4.0;
     if (ui.playing) {
-      st.t += dt; st.phase += dt;
-      if (st.t >= dur) { st.t = 0; st.idx = (st.idx + 1) % pool.length; }
-      scrubber.value = Math.round(((st.idx + st.t/dur)/pool.length)*1000);
+      st.t += dt; st.phase += dt; st.switchAge += dt;
+      if (st.t >= dur) advanceSocShot(pool, st.idx + 1, false);
+      scrubber.value = Math.round(((st.idx + st.t/dur)/Math.max(1, pool.length))*1000);
     }
 
     const opaque = [...staticList];
     const trans = [];
     const labels = [];
     const cur = pool[st.idx];
-    const u = Math.min(1, st.t / 1.6);
+    const enterT = easeOutCubic(st.t / 0.50);
+    const exitT = st.t > dur - 0.65 ? 1 - easeInOutCubic((st.t - (dur - 0.65)) / 0.65) : 1;
+    const vis = Math.min(enterT, Math.max(0.24, exitT));
+    const glide = clamp01(st.switchAge / 0.72);
+    const u = clamp01((st.t - 0.28) / 1.65);
     const ball = evalArc(cur.ev, u);
 
     if (st.mode === 'all') {
@@ -2668,6 +2747,7 @@
       hudPrimary.textContent = currentMeta.home.abbr + ' ' + currentMeta.home.score + '–' + currentMeta.away.score + ' ' + currentMeta.away.abbr + ' · ALL ' + shotObjs.length + ' SHOTS (NORMALIZED)';
       hudSecondary.textContent = (feedState.source === 'live-espn' ? 'LIVE ESPN FEED' : 'OFFLINE FALLBACK') + ' · ' + currentMeta.venue + ' · Gold: Goal · Cyan: Saved · Purple: Blocked · Rose: Wide';
       bannerTop.style.opacity = '0';
+      setPlayTransition(0, 0, '', '', '', 0);
     } else {
       const isHomeShot = cur.ev.side === 'home';
       const attKit = isHomeShot ? HOME_KIT : AWAY_KIT;
@@ -2675,37 +2755,46 @@
       const gkKit  = isHomeShot ? AWAY_GK  : HOME_GK;
       const goalSign = cur.ev.to[0] >= 0 ? 1 : -1;
 
-      const shotYaw = Math.atan2(cur.ev.to[0] - cur.ev.from[0], cur.ev.to[1] - cur.ev.from[1]);
+      const canGlide = st.prevShot && !st.lastFlip && glide < 0.999;
+      const g = canGlide ? easeInOutCubic(glide) : 1;
+      const fx = canGlide ? st.prevShot.ev.from[0] + (cur.ev.from[0] - st.prevShot.ev.from[0]) * g : cur.ev.from[0];
+      const fz = canGlide ? st.prevShot.ev.from[1] + (cur.ev.from[1] - st.prevShot.ev.from[1]) * g : cur.ev.from[1];
+      const shotYaw = Math.atan2(cur.ev.to[0] - fx, cur.ev.to[1] - fz);
       const kickSwing = Math.sin(Math.min(1, u * 2.4) * Math.PI);
       const kickFollow = Math.min(1, u * 2.0);
-      if (cur.ev.shotType === 'overhead') {
+      const sprintA = canGlide ? Math.sin(glide * Math.PI * 3.5) * 0.45 * (1 - g) : 0;
+
+      if (cur.ev.shotType === 'overhead' && !canGlide) {
         const jump = Math.sin(Math.min(1, u * 2.1) * Math.PI) * 0.58;
         pushPbrPlayer(opaque, {
-          ...attKit, x: cur.ev.from[0], y: jump, z: cur.ev.from[1], yaw: shotYaw + Math.PI,
+          ...attKit, x: fx, y: jump, z: fz, yaw: shotYaw + Math.PI,
           crouch: 0.05, leanX: -0.92, twistY: 0.28, legL: 1.55, kneeL: 0.25, legR: 0.45, kneeR: 0.95,
           armLX: 1.45, armLZ: 0.55, elbowL: 0.35, armRX: 1.15, armRZ: -0.55, elbowR: 0.45, skin: [0.46, 0.29, 0.19],
         });
-      } else if (cur.ev.shotType === 'header') {
+      } else if (cur.ev.shotType === 'header' && !canGlide) {
         const jump = Math.sin(Math.min(1, u * 2.2) * Math.PI) * 0.62;
         pushPbrPlayer(opaque, {
-          ...attKit, x: cur.ev.from[0], y: jump, z: cur.ev.from[1], yaw: shotYaw,
+          ...attKit, x: fx, y: jump, z: fz, yaw: shotYaw,
           crouch: 0.04, leanX: 0.34, twistY: -0.25 + kickFollow * 0.55, legL: -0.28, kneeL: 0.65, legR: 0.22, kneeR: 0.55,
           armLX: 0.85, armLZ: 0.55, elbowL: 0.60, armRX: 0.85, armRZ: -0.55, elbowR: 0.60, skin: [0.60, 0.41, 0.28],
         });
       } else {
         pushPbrPlayer(opaque, {
-          ...attKit, x: cur.ev.from[0] - Math.sin(shotYaw) * 0.42, y: 0, z: cur.ev.from[1] - Math.cos(shotYaw) * 0.42, yaw: shotYaw,
-          crouch: 0.10, leanX: 0.16 + kickSwing * 0.14, twistY: -0.35 + kickFollow * 0.85, legL: -0.18, kneeL: 0.28,
-          legR: -0.55 + kickFollow * 1.45, kneeR: 0.72 - kickFollow * 0.55,
-          armLX: 0.62 + kickSwing * 0.45, armLZ: 0.36, elbowL: 0.65, armRX: 0.25 - kickSwing * 0.45, armRZ: -0.32, elbowR: 0.55,
+          ...attKit, x: fx - Math.sin(shotYaw) * 0.42, y: 0, z: fz - Math.cos(shotYaw) * 0.42, yaw: shotYaw,
+          crouch: 0.10, leanX: 0.16 + kickSwing * 0.14, twistY: -0.35 + kickFollow * 0.85,
+          legL: canGlide ? sprintA : -0.18, kneeL: 0.28,
+          legR: canGlide ? -sprintA : (-0.55 + kickFollow * 1.45), kneeR: 0.72 - kickFollow * 0.55,
+          armLX: canGlide ? 0.45 - sprintA : (0.62 + kickSwing * 0.45), armLZ: 0.36, elbowL: 0.65,
+          armRX: canGlide ? 0.45 + sprintA : (0.25 - kickSwing * 0.45), armRZ: -0.32, elbowR: 0.55,
           skin: isHomeShot ? [0.78, 0.58, 0.45] : [0.64, 0.43, 0.30],
         });
       }
 
       const gkReact = Math.max(0, Math.min(1, (u - 0.16) / 0.52));
       const targetZ = Math.max(-3.1, Math.min(3.1, cur.ev.to[1]));
-      const gkZ = cur.ev.from[1] * 0.12 * (1 - gkReact) + targetZ * gkReact * 0.88;
-      const gkYaw = Math.atan2(cur.ev.from[0] - goalSign * 49.1, cur.ev.from[1] - gkZ);
+      const gkZRaw = cur.ev.from[1] * 0.12 * (1 - gkReact) + targetZ * gkReact * 0.88;
+      const gkZ = canGlide ? (Math.max(-3.1, Math.min(3.1, st.prevShot.ev.to[1])) * 0.6) * (1 - g) + gkZRaw * g : gkZRaw;
+      const gkYaw = Math.atan2(fx - goalSign * 49.1, fz - gkZ);
       const isDive = (Math.abs(targetZ) > 0.70 || cur.ev.outcome === 'saved') && gkReact > 0.15;
       pushPbrPlayer(opaque, {
         ...gkKit, x: goalSign * 49.0, y: isDive ? gkReact * 0.22 : 0.0, z: gkZ, yaw: gkYaw,
@@ -2717,14 +2806,14 @@
       });
 
       const boxDefs = [
-        [cur.ev.from[0] + goalSign * 2.0, cur.ev.from[1] + (cur.ev.from[1] > 0 ? -1.4 : 1.4), [0.76, 0.56, 0.42]],
+        [fx + goalSign * 2.0, fz + (fz > 0 ? -1.4 : 1.4), [0.76, 0.56, 0.42]],
         [goalSign * 43.2, -3.5, [0.54, 0.36, 0.25]],
         [goalSign * 43.8,  3.7, [0.79, 0.60, 0.47]],
-        [goalSign * 38.2, -cur.ev.from[1] * 0.45, [0.64, 0.44, 0.31]],
+        [goalSign * 38.2, -fz * 0.45, [0.64, 0.44, 0.31]],
       ];
       for (let di = 0; di < boxDefs.length; di++) {
         const [dx, dz, dSkin] = boxDefs[di];
-        if (Math.hypot(dx - cur.ev.from[0], dz - cur.ev.from[1]) < 1.3) continue;
+        if (Math.hypot(dx - fx, dz - fz) < 1.3) continue;
         const dYaw = Math.atan2(ball[0] - dx, ball[2] - dz);
         const sprint = Math.sin(st.t * 6.5 + di * 1.7) * 0.32;
         pushPbrPlayer(opaque, {
@@ -2734,26 +2823,43 @@
         });
       }
 
-      trans.push({ mesh: cur.tube, albedo: cur.col, emissive: cur.col.map(v=>v*1.75), rough: 0.2, alpha: 0.82, additive: true });
-      const rCone = 0.55 + cur.ev.xg * 1.8;
-      trans.push({ mesh: coneMesh, m: M4.trs(M4.create(), cur.ev.from[0], 1.6, cur.ev.from[1], 0,0,0, rCone, 1.0, rCone), albedo: cur.col, emissive: cur.col.map(v=>v*1.1), rough: 0.2, alpha: 0.22, additive: true, doubleSided: true });
-      opaque.push({ mesh: discMesh, m: M4.trs(M4.create(), cur.ev.from[0], 0.04, cur.ev.from[1], 0,0,0, rCone*1.2, 1, rCone*1.2), albedo: cur.col, emissive: cur.col.map(v=>v*1.1), rough: 0.2 });
+      if (st.prevShot && st.switchAge < 0.90) {
+        const gf = 1 - easeInOutCubic(st.switchAge / 0.90);
+        trans.push({ mesh: st.prevShot.tube, albedo: st.prevShot.col, emissive: st.prevShot.col.map(v=>v*0.9), rough: 0.2, alpha: 0.44 * gf, additive: true });
+      }
+      trans.push({ mesh: cur.tube, albedo: cur.col, emissive: cur.col.map(v=>v*1.75*vis), rough: 0.2, alpha: 0.82*vis, additive: true });
+      const rCone = (0.55 + cur.ev.xg * 1.8) * (0.38 + 0.62 * enterT);
+      trans.push({ mesh: coneMesh, m: M4.trs(M4.create(), fx, 1.6, fz, 0,0,0, rCone, 1.0, rCone), albedo: cur.col, emissive: cur.col.map(v=>v*1.1*vis), rough: 0.2, alpha: 0.22*vis, additive: true, doubleSided: true });
+      opaque.push({ mesh: discMesh, m: M4.trs(M4.create(), fx, 0.04, fz, 0,0,0, rCone*1.2, 1, rCone*1.2), albedo: cur.col, emissive: cur.col.map(v=>v*1.1*vis), rough: 0.2 });
       opaque.push({ mesh: ballMesh, m: M4.trs(M4.create(), ball[0], ball[1], ball[2], 0,0,0, 1.1,1.1,1.1), albedo: [0.98,0.98,1.0], emissive: cur.col.map(v=>v*0.45), rough: 0.22, castShadow: true });
 
       const tagCls = cur.ev.outcome==='goal'?'gold':(cur.ev.outcome==='saved'?'cyan':'rose');
-      labels.push({ x: cur.ev.from[0], y: 2.6, z: cur.ev.from[1], text: cur.ev.label + ' ' + cur.ev.actor + ' · ' + cur.ev.outcome.toUpperCase() + ' (' + cur.ev.xg.toFixed(2) + ' mxG)', cls: tagCls });
+      labels.push({ x: fx, y: 2.6, z: fz, text: cur.ev.label + ' ' + cur.ev.actor + ' · ' + cur.ev.outcome.toUpperCase() + ' (' + cur.ev.xg.toFixed(2) + ' mxG)', cls: tagCls });
       labels.push({ x: goalSign * 49.0, y: 2.6, z: gkZ, text: cur.ev.keeper + (cur.ev.outcome==='saved' ? ' · SAVE' : ''), cls: 'cyan' });
 
       calloutPill.innerHTML = '<strong>' + cur.ev.label + ' ' + cur.ev.title + '</strong><span class="muted"> · ' + cur.ev.score + '</span>';
       hudPrimary.textContent = cur.ev.label + ' · ' + cur.ev.score + ' · ' + currentMeta.venue + ' · Shot ' + (st.idx+1) + '/' + pool.length + ' · ' + feedState.statusText;
       hudSecondary.textContent = cur.ev.note + (cur.ev.partner ? (' · Assist/Play: ' + cur.ev.partner) : '');
-      if (cur.ev.outcome === 'goal' && u > 0.72) {
+      if (cur.ev.outcome === 'goal' && u > 0.72 && exitT > 0.5) {
         bannerPill.textContent = 'GOAL ' + cur.ev.label + ' · ' + cur.ev.actor.toUpperCase() + (cur.ev.partner ? ' (AST: ' + cur.ev.partner.toUpperCase() + ')' : '') + ' · ' + currentMeta.home.abbr + ' ' + currentMeta.home.score + '–' + currentMeta.away.score + ' ' + currentMeta.away.abbr;
         bannerTop.style.opacity = '1';
-      } else if (cur.ev.outcome === 'woodwork' && u > 0.68) {
+      } else if (cur.ev.outcome === 'woodwork' && u > 0.68 && exitT > 0.5) {
         bannerPill.textContent = cur.ev.label + ' OFF THE POST! · ' + cur.ev.actor.toUpperCase();
         bannerTop.style.opacity = '1';
       } else bannerTop.style.opacity = '0';
+
+      const flipWin = st.lastFlip ? 0.85 : 0.48;
+      const transEnv = st.switchAge < flipWin ? Math.sin(clamp01(st.switchAge / flipWin) * Math.PI) : 0;
+      const dip = st.lastFlip ? 0.60 * transEnv : 0;
+      const cardA = st.lastFlip ? transEnv : (st.switchAge < 0.48 ? 0.82 * transEnv : 0);
+      const attTeam = isHomeShot ? currentMeta.home.abbr : currentMeta.away.abbr;
+      setPlayTransition(
+        dip, cardA,
+        st.lastFlip ? (attTeam + ' ATTACK · ' + cur.ev.label) : ('NEXT SHOT · ' + attTeam + ' · ' + cur.ev.label),
+        cur.ev.actor,
+        cur.ev.outcome.toUpperCase() + ' · ' + cur.ev.xg.toFixed(2) + ' mxG' + (cur.ev.partner ? (' · Ast: ' + cur.ev.partner) : ''),
+        st.t / dur
+      );
     }
 
     if (st.rain) {
@@ -2767,7 +2873,7 @@
       }
     }
 
-    updateCam(cur.ev, dt);
+    updateCam(cur.ev, dt, u);
     const isCrowdErupt = (st.mode !== 'all' && ((cur.ev.outcome === 'goal' && u > 0.65) || (cur.ev.outcome === 'woodwork' && u > 0.65)));
     const socFocus = Math.hypot(ui.camEye[0]-cur.ev.from[0], ui.camEye[1]-1.2, ui.camEye[2]-cur.ev.from[1]);
     renderPbrFrame({
