@@ -19,16 +19,23 @@ function buildNflLivePbr() {
       home: { abbr:'IND', name:'Indianapolis Colts', score:20, color:'#002c5f' },
       away: { abbr:'CIN', name:'Cincinnati Bengals', score:24, color:'#fb4f14' },
       clock: 'LIVE · 12/26',
+      venue: 'Lucas Oil Stadium',
     },
     drives: [
-      { i:1, tm:'CIN', res:'TD',  yds:80, plays:[{s:80,e:79,y:1,t:'Rush'},{s:79,e:21,y:58,t:'58yd Rush'},{s:21,e:15,y:6,t:'Rush'},{s:15,e:12,y:3,t:'Pass'},{s:12,e:11,y:1,t:'Rush'},{s:11,e:0,y:11,t:'Passing TD',sc:true}] },
-      { i:2, tm:'IND', res:'TD',  yds:71, plays:[{s:71,e:66,y:5,t:'Rush'},{s:66,e:65,y:1,t:'Rush'},{s:65,e:70,y:-5,t:'Penalty'},{s:70,e:62,y:8,t:'Pass'},{s:62,e:60,y:2,t:'Rush'},{s:60,e:51,y:9,t:'Pass'},{s:51,e:42,y:9,t:'Rush'},{s:42,e:0,y:42,t:'Drive TD',sc:true}] },
-      { i:3, tm:'CIN', res:'FG',  yds:57, plays:[{s:74,e:67,y:7,t:'Rush'},{s:67,e:59,y:8,t:'Rush'},{s:59,e:54,y:5,t:'Rush'},{s:54,e:46,y:8,t:'Pass'},{s:46,e:45,y:1,t:'Rush'},{s:45,e:20,y:25,t:'25yd Pass'},{s:20,e:12,y:8,t:'Rush'},{s:12,e:7,y:5,t:'Pass'},{s:7,e:0,y:25,t:'FG Good',sc:true}] },
-      { i:4, tm:'IND', res:'TD',  yds:81, plays:[{s:81,e:68,y:13,t:'Rush'},{s:68,e:67,y:1,t:'Rush'},{s:67,e:52,y:15,t:'Pass'},{s:52,e:46,y:6,t:'Rush'},{s:46,e:27,y:19,t:'Rush'},{s:27,e:17,y:10,t:'Pass'},{s:17,e:10,y:7,t:'Rush'},{s:10,e:1,y:9,t:'Rush'},{s:1,e:0,y:1,t:'Rushing TD',sc:true}] },
-      { i:5, tm:'CIN', res:'TD',  yds:50, plays:[{s:50,e:38,y:12,t:'Pass'},{s:38,e:27,y:11,t:'Rush'},{s:27,e:24,y:3,t:'Pass'},{s:24,e:12,y:12,t:'Rush'},{s:12,e:1,y:11,t:'Pass'},{s:1,e:0,y:1,t:'Rushing TD',sc:true}] },
-      { i:6, tm:'IND', res:'INT', yds:-2, plays:[{s:69,e:66,y:3,t:'Rush'},{s:66,e:71,y:-5,t:'Penalty'},{s:71,e:31,y:-40,t:'INT Return'}] },
-      { i:7, tm:'CIN', res:'FG',  yds:-7, plays:[{s:31,e:28,y:3,t:'Rush'},{s:28,e:38,y:-10,t:'Penalty'},{s:38,e:0,y:56,t:'56yd FG Good',sc:true}] },
-      { i:8, tm:'IND', res:'FG',  yds:47, plays:[{s:60,e:50,y:10,t:'Pass'},{s:50,e:42,y:8,t:'Pass'},{s:42,e:32,y:10,t:'Pass'},{s:32,e:23,y:9,t:'Pass'},{s:23,e:16,y:7,t:'Pass'},{s:16,e:13,y:3,t:'Pass'},{s:13,e:0,y:31,t:'FG Good',sc:true}] },
+      { i:1, tm:'CIN', res:'TD',  desc:'6 plays, 80 yards, 3:20', yds:80, plays:[
+        {s:80,e:79,y:1,t:'Rush',dd:'1st & 10 at CIN 20',clk:'15:00',q:1,txt:'S.Perine right guard to CIN 21 for 1 yard (W.Weeks; T.Smith).'},
+        {s:79,e:21,y:58,t:'58yd Rush',dd:'2nd & 9 at CIN 21',clk:'14:17',q:1,txt:'(Shotgun) S.Perine left tackle pushed ob at IND 21 for 58 yards (A.Haulcy).'},
+        {s:21,e:15,y:6,t:'Rush',dd:'1st & 10 at IND 21',clk:'13:36',q:1,txt:'T.Brooks left tackle to IND 15 for 6 yards (J.Tuimoloau; H.Wohler).'},
+        {s:15,e:12,y:3,t:'Pass',dd:'2nd & 4 at IND 15',clk:'12:58',q:1,txt:'J.Burrow pass short left to J.Endries pushed ob at IND 12 for 3 yards (C.Taylor-Britt).'},
+        {s:12,e:11,y:1,t:'Rush',dd:'3rd & 1 at IND 12',clk:'12:24',q:1,txt:'Direct snap to C.Grandy. C.Grandy left guard to IND 11 for 1 yard.'},
+        {s:11,e:0,y:11,t:'Passing TD',sc:true,dd:'1st & 10 at IND 11',clk:'11:40',q:1,txt:'(Shotgun) J.Burrow pass short left to M.Gesicki for 11 yards, TOUCHDOWN.'}] },
+      { i:2, tm:'IND', res:'TD',  desc:'13 plays, 71 yards, 7:31', yds:71, plays:[{s:71,e:66,y:5,t:'Rush',txt:'J.Taylor rush for 5 yards.'},{s:66,e:65,y:1,t:'Rush',txt:'J.Taylor rush for 1 yard.'},{s:65,e:70,y:-5,t:'Penalty',txt:'False start penalty (-5 yds).'},{s:70,e:62,y:8,t:'Pass',txt:'A.Richardson pass for 8 yards.'},{s:62,e:60,y:2,t:'Rush',txt:'J.Taylor rush for 2 yards.'},{s:60,e:51,y:9,t:'Pass',txt:'A.Richardson pass for 9 yards.'},{s:51,e:42,y:9,t:'Rush',txt:'(Shotgun) J.Taylor left guard to CIN 42 for 6 yards (M.Murphy; D.Knight).'},{s:42,e:0,y:42,t:'Drive TD',sc:true,txt:'Colts cap 13-play, 71-yard touchdown drive.'}] },
+      { i:3, tm:'CIN', res:'FG',  desc:'14 plays, 57 yards, 8:18', yds:57, plays:[{s:74,e:67,y:7,t:'Rush',txt:'S.Perine rush for 7 yards.'},{s:67,e:59,y:8,t:'Rush',txt:'S.Perine rush for 8 yards.'},{s:59,e:54,y:5,t:'Rush',txt:'T.Brooks rush for 5 yards.'},{s:54,e:46,y:8,t:'Pass',txt:'J.Burrow completion for 8 yards.'},{s:46,e:45,y:1,t:'Rush',txt:'S.Perine rush for 1 yard.'},{s:45,e:20,y:25,t:'25yd Pass',txt:'J.Burrow 25-yard completion into IND territory.'},{s:20,e:12,y:8,t:'Rush',txt:'S.Perine rush to IND 12.'},{s:12,e:7,y:5,t:'Pass',txt:'J.Burrow short pass to IND 7.'},{s:7,e:0,y:25,t:'FG Good',sc:true,txt:'E.McPherson 25 yard field goal is GOOD.'}] },
+      { i:4, tm:'IND', res:'TD',  desc:'9 plays, 81 yards, 5:07', yds:81, plays:[{s:81,e:68,y:13,t:'Rush',txt:'A.Richardson scramble for 13 yards.'},{s:68,e:67,y:1,t:'Rush',txt:'J.Taylor rush for 1 yard.'},{s:67,e:52,y:15,t:'Pass',txt:'A.Richardson pass for 15 yards.'},{s:52,e:46,y:6,t:'Rush',txt:'J.Taylor rush for 6 yards.'},{s:46,e:27,y:19,t:'Rush',txt:'J.Taylor burst for 19 yards.'},{s:27,e:17,y:10,t:'Pass',txt:'A.Richardson pass for 10 yards.'},{s:17,e:10,y:7,t:'Rush',txt:'J.Taylor rush to CIN 10.'},{s:10,e:1,y:9,t:'Rush',txt:'J.Taylor down to the CIN 1.'},{s:1,e:0,y:1,t:'Rushing TD',sc:true,txt:'(Shotgun) A.Richardson right end for 1 yard, TOUCHDOWN.'}] },
+      { i:5, tm:'CIN', res:'TD',  desc:'6 plays, 50 yards, 3:10', yds:50, plays:[{s:50,e:38,y:12,t:'Pass',txt:'J.Burrow pass for 12 yards.'},{s:38,e:27,y:11,t:'Rush',txt:'S.Perine rush for 11 yards.'},{s:27,e:24,y:3,t:'Pass',txt:'J.Burrow pass for 3 yards.'},{s:24,e:12,y:12,t:'Rush',txt:'S.Perine rush for 12 yards.'},{s:12,e:1,y:11,t:'Pass',txt:'J.Burrow pass to IND 1.'},{s:1,e:0,y:1,t:'Rushing TD',sc:true,txt:'S.Perine left tackle for 1 yard, TOUCHDOWN.'}] },
+      { i:6, tm:'IND', res:'INT', desc:'2 plays, -2 yards, 0:42', yds:-2, plays:[{s:69,e:66,y:3,t:'Rush',txt:'J.Taylor rush for 3 yards.'},{s:66,e:71,y:-5,t:'Penalty',txt:'False start penalty (-5 yds).'},{s:71,e:31,y:-40,t:'INT Return',txt:'(Shotgun) A.Richardson pass intended for A.Dulin INTERCEPTED by J.Battle.'}] },
+      { i:7, tm:'CIN', res:'FG',  desc:'4 plays, -7 yards, 1:00', yds:-7, plays:[{s:31,e:28,y:3,t:'Rush',txt:'S.Perine rush to IND 28.'},{s:28,e:38,y:-10,t:'Penalty',txt:'Holding penalty (-10 yds).'},{s:38,e:0,y:56,t:'56yd FG Good',sc:true,txt:'E.McPherson 56 yard field goal is GOOD (W.Wagner snap, R.Rehkow hold).'}] },
+      { i:8, tm:'IND', res:'FG',  desc:'9 plays, 47 yards, 0:52', yds:47, plays:[{s:60,e:50,y:10,t:'Pass',txt:'A.Richardson pass for 10 yards.'},{s:50,e:42,y:8,t:'Pass',txt:'A.Richardson pass for 8 yards.'},{s:42,e:32,y:10,t:'Pass',txt:'A.Richardson pass for 10 yards.'},{s:32,e:23,y:9,t:'Pass',txt:'A.Richardson pass for 9 yards.'},{s:23,e:16,y:7,t:'Pass',txt:'A.Richardson pass for 7 yards.'},{s:16,e:13,y:3,t:'Pass',txt:'A.Richardson pass to CIN 13.'},{s:13,e:0,y:31,t:'FG Good',sc:true,txt:'S.Shrader 31 yard field goal is GOOD (L.Rhodes snap, R.Sanchez hold).'}] },
     ],
   };
 
@@ -222,11 +229,16 @@ function buildNflLivePbr() {
         currentMeta.away = { abbr:aRaw.team?.abbreviation||'AWY', name:aRaw.team?.displayName||'', score:parseInt(aRaw.score||'0',10)||0, color:aRaw.team?.color?'#'+aRaw.team.color:'#fb4f14' };
         currentMeta.clock = comp?.status?.type?.shortDetail || currentMeta.clock;
       }
+      if (d.gameInfo?.venue?.fullName) currentMeta.venue = d.gameInfo.venue.fullName;
       const raw = [...(d.drives?.previous||[])];
       if (d.drives?.current) raw.push({ ...d.drives.current, result:'LIVE' });
       const mapped = raw.slice(0,10).map((dr,i)=>({
-        i:i+1, tm:dr.team?.abbreviation||'NFL', res:dr.result||'LIVE', yds:dr.yards||0,
-        plays:(dr.plays||[]).filter(p=>p.start && Number.isFinite(p.start.yardsToEndzone) && !/timeout|warning|end period|kickoff/i.test(p.type?.text||'')).map(p=>({ s:p.start.yardsToEndzone, e:p.end?.yardsToEndzone??p.start.yardsToEndzone, y:p.statYardage||0, t:(p.type?.text||'Play').slice(0,22), sc:/touchdown|field goal good/i.test(p.type?.text||'') }))
+        i:i+1, tm:dr.team?.abbreviation||'NFL', res:dr.result||'LIVE', desc:dr.description||'', yds:dr.yards||0,
+        plays:(dr.plays||[]).filter(p=>p.start && Number.isFinite(p.start.yardsToEndzone) && !/timeout|warning|end period|kickoff/i.test(p.type?.text||'')).map(p=>({
+          s:p.start.yardsToEndzone, e:p.end?.yardsToEndzone??p.start.yardsToEndzone, y:p.statYardage||0,
+          t:(p.type?.text||'Play').slice(0,22), sc:/touchdown|field goal good/i.test(p.type?.text||''),
+          dd:p.start?.downDistanceText||'', clk:p.clock?.displayValue||'', q:p.period?.number||0, txt:p.text||''
+        }))
       })).filter(dr=>dr.plays.length>0);
       if (mapped.length) { driveObjs = compileDrives(mapped); st.actual = used; st.pollCount++; st.status = 'LIVE 200 · POLL #' + st.pollCount; }
     } catch (_) { st.actual = 'snapshot'; st.status = 'SNAPSHOT (12/26 LIVE)'; }
@@ -353,10 +365,12 @@ function buildNflLivePbr() {
     }
     opaque.push({ mesh:ballMesh, m:M4.trs(M4.create(), bp[0], bp[1]+0.4, bp[2], 0,0,0, 1.4,0.9,0.9), albedo:[0.62,0.30,0.14], emissive:cur.col.map(v=>v*0.5), rough:0.4 });
 
-    calloutPill.innerHTML = '<strong>Drive #' + cur.dr.i + ' · ' + cur.dr.tm + ' · ' + cur.dr.res + ' (' + cur.dr.yds + ' yds)</strong><span class="muted"> · ' + cur.dr.plays.length + ' plays · ' + cur.passArcs.length + ' pass arcs</span>';
-    hudPrimary.textContent = currentMeta.away.abbr + ' ' + currentMeta.away.score + '–' + currentMeta.home.score + ' ' + currentMeta.home.abbr + ' · ' + driveObjs.length + ' SEPARATED DRIVES';
-    hudSecondary.textContent = 'Orange: CIN · Blue: IND · Purple: INT · Wind ' + Math.round(st.windMph) + ' mph @ ' + Math.round(st.windDeg) + '° · ' + st.actual.toUpperCase();
-    if (cur.dr.res==='TD' && u>0.7) { bannerPill.textContent = 'TOUCHDOWN · DRIVE #' + cur.dr.i + ' ' + cur.dr.tm + ' (' + cur.dr.yds + ' YDS)'; bannerTop.style.opacity='1'; } else bannerTop.style.opacity='0';
+    const actPl = cur.dr.plays[Math.min(cur.dr.plays.length-1, Math.floor(u * cur.dr.plays.length))];
+    const plCtx = actPl ? ((actPl.q ? ('Q' + actPl.q + ' ' + (actPl.clk||'') + ' · ') : '') + (actPl.dd ? actPl.dd + ' · ' : '')) : '';
+    calloutPill.innerHTML = '<strong>Drive #' + cur.dr.i + ' · ' + cur.dr.tm + ' · ' + cur.dr.res + '</strong><span class="muted"> · ' + (cur.dr.desc || (cur.dr.yds + ' yds')) + '</span>';
+    hudPrimary.textContent = currentMeta.away.abbr + ' ' + currentMeta.away.score + '–' + currentMeta.home.score + ' ' + currentMeta.home.abbr + ' · ' + (currentMeta.venue||'Stadium') + ' · ' + plCtx + cur.dr.tm;
+    hudSecondary.textContent = (actPl && actPl.txt) ? actPl.txt : ('Drive #' + cur.dr.i + ' · ' + (cur.dr.desc || cur.dr.yds + ' yds') + ' · ' + st.actual.toUpperCase());
+    if (cur.dr.res==='TD' && u>0.7) { bannerPill.textContent = 'TD · ' + cur.dr.tm + ' (' + (cur.dr.desc || cur.dr.yds + ' YDS') + ') · ' + (actPl?.txt || '').slice(0,56).toUpperCase(); bannerTop.style.opacity='1'; } else bannerTop.style.opacity='0';
 
     updateCam(cur, dt);
     renderPbrFrame({

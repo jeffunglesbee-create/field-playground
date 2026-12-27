@@ -16,7 +16,7 @@ const OUT_DIR = path.resolve(__dirname, '..');
 // ============================================================================
 function buildMlbLivePbr() {
   const data = {
-    meta: { gamePk:'849804', ab:'F. Peralta vs J. Chourio', label:'MIL 2–3 TB · 849804' },
+    meta: { gamePk:'849804', pitcher:'F. Peralta (RHP)', batter:'J. Chourio (RHB)', ab:'F. Peralta (RHP) vs J. Chourio (RHB)', venue:'Tropicana Field', weather:'Dome · 72°F', inning:'Top 1 · 0 Outs', label:'MIL 2–3 TB · 849804' },
     pitches: [
       { ty:'FF', nm:'4-Seam FB', res:'Ball',          mph:96.9, x0:-3.559, y0:50.003, z0:5.467, vx:5.944,  vy:-141.018, vz:-2.263, ax:-9.679,  ay:32.143, az:-12.345, px:-2.049, pz:3.857 },
       { ty:'FF', nm:'4-Seam FB', res:'Called Strike', mph:95.7, x0:-3.336, y0:50.007, z0:5.270, vx:11.023, vy:-138.930, vz:-4.713, ax:-9.385,  ay:31.696, az:-12.426, px:0.062,  pz:2.723 },
@@ -25,12 +25,12 @@ function buildMlbLivePbr() {
       { ty:'FF', nm:'4-Seam FB', res:'In Play',       mph:97.5, x0:-3.341, y0:50.005, z0:5.342, vx:10.260, vy:-141.583, vz:-4.426, ax:-9.443,  ay:35.505, az:-10.469, px:-0.263, pz:3.075 },
     ],
     hits: [
-      { ev:'Double',  p:'B. Woodruff', b:'Y. Díaz',      dist:413, mph:111.4, la:19, cx:112.14, cy:49.60 },
-      { ev:'Flyout',  p:'C. Sulser',   b:'C. Yelich',    dist:385, mph:104.7, la:29, cx:120.95, cy:43.66 },
-      { ev:'Double',  p:'C. Sulser',   b:'J. Chourio',   dist:353, mph:99.0,  la:24, cx:176.91, cy:66.16 },
-      { ev:'Lineout', p:'R. Gasser',   b:'V. Mesa Jr.',  dist:349, mph:100.7, la:18, cx:100.15, cy:61.19 },
-      { ev:'Flyout',  p:'F. Peralta',  b:'J. Bauers',    dist:334, mph:94.3,  la:25, cx:51.23,  cy:86.56 },
-      { ev:'Lineout', p:'F. Peralta',  b:'S. Frelick',   dist:324, mph:90.7,  la:31, cx:38.76,  cy:105.27 },
+      { ev:'Double',  p:'B. Woodruff', b:'Y. Díaz',      dist:413, mph:111.4, la:19, cx:112.14, cy:49.60,  desc:'Yandy Díaz doubles (5) on a fly ball to center fielder Luis Lara. Cedric Mullins scores.' },
+      { ev:'Flyout',  p:'C. Sulser',   b:'C. Yelich',    dist:385, mph:104.7, la:29, cx:120.95, cy:43.66,  desc:'Christian Yelich flies out sharply to center fielder Jonny DeLuca.' },
+      { ev:'Double',  p:'C. Sulser',   b:'J. Chourio',   dist:353, mph:99.0,  la:24, cx:176.91, cy:66.16,  desc:'Jackson Chourio doubles (1) on a fly ball to right fielder Victor Mesa Jr. David Hamilton scores.' },
+      { ev:'Lineout', p:'R. Gasser',   b:'V. Mesa Jr.',  dist:349, mph:100.7, la:18, cx:100.15, cy:61.19,  desc:'Victor Mesa Jr. lines out sharply to center fielder Garrett Mitchell.' },
+      { ev:'Flyout',  p:'F. Peralta',  b:'J. Bauers',    dist:334, mph:94.3,  la:25, cx:51.23,  cy:86.56,  desc:'Jake Bauers flies out to left fielder Chandler Simpson.' },
+      { ev:'Lineout', p:'F. Peralta',  b:'S. Frelick',   dist:324, mph:90.7,  la:31, cx:38.76,  cy:105.27, desc:'Sal Frelick lines out to left fielder Chandler Simpson.' },
     ],
   };
 
@@ -75,20 +75,23 @@ function buildMlbLivePbr() {
     return { a: makeTextureFromCanvas(cA), n: makeTextureFromCanvas(cN) };
   }
 
-  function buildSbTex() {
+  function buildSbTex(meta, topMph, maxDist) {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 384;
     const g = c.getContext('2d');
     g.fillStyle = '#07101f'; g.fillRect(0,0,1024,384);
     g.strokeStyle = '#38bdf8'; g.lineWidth = 8; g.strokeRect(10,10,1004,364);
-    g.fillStyle = '#38bdf8'; g.font = '800 32px ui-monospace'; g.textAlign='left'; g.fillText('STATCAST v1.1 LIVE', 50, 74);
-    g.fillStyle = '#fbbf24'; g.textAlign='right'; g.fillText('MIL @ TB · 849804', 974, 74);
-    g.fillStyle = '#f8fafc'; g.font = '900 72px system-ui'; g.textAlign='center'; g.fillText('97.5 MPH  |  413 FT', 512, 212);
-    g.fillStyle = '#94a3b8'; g.font = '700 24px ui-monospace'; g.fillText('EXACT 9-PARAM KINEMATICS · RELAY SAVANT R2', 512, 316);
+    const title = ((meta?.awayAbbr||'MIL') + ' ' + (meta?.awayScore??2) + '–' + (meta?.homeScore??3) + ' ' + (meta?.homeAbbr||'TB') + ' · ' + (meta?.gamePk||'849804'));
+    g.fillStyle = '#38bdf8'; g.font = '800 30px ui-monospace'; g.textAlign='left'; g.fillText((meta?.venue||'TROPICANA FIELD').toUpperCase(), 48, 72);
+    g.fillStyle = '#fbbf24'; g.textAlign='right'; g.fillText(title, 976, 72);
+    g.fillStyle = '#f8fafc'; g.font = '900 70px system-ui'; g.textAlign='center';
+    g.fillText((topMph ? topMph.toFixed(1) : '97.5') + ' MPH  |  ' + (maxDist ? Math.round(maxDist) : 413) + ' FT', 512, 206);
+    g.fillStyle = '#94a3b8'; g.font = '700 24px ui-monospace';
+    g.fillText(((meta?.inning||'Top 1 · 0 Outs') + '  ·  ' + (meta?.weather||'Dome · 72°F') + '  ·  STATCAST v1.1').toUpperCase(), 512, 312);
     return makeTextureFromCanvas(c);
   }
 
   const bpTex = buildBallparkTex();
-  const sbTex = buildSbTex();
+  let sbTex = buildSbTex({ ...DATA.meta, awayAbbr:'MIL', homeAbbr:'TB', awayScore:2, homeScore:3 }, 97.5, 413);
   const groundMesh = makePlane(230, 190);
   const moundMesh = makeCylinder(0.85, 2.85, 0.26, 24);
   const boxMesh = makeBox(1,1,1);
@@ -112,8 +115,9 @@ function buildMlbLivePbr() {
     staticList.push({ mesh:boxMesh, m:M4.trs(M4.create(), x, 3.85, z, 0, am, 0, segW, 0.22, 1.3), albedo:[0.98,0.80,0.10], emissive:[0.3,0.22,0.02], rough:0.35 });
     staticList.push({ mesh:boxMesh, m:M4.trs(M4.create(), Math.sin(am)*(rad+8), 7.5, Math.cos(am)*(rad+8), -0.35, am, 0, segW+1, 10.5, 4.0), albedo:[0.10,0.14,0.22], rough:0.85, matType:4, crowdColA:[0.08,0.22,0.52], crowdColB:[0.86,0.72,0.18], crowdGrid:[36, 16] });
   }
+  const sbObj = { mesh:boxMesh, m:M4.trs(M4.create(), 0, 17, 133.9, 0,Math.PI,0, 33.6,12.6,0.3), texA:sbTex, matType:2, albedo:[1,1,1], emissive:[0.06,0.10,0.16], rough:0.25 };
   staticList.push({ mesh:boxMesh, m:M4.trs(M4.create(), 0, 17, 134.8, 0,0,0, 35.5,14.2,1.4), albedo:[0.06,0.08,0.13], rough:0.45, metal:0.4 });
-  staticList.push({ mesh:boxMesh, m:M4.trs(M4.create(), 0, 17, 133.9, 0,Math.PI,0, 33.6,12.6,0.3), texA:sbTex, matType:2, albedo:[1,1,1], emissive:[0.06,0.10,0.16], rough:0.25 });
+  staticList.push(sbObj);
 
   const ringMesh = makeCylinder(0.42, 0.42, 0.08, 24, true);
   const TOWERS = [[-65,42,40],[65,42,40],[-78,46,118],[78,46,118]];
@@ -190,7 +194,7 @@ function buildMlbLivePbr() {
 
   function updateBadges() {
     const sb = document.querySelector('.score-bug');
-    if (sb) sb.innerHTML = '<span class="swatch" style="background:#002d62"></span><strong>' + currentMeta.awayAbbr + ' ' + currentMeta.awayScore + '–' + currentMeta.homeScore + ' ' + currentMeta.homeAbbr + '</strong><span class="swatch" style="background:#38bdf8"></span><span class="muted">' + currentMeta.state + '</span>';
+    if (sb) sb.innerHTML = '<span class="swatch" style="background:#002d62"></span><strong>' + currentMeta.awayAbbr + ' ' + currentMeta.awayScore + '–' + currentMeta.homeScore + ' ' + currentMeta.homeAbbr + '</strong><span class="swatch" style="background:#38bdf8"></span><span class="muted">' + (currentMeta.inning || currentMeta.state) + '</span>';
     const prov = document.querySelector('.prov-strip');
     if (prov) {
       const sv = st.savantInfo ? (' · ' + st.savantInfo) : '';
@@ -250,12 +254,19 @@ function buildMlbLivePbr() {
         });
         if (ps.length) {
           pitchObjs = ps.map(compilePitch);
-          currentMeta.ab = (ab.matchup?.pitcher?.fullName||'Pitcher') + ' vs ' + (ab.matchup?.batter?.fullName||'Batter');
+          const ph = ab.matchup?.pitchHand?.code ? (' (' + ab.matchup.pitchHand.code + 'HP)') : '';
+          const bh = ab.matchup?.batSide?.code ? (' (' + ab.matchup.batSide.code + 'HB)') : '';
+          currentMeta.pitcher = (ab.matchup?.pitcher?.fullName||'Pitcher') + ph;
+          currentMeta.batter = (ab.matchup?.batter?.fullName||'Batter') + bh;
+          currentMeta.ab = currentMeta.pitcher + ' vs ' + currentMeta.batter;
+          currentMeta.inning = (ab.about?.halfInning ? (ab.about.halfInning[0].toUpperCase()+ab.about.halfInning.slice(1)+' '+ab.about.inning) : '') + (Number.isFinite(ab.count?.outs)?(' · '+ab.count.outs+' Outs'):'');
         }
       }
+      if (d.gameData?.venue?.name) currentMeta.venue = d.gameData.venue.name;
+      if (d.gameData?.weather?.condition) currentMeta.weather = d.gameData.weather.condition + (d.gameData.weather.temp ? (' · ' + d.gameData.weather.temp + '°F') : '');
       const hs = all.flatMap(p => {
         const ev = (p.playEvents||[]).find(e=>e.hitData?.totalDistance);
-        return ev ? [{ ev:p.result?.event||'Hit', p:p.matchup?.pitcher?.fullName||'', b:p.matchup?.batter?.fullName||'', dist:ev.hitData.totalDistance, mph:ev.hitData.launchSpeed, la:ev.hitData.launchAngle, cx:ev.hitData.coordinates?.coordX??125, cy:ev.hitData.coordinates?.coordY??80 }] : [];
+        return ev ? [{ ev:p.result?.event||'Hit', p:p.matchup?.pitcher?.fullName||'', b:p.matchup?.batter?.fullName||'', desc:p.result?.description||'', dist:ev.hitData.totalDistance, mph:ev.hitData.launchSpeed, la:ev.hitData.launchAngle, cx:ev.hitData.coordinates?.coordX??125, cy:ev.hitData.coordinates?.coordY??80 }] : [];
       }).sort((a,b)=>b.dist-a.dist).slice(0,6);
       if (hs.length) hitObjs = hs.map(compileHit);
       const lines = d.liveData?.linescore;
@@ -264,6 +275,12 @@ function buildMlbLivePbr() {
       currentMeta.awayScore = lines?.teams?.away?.runs ?? currentMeta.awayScore;
       currentMeta.homeScore = lines?.teams?.home?.runs ?? currentMeta.homeScore;
       currentMeta.state = d.gameData?.status?.abstractGameState || currentMeta.state;
+      const topMph = Math.max(0, ...pitchObjs.map(o => Number(o.p.mph)||0));
+      const maxDist = Math.max(0, ...hitObjs.map(o => Number(o.h.dist)||0));
+      const oldSb = sbObj.texA;
+      sbTex = buildSbTex(currentMeta, topMph, maxDist);
+      sbObj.texA = sbTex;
+      if (oldSb) gl.deleteTexture(oldSb);
       st.pollCount++;
       st.status = 'LIVE v1.1 200 · POLL #' + st.pollCount;
     } catch (_) { st.status = 'SNAPSHOT (849804)'; }
@@ -341,11 +358,13 @@ function buildMlbLivePbr() {
       const cur = hitObjs[st.idx];
       ball = cur.pts[Math.min(cur.pts.length-1, Math.floor(u*(cur.pts.length-1)))];
       opaque.push({ mesh:hitBallMesh, m:M4.trs(M4.create(), ball[0], ball[1], ball[2], 0,0,0, 1.4,1.4,1.4), albedo:[1,1,1], emissive:cur.col.map(v=>v*0.9), rough:0.2, castShadow:true });
+      if (cur.h.p) labels.push({ x:0.18, y:2.35, z:18.15, text:cur.h.p, cls:'cyan' });
+      if (cur.h.b) labels.push({ x:-0.98, y:2.08, z:0.05, text:cur.h.b, cls:'gold' });
       labels.push({ x:cur.tx*0.65, y:10, z:cur.tz*0.65, text:cur.h.b+' '+cur.h.ev+' · '+cur.h.dist+' ft ('+cur.h.mph+' mph)', cls:'gold' });
-      calloutPill.innerHTML = '<strong>' + cur.h.b + ' · ' + cur.h.ev + ' · ' + cur.h.dist + ' ft</strong><span class="muted"> · EV ' + cur.h.mph + ' mph · LA ' + cur.h.la + '°</span>';
-      hudPrimary.textContent = 'STATCAST v1.1 · ' + cur.h.dist + ' FT ' + cur.h.ev.toUpperCase() + ' vs ' + cur.h.p;
-      hudSecondary.textContent = (st.source==='relay_v1' ? 'Relay /mlb-stats/v1 returns 404 for /feed/live — use Direct statsapi v1.1!' : 'Direct statsapi.mlb.com/api/v1.1/game/' + currentMeta.gamePk + '/feed/live');
-      if (cur.h.dist>=400 && u>0.6) { bannerPill.textContent = cur.h.b.toUpperCase() + ' · ' + cur.h.dist + ' FT · ' + cur.h.mph + ' MPH EXIT VELO!'; bannerTop.style.opacity='1'; } else bannerTop.style.opacity='0';
+      calloutPill.innerHTML = '<strong>' + cur.h.b + ' · ' + cur.h.ev + ' · ' + cur.h.dist + ' ft</strong><span class="muted"> · ' + cur.h.mph + ' mph · LA ' + cur.h.la + '°</span>';
+      hudPrimary.textContent = (currentMeta.venue || 'Tropicana Field') + (currentMeta.weather ? (' · ' + currentMeta.weather) : '') + ' · ' + cur.h.dist + ' FT ' + cur.h.ev.toUpperCase();
+      hudSecondary.textContent = (st.source==='relay_v1' ? 'Relay /mlb-stats/v1 returns 404 for /feed/live — use Direct statsapi v1.1! · ' : '') + (cur.h.desc || ('Direct statsapi.mlb.com/api/v1.1/game/' + currentMeta.gamePk + '/feed/live'));
+      if (cur.h.dist>=400 && u>0.6) { bannerPill.textContent = cur.h.b.toUpperCase() + ' · ' + cur.h.dist + ' FT ' + cur.h.ev.toUpperCase() + ' · ' + cur.h.mph + ' MPH!'; bannerTop.style.opacity='1'; } else bannerTop.style.opacity='0';
     } else {
       pitchObjs.forEach((po, i) => {
         if (isSeq && i !== st.idx) return;
@@ -355,10 +374,12 @@ function buildMlbLivePbr() {
       const cur = pitchObjs[st.idx];
       ball = cur.pts[Math.min(cur.pts.length-1, Math.floor(u*(cur.pts.length-1)))];
       opaque.push({ mesh:ballMesh, m:M4.trs(M4.create(), ball[0], ball[1], ball[2], 0,0,0, 1.3,1.3,1.3), albedo:[0.98,0.98,1], emissive:cur.col.map(v=>v*0.8), rough:0.2 });
-      labels.push({ x:ball[0], y:ball[1]+0.35, z:ball[2], text:cur.p.ty+' '+cur.p.mph+' mph · '+cur.p.res, cls:cur.p.ty==='CH'?'cyan':'gold' });
-      calloutPill.innerHTML = '<strong>' + cur.p.nm + ' · ' + cur.p.mph + ' mph (' + cur.p.res + ')</strong><span class="muted"> · ' + currentMeta.ab + '</span>';
-      hudPrimary.textContent = 'DIRECT STATCAST v1.1 · ' + (isSeq?'PITCH-BY-PITCH':'9-PARAM TUNNEL') + ' (' + (st.idx+1) + '/' + pitchObjs.length + ')';
-      hudSecondary.textContent = st.source==='relay_v1' ? 'Relay MLB_STATS_API_BASE uses /api/v1 (404 on /feed/live) — rendering Direct v1.1 snapshot' : 'y0='+cur.p.y0+'ft · ax='+cur.p.ax+' · ay='+cur.p.ay+' · az='+cur.p.az;
+      labels.push({ x:0.18, y:2.35, z:18.15, text:currentMeta.pitcher || 'F. Peralta (RHP)', cls:'cyan' });
+      labels.push({ x:-0.98, y:2.08, z:0.05, text:currentMeta.batter || 'J. Chourio (RHB)', cls:'gold' });
+      labels.push({ x:ball[0], y:ball[1]+0.38, z:ball[2], text:cur.p.ty+' '+cur.p.mph+' mph · '+cur.p.res, cls:cur.p.ty==='CH'?'cyan':'gold' });
+      calloutPill.innerHTML = '<strong>' + cur.p.ty + ' ' + cur.p.mph + ' mph · ' + cur.p.res + '</strong><span class="muted"> · ' + currentMeta.ab + '</span>';
+      hudPrimary.textContent = (currentMeta.venue || 'Tropicana Field') + (currentMeta.weather ? (' · ' + currentMeta.weather) : '') + (currentMeta.inning ? (' · ' + currentMeta.inning) : '');
+      hudSecondary.textContent = st.source==='relay_v1' ? 'Relay MLB_STATS_API_BASE uses /api/v1 (404 on /feed/live) — rendering Direct v1.1 snapshot' : (isSeq?'Pitch-by-Pitch':'9-Param Tunnel') + ' (' + (st.idx+1) + '/' + pitchObjs.length + ') · ' + cur.p.nm + ' · y0=' + Number(cur.p.y0).toFixed(2) + 'ft';
       bannerTop.style.opacity = '0';
     }
 
