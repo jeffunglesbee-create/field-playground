@@ -301,6 +301,7 @@ function buildSoccerLivePbr() {
   }
 
   let currentMeta = DATA.meta;
+  window.__FIELD_CTX?.setGameId('espn:' + currentMeta.eventId);
   let shotObjs = DATA.events.map(compileShot);
   let knownIds = new Set(DATA.events.map(e => e.id));
   rebuildStadium(currentMeta);
@@ -629,6 +630,7 @@ function buildSoccerLivePbr() {
       const switching = opts.reset === true || meta.eventId !== currentMeta.eventId;
 
       currentMeta = meta;
+      if (meta.eventId) window.__FIELD_CTX?.setGameId('espn:' + meta.eventId);
       shotObjs = events.map(compileShot);
       knownIds = new Set(events.map(e => e.id));
       rebuildStadium(currentMeta);
@@ -980,6 +982,7 @@ function buildSoccerLivePbr() {
     }
     const sel = el('selMatch');
     if (sel && list.some(m => m.id === feedState.eventId)) sel.value = feedState.eventId;
+    if (feedState.eventId) window.__FIELD_CTX?.setGameId('espn:' + feedState.eventId);
     syncWs();
     if (feedState.dataSource === 'bsd') checkBsdContract();
     await fetchMatchSummary({ reset: true });
@@ -1027,6 +1030,7 @@ function buildSoccerLivePbr() {
     defaultWetness: 38,
     defaultBloom: 60,
     defaultDof: 50,
+    enableRelayContext: true,
     dataJson: JSON.stringify({ meta: fallbackMeta, events: fallbackEvents }),
     sceneScript,
   });

@@ -225,6 +225,7 @@ function buildNhlLivePbr() {
     }
     const lb = document.getElementById('btnLive');
     if (lb) { lb.textContent = st.live ? 'LIVE: ON' : 'REPLAY'; lb.classList.toggle('is-active', st.live); }
+    window.__FIELD_CTX?.setGameId('nhl:' + currentMeta.gameId);
   }
 
   function closeWs() { if (st.ws) { try { st.ws.close(); } catch (_) {} st.ws = null; } st.wsState = 'off'; }
@@ -556,6 +557,7 @@ function buildNhlLivePbr() {
     defaultWetness: 78,
     defaultBloom: 58,
     defaultDof: 48,
+    enableRelayContext: true,
     dataJson: JSON.stringify(data),
     sceneScript,
   });

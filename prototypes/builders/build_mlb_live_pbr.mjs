@@ -205,6 +205,7 @@ function buildMlbLivePbr() {
     }
     const lb = document.getElementById('btnLive');
     if (lb) { lb.textContent = st.live ? 'LIVE: ON' : 'REPLAY'; lb.classList.toggle('is-active', st.live); }
+    window.__FIELD_CTX?.setGameId('mlb:' + currentMeta.gamePk);
   }
 
   async function fetchSchedule() {
@@ -429,6 +430,7 @@ function buildMlbLivePbr() {
     defaultWetness: 46,
     defaultBloom: 58,
     defaultDof: 44,
+    enableRelayContext: true,
     dataJson: JSON.stringify(data),
     sceneScript,
   });

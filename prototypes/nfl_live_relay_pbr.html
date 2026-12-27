@@ -122,6 +122,31 @@
   .ins-lbl { display: flex; justify-content: space-between; align-items: center; }
   .ins-sec { border-top: 1px solid var(--border); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
   .ins-chk { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+  #toggleContext {
+    padding: 5px 10px; border: 1px solid rgba(56,189,248,0.38); background: rgba(56,189,248,0.08);
+    color: #bae6fd; font-weight: 600; border-radius: 7px;
+  }
+  #toggleContext:hover, #toggleContext.is-active { background: rgba(56,189,248,0.20); color: #fff; }
+  #contextDrawer {
+    position: absolute; top: 12px; right: 12px; z-index: 31;
+    width: 340px; max-width: calc(100% - 24px); max-height: calc(100% - 24px); overflow-y: auto;
+    border-radius: 10px; border: 1px solid var(--border); background: rgba(12,19,34,0.96); padding: 12px;
+    box-shadow: 0 18px 42px rgba(0,0,0,0.65); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    display: flex; flex-direction: column; gap: 10px; user-select: text;
+  }
+  .ctx-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 10.5px; }
+  .ctx-card {
+    background: rgba(22,33,53,0.72); border: 1px solid var(--border); border-radius: 7px;
+    padding: 8px 9px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .ctx-card-h { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 600; color: #e2e8f0; }
+  .ctx-type { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 5px; border-radius: 4px; background: rgba(56,189,248,0.16); color: #7dd3fc; }
+  .ctx-body { font-size: 11.5px; line-height: 1.45; color: #cbd5e1; white-space: pre-wrap; word-break: break-word; }
+  .ctx-kv { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: #cbd5e1; }
+  .ctx-warn { border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.08); color: #fde68a; }
+  .ctx-empty { color: var(--muted); font-size: 11.5px; line-height: 1.45; padding: 4px 0; }
+  .ctx-btn { padding: 2px 6px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg); color: var(--muted); font-size: 11px; }
+  .ctx-btn:hover { color: var(--fg); border-color: var(--primary); }
   select {
     background: var(--bg); color: var(--fg); border: 1px solid var(--border);
     border-radius: 5px; padding: 3px 6px; font: inherit;
@@ -188,6 +213,7 @@
         <button data-rmode="2" class="rmode-btn">Split A/B</button>
         <button data-rmode="1" class="rmode-btn">Flat Baseline</button>
       </div>
+      <button id="toggleContext" title="Fetch relay editorial &amp; archive context (/context/game/{id})">Context</button>
       <button id="toggleInspector">PBR Controls</button>
       <span id="fpsBadge" class="mono">-- fps</span>
     </div>
@@ -252,6 +278,17 @@
       <div class="ins-sec muted" style="font-size:11px;line-height:1.35;">
         Drag canvas to orbit · Scroll/pinch to zoom · Space to play/pause
       </div>
+    </aside>
+    <aside id="contextDrawer" class="hidden" aria-label="Game editorial and archive context">
+      <div class="ins-head">
+        <span>Relay Context Graph</span>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <button id="refreshContext" class="ctx-btn" title="Refresh /context/game/{id}">↻</button>
+          <button id="closeContext" style="padding:2px 6px;">✕</button>
+        </div>
+      </div>
+      <div id="contextMeta" class="ctx-meta mono"></div>
+      <div id="contextBody" style="display:flex;flex-direction:column;gap:8px;"><div class="ctx-empty">Open to load relay <code>/context/game/{id}</code> briefs, odds movement, drama summary, and series context where available.</div></div>
     </aside>
     <div id="errBox" class="hidden mono"></div>
   </main>
@@ -1136,8 +1173,155 @@
   window.addEventListener('pointerup', () => { draggingWipe = false; });
 
   const drawer = document.getElementById('inspectorDrawer');
-  document.getElementById('toggleInspector').addEventListener('click', () => drawer.classList.toggle('hidden'));
+  const ctxDrawer = document.getElementById('contextDrawer');
+  const ctxBtn = document.getElementById('toggleContext');
+  document.getElementById('toggleInspector').addEventListener('click', () => {
+    const opening = drawer.classList.contains('hidden');
+    drawer.classList.toggle('hidden');
+    if (opening && ctxDrawer) { ctxDrawer.classList.add('hidden'); if (ctxBtn) ctxBtn.classList.remove('is-active'); }
+  });
   document.getElementById('closeInspector').addEventListener('click', () => drawer.classList.add('hidden'));
+  if (ctxDrawer && ctxBtn) {
+    const ctxMeta = document.getElementById('contextMeta');
+    const ctxBody = document.getElementById('contextBody');
+    const ctxRefresh = document.getElementById('refreshContext');
+    const ctxClose = document.getElementById('closeContext');
+    const CTX_RELAY = 'https://field-relay-nba.jeffunglesbee.workers.dev';
+    const ctxCache = new Map();
+    const ctxState = { id: '', status: 'idle', data: null, error: '' };
+    const esc = (s) => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    function renderCtx() {
+      const id = ctxState.id || '—';
+      let badgeCls = 'p-proc', badgeTxt = 'IDLE';
+      if (ctxState.status === 'loading') { badgeCls = 'p-proc'; badgeTxt = 'LOADING…'; }
+      else if (ctxState.status === 'ok') { badgeCls = 'p-meas'; badgeTxt = (ctxState.data && ctxState.data._errors && ctxState.data._errors.length) ? 'PARTIAL (_ERRORS)' : 'RESOLVED'; }
+      else if (ctxState.status === 'unresolved') { badgeCls = 'p-inf'; badgeTxt = 'NO ARCHIVE ROW'; }
+      else if (ctxState.status === 'error') { badgeCls = 'p-inf'; badgeTxt = 'UNREACHABLE'; }
+      ctxMeta.innerHTML = '<span class="p-badge ' + badgeCls + '">' + badgeTxt + '</span>'
+        + '<span class="p-badge p-proc" title="Canonical relay context ID">' + esc(id) + '</span>'
+        + (ctxState.data && ctxState.data.id_form ? '<span class="muted">form: ' + esc(ctxState.data.id_form) + '</span>' : '');
+      if (ctxState.status === 'loading') {
+        ctxBody.innerHTML = '<div class="ctx-empty">Fetching <code>/context/game/' + esc(id) + '</code> from relay…</div>';
+        return;
+      }
+      if (ctxState.status === 'error') {
+        ctxBody.innerHTML = '<div class="ctx-card ctx-warn"><div class="ctx-card-h"><span>Relay unavailable</span></div><div class="ctx-body">' + esc(ctxState.error || 'Request failed') + '</div></div>';
+        return;
+      }
+      const d = ctxState.data;
+      if (!d) {
+        ctxBody.innerHTML = '<div class="ctx-empty">Open to fetch relay editorial briefs, odds movement, drama summary, and series context where available.</div>';
+        return;
+      }
+      const parts = [];
+      if (d._errors && d._errors.length) {
+        parts.push('<div class="ctx-card ctx-warn"><div class="ctx-card-h"><span>Partial relay response</span></div><div class="ctx-body">'
+          + d._errors.map(function(e){ return esc(e.source) + ': ' + esc(e.reason); }).join('\n') + '</div></div>');
+      }
+      if (d.game) {
+        const g = d.game;
+        const rows = [];
+        if (g.away || g.home) rows.push('<div class="ctx-kv"><span class="muted">Matchup</span><span>' + esc((g.away||'') + ' @ ' + (g.home||'')) + (g.date ? ' · ' + esc(g.date) : '') + '</span></div>');
+        if (g.home_score != null || g.away_score != null) rows.push('<div class="ctx-kv"><span class="muted">Archive Score</span><span>' + esc((g.away_score??'—') + '–' + (g.home_score??'—')) + '</span></div>');
+        if (g.lineMovement) {
+          const lm = g.lineMovement;
+          rows.push('<div class="ctx-kv"><span class="muted">Spread Move</span><span>' + esc(lm.spreadOpen??'—') + ' → ' + esc(lm.spreadClose??'—') + (lm.moved ? ' (moved)' : '') + '</span></div>');
+        }
+        if (g.drama_arc_parsed && typeof g.drama_arc_parsed === 'object') {
+          const da = g.drama_arc_parsed;
+          const summary = da.label || da.archetype || da.headline || (da.peak != null ? ('peak ' + da.peak) : '');
+          if (summary) rows.push('<div class="ctx-kv"><span class="muted">Drama Arc</span><span>' + esc(summary) + '</span></div>');
+        }
+        if (rows.length) parts.push('<div class="ctx-card"><div class="ctx-card-h"><span>Game &amp; Market Context</span><span class="ctx-type">archive</span></div>' + rows.join('') + '</div>');
+      }
+      const briefs = (d.archive && Array.isArray(d.archive.gameBriefs)) ? d.archive.gameBriefs : [];
+      if (briefs.length) {
+        briefs.forEach(function(b) {
+          const metaBits = [];
+          if (b.quality_score != null) metaBits.push('Q' + b.quality_score);
+          if (b.word_count) metaBits.push(b.word_count + 'w');
+          if (b.model) metaBits.push(b.model);
+          parts.push('<div class="ctx-card"><div class="ctx-card-h"><span class="ctx-type">' + esc(b.brief_type || 'brief') + '</span><span class="muted" style="font-size:10px;">' + esc(metaBits.join(' · ')) + '</span></div><div class="ctx-body">' + esc(b.brief_text || '') + '</div></div>');
+        });
+      }
+      if (d.archive && d.archive.slateBrief && d.archive.slateBrief.brief_text) {
+        parts.push('<div class="ctx-card"><div class="ctx-card-h"><span class="ctx-type">slate brief</span></div><div class="ctx-body">' + esc(d.archive.slateBrief.brief_text) + '</div></div>');
+      }
+      if (d.series && d.series.series) {
+        const sr = d.series.series;
+        const mg = Array.isArray(d.series.margins) ? d.series.margins.join(', ') : '';
+        parts.push('<div class="ctx-card"><div class="ctx-card-h"><span>Postseason Series</span><span class="ctx-type">series</span></div><div class="ctx-body">'
+          + esc(sr.title || sr.series_key || 'Active series') + (mg ? ('\nMargins: ' + esc(mg)) : '') + '</div></div>');
+      }
+      if (d.enrichment && d.enrichment.wcMatchup && d.enrichment.wcMatchup.brief_text) {
+        parts.push('<div class="ctx-card"><div class="ctx-card-h"><span class="ctx-type">wc matchup</span></div><div class="ctx-body">' + esc(d.enrichment.wcMatchup.brief_text) + '</div></div>');
+      }
+      if (d.bracketDelta && typeof d.bracketDelta === 'object') {
+        parts.push('<div class="ctx-card"><div class="ctx-card-h"><span class="ctx-type">bracket delta</span></div><div class="ctx-body">' + esc(JSON.stringify(d.bracketDelta)) + '</div></div>');
+      }
+      if (!parts.length) {
+        const reason = d.resolved === false
+          ? ('No archive row for <code>' + esc(id) + '</code> yet (<code>id_form: ' + esc(d.id_form || 'unknown') + '</code>).')
+          : ('Archive row resolved for <code>' + esc(id) + '</code>, with no stored journalism briefs yet.');
+        parts.push('<div class="ctx-empty">' + reason + '</div>');
+      }
+      ctxBody.innerHTML = parts.join('');
+    }
+    async function loadCtx(force) {
+      if (!ctxState.id) { ctxState.status = 'idle'; renderCtx(); return; }
+      if (!force && ctxCache.has(ctxState.id)) {
+        const cached = ctxCache.get(ctxState.id);
+        ctxState.data = cached;
+        ctxState.status = cached.resolved || (cached.archive && cached.archive.gameBriefs && cached.archive.gameBriefs.length) ? 'ok' : 'unresolved';
+        renderCtx();
+        return;
+      }
+      const reqId = ctxState.id;
+      ctxState.status = 'loading'; ctxState.error = ''; renderCtx();
+      try {
+        const r = await fetch(CTX_RELAY + '/context/game/' + encodeURIComponent(reqId), { cache: force ? 'no-cache' : 'default' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json();
+        if (ctxState.id !== reqId) return;
+        ctxState.data = j;
+        ctxState.status = (j.resolved || (j.archive && j.archive.gameBriefs && j.archive.gameBriefs.length)) ? 'ok' : 'unresolved';
+        if (!j._errors || !j._errors.length) ctxCache.set(reqId, j);
+      } catch (e) {
+        if (ctxState.id !== reqId) return;
+        ctxState.data = null; ctxState.status = 'error'; ctxState.error = String(e && e.message || e);
+      }
+      renderCtx();
+    }
+    const openCtx = () => {
+      drawer.classList.add('hidden');
+      ctxDrawer.classList.remove('hidden');
+      ctxBtn.classList.add('is-active');
+      loadCtx(false);
+    };
+    const closeCtx = () => {
+      ctxDrawer.classList.add('hidden');
+      ctxBtn.classList.remove('is-active');
+    };
+    ctxBtn.addEventListener('click', () => {
+      if (ctxDrawer.classList.contains('hidden')) openCtx(); else closeCtx();
+    });
+    ctxClose.addEventListener('click', closeCtx);
+    ctxRefresh.addEventListener('click', () => loadCtx(true));
+    window.__FIELD_CTX = {
+      setGameId: (newId) => {
+        const clean = newId ? String(newId) : '';
+        if (clean === ctxState.id) return;
+        ctxState.id = clean; ctxState.data = null; ctxState.error = '';
+        ctxState.status = ctxCache.has(clean) ? (ctxCache.get(clean).resolved ? 'ok' : 'unresolved') : 'idle';
+        if (!ctxDrawer.classList.contains('hidden')) loadCtx(false);
+        else renderCtx();
+      },
+      open: openCtx,
+      close: closeCtx,
+      refresh: () => loadCtx(true),
+      getState: () => ({ id: ctxState.id, status: ctxState.status, resolved: Boolean(ctxState.data && ctxState.data.resolved), briefCount: (ctxState.data && ctxState.data.archive && Array.isArray(ctxState.data.archive.gameBriefs)) ? ctxState.data.archive.gameBriefs.length : 0 }),
+    };
+  }
   const bindSlider = (id, vid, fmt, fn) => {
     const el = document.getElementById(id), v = document.getElementById(vid);
     if (!el) return;
@@ -1848,6 +2032,7 @@
     }
     const lb = document.getElementById('btnLive');
     if (lb) { lb.textContent = st.live ? 'LIVE: ON' : 'REPLAY'; lb.classList.toggle('is-active', st.live); }
+    window.__FIELD_CTX?.setGameId('espn:' + currentMeta.eventId);
   }
 
   function closeWs() { if (st.ws) { try { st.ws.close(); } catch (_) {} st.ws = null; } st.wsState = 'off'; }

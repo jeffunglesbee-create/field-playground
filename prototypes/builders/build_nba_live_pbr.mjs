@@ -217,6 +217,7 @@ function buildNbaLivePbr() {
     }
     const lb = document.getElementById('btnLive');
     if (lb) { lb.textContent = st.live ? 'LIVE: ON' : 'REPLAY'; lb.classList.toggle('is-active', st.live); }
+    window.__FIELD_CTX?.setGameId('espn:' + currentMeta.eventId);
   }
 
   function closeWs() { if (st.ws) { try { st.ws.close(); } catch (_) {} st.ws = null; } st.wsState = 'off'; }
@@ -457,6 +458,7 @@ function buildNbaLivePbr() {
     defaultWetness: 74,
     defaultBloom: 56,
     defaultDof: 44,
+    enableRelayContext: true,
     dataJson: JSON.stringify(data),
     sceneScript,
   });
