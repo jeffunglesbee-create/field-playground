@@ -943,11 +943,23 @@ function buildSoccerLivePbr() {
         });
       }
 
-      if (st.prevShot && st.switchAge < 0.90) {
-        const gf = 1 - easeInOutCubic(st.switchAge / 0.90);
-        trans.push({ mesh: st.prevShot.tube, albedo: st.prevShot.col, emissive: st.prevShot.col.map(v=>v*0.9), rough: 0.2, alpha: 0.44 * gf, additive: true });
+      const ggP = window.__FIELD_GG ? window.__FIELD_GG.getPrefs() : { trail: true, pressure: false };
+      if (ggP.pressure) {
+        const upTo = Math.min(pool.length - 1, st.idx);
+        for (let pi = 0; pi <= upTo; pi++) {
+          const pe = pool[pi].ev;
+          const pCol = pe.side === 'home' ? [0.22, 0.74, 0.97] : [0.97, 0.44, 0.44];
+          const pRad = 2.6 + (pe.xg || 0.08) * 6.5;
+          trans.push({ mesh: discMesh, m: M4.trs(M4.create(), pe.from[0], 0.025, pe.from[1], 0,0,0, pRad, 1, pRad), albedo: pCol, emissive: pCol.map(v=>v*0.55), rough: 0.4, alpha: 0.16 + Math.min(0.18, (pe.xg||0.08)*0.45), additive: true });
+        }
       }
-      trans.push({ mesh: cur.tube, albedo: cur.col, emissive: cur.col.map(v=>v*1.75*vis), rough: 0.2, alpha: 0.82*vis, additive: true });
+      if (ggP.trail) {
+        if (st.prevShot && st.switchAge < 0.90) {
+          const gf = 1 - easeInOutCubic(st.switchAge / 0.90);
+          trans.push({ mesh: st.prevShot.tube, albedo: st.prevShot.col, emissive: st.prevShot.col.map(v=>v*0.9), rough: 0.2, alpha: 0.44 * gf, additive: true });
+        }
+        trans.push({ mesh: cur.tube, albedo: cur.col, emissive: cur.col.map(v=>v*1.75*vis), rough: 0.2, alpha: 0.82*vis, additive: true });
+      }
       const rCone = (0.55 + cur.ev.xg * 1.8) * (0.38 + 0.62 * enterT);
       trans.push({ mesh: coneMesh, m: M4.trs(M4.create(), fx, 1.6, fz, 0,0,0, rCone, 1.0, rCone), albedo: cur.col, emissive: cur.col.map(v=>v*1.1*vis), rough: 0.2, alpha: 0.22*vis, additive: true, doubleSided: true });
       opaque.push({ mesh: discMesh, m: M4.trs(M4.create(), fx, 0.04, fz, 0,0,0, rCone*1.2, 1, rCone*1.2), albedo: cur.col, emissive: cur.col.map(v=>v*1.1*vis), rough: 0.2 });
@@ -1004,7 +1016,54 @@ function buildSoccerLivePbr() {
       focusDist: st.mode === 'all' ? null : socFocus,
     });
     projectLabels(labels);
+    if (window.__FIELD_GG) {
+      const sig = pool.length + ':' + (pool[0]?.ev?.id || '') + ':' + currentMeta.home.abbr + ':' + currentMeta.away.abbr + ':' + (feedState.source === 'live-espn' ? 'live' : 'snap');
+      if (sig !== st.ggSig) { st.ggSig = sig; syncSoccerGameGraph(pool); }
+      window.__FIELD_GG.updatePlayhead(st.idx, st.t / dur);
+    }
     requestAnimationFrame(tick);
+  }
+
+  function syncSoccerGameGraph(pool) {
+    if (!window.__FIELD_GG || !pool || !pool.length) return;
+    let hCum = 0, aCum = 0;
+    const pts = pool.map((s) => {
+      const ev = s.ev;
+      if (ev.side === 'home') hCum += (ev.xg || 0.06);
+      else aCum += (ev.xg || 0.06);
+      const kind = ev.outcome === 'goal' ? 'goal' : (ev.outcome === 'woodwork' ? 'woodwork' : (ev.outcome === 'saved' ? 'save' : 'shot'));
+      return {
+        homeCum: hCum, awayCum: aCum, kind, isHome: ev.side === 'home',
+        label: ev.label,
+        tip: ev.label + ' · ' + ev.actor + ' · ' + ev.outcome.toUpperCase() + ' (' + (ev.xg || 0).toFixed(2) + ' mxG)',
+      };
+    });
+    const isLive = feedState.source === 'live-espn';
+    window.__FIELD_GG.setSeries({
+      points: pts,
+      homeStroke: '#38bdf8', homeFill: 'rgba(56,189,248,0.24)',
+      awayStroke: '#f87171', awayFill: 'rgba(248,113,113,0.24)',
+      provHtml: '<span class="gg-chip">' + (isLive ? 'SPATIAL: ESPN LIVE' : 'SPATIAL: SNAPSHOT') + ' · xG: MODELLED (mxG)</span>',
+      onJump: (i) => advanceSocShot(getActivePool(), i, false),
+      statsAt: (idx) => {
+        const up = Math.min(pool.length - 1, Math.max(0, idx));
+        let hSh = 0, aSh = 0, hSot = 0, aSot = 0, hXg = 0, aXg = 0;
+        for (let i = 0; i <= up; i++) {
+          const ev = pool[i].ev;
+          const onT = ev.outcome === 'goal' || ev.outcome === 'saved';
+          if (ev.side === 'home') { hSh++; hXg += ev.xg || 0; if (onT) hSot++; }
+          else { aSh++; aXg += ev.xg || 0; if (onT) aSot++; }
+        }
+        const tot = hSh + aSh;
+        const hTilt = tot ? Math.round((hSh / tot) * 100) : 50;
+        return {
+          leftHtml: '<span class="gg-chip"><strong style="color:#38bdf8;">' + currentMeta.home.abbr + '</strong> ' + hXg.toFixed(2) + ' mxG · ' + hSh + ' sh (' + hSot + ' SOT)</span>'
+            + '<span class="gg-chip"><strong style="color:#f87171;">' + currentMeta.away.abbr + '</strong> ' + aXg.toFixed(2) + ' mxG · ' + aSh + ' sh (' + aSot + ' SOT)</span>'
+            + '<span class="gg-chip">TILT ' + hTilt + '/' + (100 - hTilt) + '%</span>',
+          rightHtml: '',
+        };
+      },
+    });
   }
 
   // Boot: read URL params, fetch scoreboard + live summary, start 15s polling
@@ -1019,6 +1078,7 @@ function buildSoccerLivePbr() {
 
   updateHeaderBadge();
   setCamBtn('box');
+  window.__FIELD_GG?.onViewChange((v) => setCamBtn(v === '2d' ? 'top' : 'box'));
   requestAnimationFrame(tick);
 
   (async () => {
@@ -1080,6 +1140,7 @@ function buildSoccerLivePbr() {
     defaultBloom: 60,
     defaultDof: 50,
     enableRelayContext: true,
+    enableGameGraph: true,
     dataJson: JSON.stringify({ meta: fallbackMeta, events: fallbackEvents }),
     sceneScript,
   });

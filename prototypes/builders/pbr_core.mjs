@@ -15,6 +15,7 @@ export function buildBroadcastPbrHtml({
   defaultExposure = 110,
   defaultDof = 52,
   enableRelayContext = false,
+  enableGameGraph = false,
   dataJson,
   sceneScript,
 }) {
@@ -188,6 +189,57 @@ export function buildBroadcastPbrHtml({
   .ctx-empty { color: var(--muted); font-size: 11.5px; line-height: 1.45; padding: 4px 0; }
   .ctx-btn { padding: 2px 6px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg); color: var(--muted); font-size: 11px; }
   .ctx-btn:hover { color: var(--fg); border-color: var(--primary); }
+  #toggleLayers {
+    padding: 5px 9px; border: 1px solid var(--border); background: var(--bg); color: var(--fg);
+    font-weight: 600; border-radius: 7px;
+  }
+  #toggleLayers:hover, #toggleLayers.is-active { background: var(--card2); border-color: var(--primary); color: #fff; }
+  .view-btn, .q-btn { padding: 3px 8px; font-weight: 600; }
+  .view-btn.is-active, .q-btn.is-active { background: var(--primary); color: var(--primary-fg); font-weight: 700; }
+  #layersDrawer {
+    position: absolute; top: 12px; right: 12px; z-index: 32;
+    width: 248px; max-width: calc(100% - 24px); max-height: calc(100% - 24px); overflow-y: auto;
+    border-radius: 10px; border: 1px solid var(--border); background: rgba(12,19,34,0.96); padding: 11px 12px;
+    box-shadow: 0 18px 42px rgba(0,0,0,0.65); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  #gameGraphStrip {
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 5px 8px 4px; border-radius: 7px;
+    background: rgba(8,13,23,0.92); border: 1px solid var(--border);
+  }
+  .gg-stats {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 6px; font-size: 10.5px; line-height: 1.25;
+  }
+  .gg-side { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .gg-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border);
+    background: rgba(22,33,53,0.85); color: #e2e8f0; white-space: nowrap;
+  }
+  .gg-chip-div { border-color: rgba(192,132,252,0.48); background: rgba(126,34,206,0.20); color: #e9d5ff; }
+  .gg-canvas-wrap { position: relative; width: 100%; height: 42px; cursor: pointer; }
+  #ggCanvas { display: block; width: 100%; height: 42px; border-radius: 4px; }
+  #ggTooltip {
+    pointer-events: none; position: absolute; bottom: 70px; transform: translateX(-50%);
+    padding: 2px 7px; border-radius: 4px; font-size: 10.5px; white-space: nowrap;
+    background: rgba(11,18,32,0.96); border: 1px solid rgba(56,189,248,0.50); color: #f8fafc;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.55); z-index: 40; display: none;
+  }
+  #cinemaHint {
+    position: fixed; top: 10px; right: 12px; z-index: 60; display: none;
+    padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    background: rgba(11,18,32,0.80); border: 1px solid rgba(148,163,184,0.4); color: #e2e8f0;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); cursor: pointer;
+  }
+  body.cinema-mode header, body.cinema-mode footer, body.cinema-mode #telemetryHud,
+  body.cinema-mode #labelsLayer, body.cinema-mode #inspectorDrawer,
+  body.cinema-mode #contextDrawer, body.cinema-mode #layersDrawer,
+  body.cinema-mode #playProgress { display: none !important; }
+  body.cinema-mode #cinemaHint { display: inline-flex; }
+  body.hide-hud #telemetryHud { display: none !important; }
+  body.hide-scoreboard .score-bug { display: none !important; }
   select {
     background: var(--bg); color: var(--fg); border: 1px solid var(--border);
     border-radius: 5px; padding: 3px 6px; font: inherit;
@@ -254,6 +306,7 @@ export function buildBroadcastPbrHtml({
         <button data-rmode="2" class="rmode-btn">Split A/B</button>
         <button data-rmode="1" class="rmode-btn">Flat Baseline</button>
       </div>
+      ${enableGameGraph ? '<div class="seg" role="group" aria-label="View dimension"><button data-view="2d" class="view-btn">2D</button><button data-view="3d" class="view-btn is-active">3D</button></div><button id="toggleLayers" title="Layers &amp; quality (press H to hide HUD)">⚙</button>' : ''}
       ${enableRelayContext ? '<button id="toggleContext" title="Fetch relay editorial &amp; archive context (/context/game/{id})">Context</button>' : ''}
       <button id="toggleInspector">PBR Controls</button>
       <span id="fpsBadge" class="mono">-- fps</span>
@@ -328,10 +381,46 @@ export function buildBroadcastPbrHtml({
       <div id="contextMeta" class="ctx-meta mono"></div>
       <div id="contextBody" style="display:flex;flex-direction:column;gap:8px;"><div class="ctx-empty">Open to load relay <code>/context/game/{id}</code> briefs, odds movement, drama summary, and series context where available.</div></div>
     </aside>` : ''}
+    ${enableGameGraph ? `<aside id="layersDrawer" class="hidden" aria-label="Layers and quality settings">
+      <div class="ins-head">
+        <span>Layers &amp; Quality</span>
+        <button id="closeLayers" style="padding:2px 6px;">✕</button>
+      </div>
+      <div class="ins-sec" style="border-top:none;padding-top:0;">
+        <label class="ins-chk"><span class="muted">GameGraph Sparkline</span><input id="lyrGraph" type="checkbox" checked /></label>
+        <label class="ins-chk"><span class="muted">Ball / Puck Trail</span><input id="lyrTrail" type="checkbox" checked /></label>
+        <label class="ins-chk"><span class="muted">Pressure / Zone Map</span><input id="lyrPressure" type="checkbox" /></label>
+        <label class="ins-chk"><span class="muted">3D Player Labels</span><input id="lyrLabels" type="checkbox" checked /></label>
+        <label class="ins-chk"><span class="muted">Telemetry HUD</span><input id="lyrHud" type="checkbox" checked /></label>
+        <label class="ins-chk"><span class="muted">Scoreboard</span><input id="lyrScore" type="checkbox" checked /></label>
+      </div>
+      <div class="ins-sec">
+        <div class="muted" style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;">Render Quality</div>
+        <div class="seg" style="justify-content:space-between;">
+          <button data-q="low" class="q-btn" style="flex:1;">Low</button>
+          <button data-q="med" class="q-btn" style="flex:1;">Med</button>
+          <button data-q="high" class="q-btn is-active" style="flex:1;">High</button>
+        </div>
+      </div>
+      <div class="ins-sec muted" style="display:block;font-size:11px;line-height:1.4;">
+        Press <strong style="color:var(--fg);">H</strong> to hide all HUD · Click any point on the GameGraph to jump
+      </div>
+    </aside>
+    <button id="cinemaHint" title="Press H or click to show controls">Show HUD (H)</button>` : ''}
     <div id="errBox" class="hidden mono"></div>
   </main>
 
   <footer>
+    ${enableGameGraph ? `<div id="gameGraphStrip">
+      <div class="gg-stats mono">
+        <div id="ggStatLeft" class="gg-side"></div>
+        <div id="ggStatRight" class="gg-side"></div>
+      </div>
+      <div class="gg-canvas-wrap">
+        <canvas id="ggCanvas"></canvas>
+        <div id="ggTooltip" class="mono"></div>
+      </div>
+    </div>` : ''}
     <div class="tr-row1">
       <button id="btnPlay" title="Play / Pause (Space)">❚❚</button>
       <div class="scrub-wrap">
@@ -1130,7 +1219,7 @@ export function buildBroadcastPbrHtml({
 
   let rtScene=null, rtBloomA=null, rtBloomB=null, curW=0, curH=0;
   function ensureSize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, ui.dprCap || 2);
     const w = Math.max(2, Math.floor(canvas.clientWidth * dpr));
     const h = Math.max(2, Math.floor(canvas.clientHeight * dpr));
     if (w === curW && h === curH) return;
@@ -1334,6 +1423,7 @@ export function buildBroadcastPbrHtml({
         ctxState.data = j;
         ctxState.status = (j.resolved || (j.archive && j.archive.gameBriefs && j.archive.gameBriefs.length)) ? 'ok' : 'unresolved';
         if (!j._errors || !j._errors.length) ctxCache.set(reqId, j);
+        window.__FIELD_GG?.setContextData(j);
       } catch (e) {
         if (ctxState.id !== reqId) return;
         ctxState.data = null; ctxState.status = 'error'; ctxState.error = String(e && e.message || e);
@@ -1342,6 +1432,8 @@ export function buildBroadcastPbrHtml({
     }
     const openCtx = () => {
       drawer.classList.add('hidden');
+      document.getElementById('layersDrawer')?.classList.add('hidden');
+      document.getElementById('toggleLayers')?.classList.remove('is-active');
       ctxDrawer.classList.remove('hidden');
       ctxBtn.classList.add('is-active');
       loadCtx(false);
@@ -1360,14 +1452,252 @@ export function buildBroadcastPbrHtml({
         const clean = newId ? String(newId) : '';
         if (clean === ctxState.id) return;
         ctxState.id = clean; ctxState.data = null; ctxState.error = '';
-        ctxState.status = ctxCache.has(clean) ? (ctxCache.get(clean).resolved ? 'ok' : 'unresolved') : 'idle';
-        if (!ctxDrawer.classList.contains('hidden')) loadCtx(false);
+        if (ctxCache.has(clean)) {
+          const cached = ctxCache.get(clean);
+          ctxState.data = cached;
+          ctxState.status = cached.resolved ? 'ok' : 'unresolved';
+          window.__FIELD_GG?.setContextData(cached);
+        } else {
+          ctxState.status = 'idle';
+          window.__FIELD_GG?.setContextData(null);
+        }
+        if (!ctxDrawer.classList.contains('hidden') || window.__FIELD_GG) loadCtx(false);
         else renderCtx();
       },
       open: openCtx,
       close: closeCtx,
       refresh: () => loadCtx(true),
       getState: () => ({ id: ctxState.id, status: ctxState.status, resolved: Boolean(ctxState.data && ctxState.data.resolved), briefCount: (ctxState.data && ctxState.data.archive && Array.isArray(ctxState.data.archive.gameBriefs)) ? ctxState.data.archive.gameBriefs.length : 0 }),
+    };
+  }
+  const ggStrip = document.getElementById('gameGraphStrip');
+  const layersDrawer = document.getElementById('layersDrawer');
+  const layersBtn = document.getElementById('toggleLayers');
+  if (ggStrip && layersDrawer && layersBtn) {
+    const PREF_KEY = 'field.pbr.prefs.v1';
+    const defPrefs = { graph: true, trail: true, pressure: false, labels: true, hud: true, scoreboard: true, view: '3d', quality: 'high' };
+    let prefs = { ...defPrefs };
+    try { const raw = localStorage.getItem(PREF_KEY); if (raw) Object.assign(prefs, JSON.parse(raw)); } catch (_) {}
+    const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (_) {} };
+    const ggCanvas = document.getElementById('ggCanvas');
+    const ggTip = document.getElementById('ggTooltip');
+    const ggLeft = document.getElementById('ggStatLeft');
+    const ggRight = document.getElementById('ggStatRight');
+    const ggEsc = (s) => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const ggState = {
+      series: null, ctxData: null, idx: 0, frac: 0, cinema: false,
+      lastKey: '', hoverIdx: -1, onViewChange: null,
+    };
+    const applyQuality = (q) => {
+      prefs.quality = (q === 'low' || q === 'med') ? q : 'high';
+      if (prefs.quality === 'low') { ui.dprCap = 1.0; ui.dofOn = false; ui.shadowsOn = false; }
+      else if (prefs.quality === 'med') { ui.dprCap = 1.5; ui.dofOn = false; ui.shadowsOn = true; }
+      else { ui.dprCap = 2.0; ui.dofOn = true; ui.shadowsOn = true; }
+      const cd = document.getElementById('chkDof'), cs = document.getElementById('chkShadows');
+      if (cd) cd.checked = ui.dofOn;
+      if (cs) cs.checked = ui.shadowsOn;
+      document.querySelectorAll('.q-btn').forEach(b => b.classList.toggle('is-active', b.dataset.q === prefs.quality));
+      savePrefs();
+    };
+    const applyPrefs = () => {
+      ggStrip.classList.toggle('hidden', !prefs.graph);
+      ui.labelsOn = Boolean(prefs.labels);
+      if (!ui.labelsOn) labelsLayer.innerHTML = '';
+      const cl = document.getElementById('chkLabels'); if (cl) cl.checked = ui.labelsOn;
+      document.body.classList.toggle('hide-hud', !prefs.hud);
+      document.body.classList.toggle('hide-scoreboard', !prefs.scoreboard);
+      const mapIds = { lyrGraph:'graph', lyrTrail:'trail', lyrPressure:'pressure', lyrLabels:'labels', lyrHud:'hud', lyrScore:'scoreboard' };
+      for (const [elId, pk] of Object.entries(mapIds)) {
+        const el = document.getElementById(elId); if (el) el.checked = Boolean(prefs[pk]);
+      }
+      document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('is-active', b.dataset.view === prefs.view));
+      applyQuality(prefs.quality);
+    };
+    const setView = (v) => {
+      prefs.view = v === '2d' ? '2d' : '3d';
+      document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('is-active', b.dataset.view === prefs.view));
+      savePrefs();
+      if (typeof ggState.onViewChange === 'function') ggState.onViewChange(prefs.view);
+    };
+    const setCinema = (on) => {
+      ggState.cinema = Boolean(on);
+      document.body.classList.toggle('cinema-mode', ggState.cinema);
+    };
+    layersBtn.addEventListener('click', () => {
+      const opening = layersDrawer.classList.contains('hidden');
+      layersDrawer.classList.toggle('hidden');
+      layersBtn.classList.toggle('is-active', opening);
+      if (opening) {
+        drawer.classList.add('hidden');
+        if (ctxDrawer) { ctxDrawer.classList.add('hidden'); if (ctxBtn) ctxBtn.classList.remove('is-active'); }
+      }
+    });
+    document.getElementById('closeLayers')?.addEventListener('click', () => { layersDrawer.classList.add('hidden'); layersBtn.classList.remove('is-active'); });
+    document.getElementById('toggleInspector')?.addEventListener('click', () => {
+      layersDrawer.classList.add('hidden'); layersBtn.classList.remove('is-active');
+    });
+    document.getElementById('cinemaHint')?.addEventListener('click', () => setCinema(false));
+    for (const [elId, pk] of Object.entries({ lyrGraph:'graph', lyrTrail:'trail', lyrPressure:'pressure', lyrLabels:'labels', lyrHud:'hud', lyrScore:'scoreboard' })) {
+      document.getElementById(elId)?.addEventListener('change', (e) => { prefs[pk] = e.target.checked; savePrefs(); applyPrefs(); ggState.lastKey = ''; drawGG(); });
+    }
+    document.querySelectorAll('.q-btn').forEach(b => b.addEventListener('click', () => applyQuality(b.dataset.q)));
+    document.querySelectorAll('.view-btn').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+    window.addEventListener('keydown', (e) => {
+      if ((e.key === 'h' || e.key === 'H') && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') {
+        e.preventDefault(); setCinema(!ggState.cinema);
+      }
+    });
+
+    function buildCtxSummary() {
+      const d = ggState.ctxData;
+      if (!d) return { chip: '', hasMarker: false, note: '' };
+      if (d.resolved === false) return { chip: '<span class="gg-chip">CTX: NO ARCHIVE ROW</span>', hasMarker: false, note: '' };
+      const bits = [];
+      if (d.game && d.game.lineMovement) {
+        const lm = d.game.lineMovement;
+        bits.push('LINE ' + (lm.spreadOpen ?? '—') + '→' + (lm.spreadClose ?? '—') + (lm.moved ? ' MOVED' : ''));
+      }
+      if (d.game && d.game.drama_arc_parsed) {
+        const da = d.game.drama_arc_parsed;
+        if (da.archetype || da.label) bits.push(da.archetype || da.label);
+      }
+      const briefs = (d.archive && Array.isArray(d.archive.gameBriefs)) ? d.archive.gameBriefs.length : 0;
+      if (briefs) bits.push(briefs + ' BRIEF' + (briefs > 1 ? 'S' : ''));
+      if (d._errors && d._errors.length) bits.push('PARTIAL');
+      if (!bits.length) return { chip: '<span class="gg-chip">CTX: RESOLVED</span>', hasMarker: false, note: '' };
+      return {
+        chip: '<span class="gg-chip gg-chip-div">' + ggEsc(bits.join(' · ')) + '</span>',
+        hasMarker: true,
+        note: bits.join(' · '),
+      };
+    }
+
+    function drawGG() {
+      const s = ggState.series;
+      if (!s || !s.points || !s.points.length || !prefs.graph) return;
+      const pts = s.points;
+      const n = pts.length;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = Math.max(120, ggCanvas.clientWidth || 640);
+      const cssH = 42;
+      if (ggCanvas.width !== Math.round(cssW * dpr) || ggCanvas.height !== Math.round(cssH * dpr)) {
+        ggCanvas.width = Math.round(cssW * dpr); ggCanvas.height = Math.round(cssH * dpr);
+      }
+      const g = ggCanvas.getContext('2d');
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, cssW, cssH);
+
+      // Subtle midline + end-to-end rails
+      g.fillStyle = 'rgba(15,23,42,0.72)'; g.fillRect(0, 0, cssW, cssH);
+      g.strokeStyle = 'rgba(148,163,184,0.22)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(0, cssH * 0.5); g.lineTo(cssW, cssH * 0.5); g.stroke();
+
+      const maxVal = Math.max(0.25, ...pts.map(p => Math.max(p.homeCum || 0, p.awayCum || 0)));
+      const xAt = (i) => n <= 1 ? cssW * 0.5 : (i / (n - 1)) * (cssW - 16) + 8;
+      const mid = cssH * 0.5;
+      const amp = cssH * 0.40;
+
+      // Home cumulative threat area (top half)
+      g.beginPath(); g.moveTo(xAt(0), mid);
+      for (let i = 0; i < n; i++) g.lineTo(xAt(i), mid - ((pts[i].homeCum || 0) / maxVal) * amp);
+      g.lineTo(xAt(n - 1), mid); g.closePath();
+      g.fillStyle = s.homeFill || 'rgba(56,189,248,0.24)'; g.fill();
+      g.beginPath();
+      for (let i = 0; i < n; i++) { const x = xAt(i), y = mid - ((pts[i].homeCum || 0) / maxVal) * amp; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.strokeStyle = s.homeStroke || '#38bdf8'; g.lineWidth = 1.6; g.stroke();
+
+      // Away cumulative threat area (bottom half)
+      g.beginPath(); g.moveTo(xAt(0), mid);
+      for (let i = 0; i < n; i++) g.lineTo(xAt(i), mid + ((pts[i].awayCum || 0) / maxVal) * amp);
+      g.lineTo(xAt(n - 1), mid); g.closePath();
+      g.fillStyle = s.awayFill || 'rgba(248,113,113,0.24)'; g.fill();
+      g.beginPath();
+      for (let i = 0; i < n; i++) { const x = xAt(i), y = mid + ((pts[i].awayCum || 0) / maxVal) * amp; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.strokeStyle = s.awayStroke || '#f87171'; g.lineWidth = 1.6; g.stroke();
+
+      // Event ticks (goal/big-chance/woodwork/divergence)
+      for (let i = 0; i < n; i++) {
+        const pt = pts[i];
+        const x = xAt(i);
+        if (pt.kind === 'goal') {
+          g.strokeStyle = 'rgba(250,204,21,0.75)'; g.lineWidth = 1.5;
+          g.beginPath(); g.moveTo(x, 4); g.lineTo(x, cssH - 4); g.stroke();
+          g.fillStyle = '#facc15'; g.beginPath(); g.arc(x, pt.isHome ? 7 : cssH - 7, 3.6, 0, Math.PI * 2); g.fill();
+        } else if (pt.kind === 'woodwork' || pt.kind === 'divergence') {
+          g.fillStyle = pt.kind === 'divergence' ? '#c084fc' : '#fb7185';
+          const cy = mid;
+          g.beginPath(); g.moveTo(x, cy - 4); g.lineTo(x + 4, cy); g.lineTo(x, cy + 4); g.lineTo(x - 4, cy); g.closePath(); g.fill();
+        } else if (pt.kind === 'save' || pt.kind === 'slot') {
+          g.strokeStyle = 'rgba(56,189,248,0.60)'; g.lineWidth = 1.2;
+          g.beginPath(); g.moveTo(x, mid - 5); g.lineTo(x, mid + 5); g.stroke();
+        }
+      }
+
+      // Context/Market diamond marker on peak drama moment if archive returned context
+      const ctxSum = buildCtxSummary();
+      if (ctxSum.hasMarker) {
+        const goalIdx = pts.findIndex(p => p.kind === 'goal');
+        const px = xAt(goalIdx >= 0 ? goalIdx : Math.floor(n * 0.5));
+        g.fillStyle = '#c084fc';
+        g.beginPath(); g.moveTo(px, mid - 5.5); g.lineTo(px + 5.5, mid); g.lineTo(px, mid + 5.5); g.lineTo(px - 5.5, mid); g.closePath(); g.fill();
+      }
+
+      // Live playhead
+      const pf = Math.max(0, Math.min(n - 1, ggState.idx + ggState.frac));
+      const phX = n <= 1 ? cssW * 0.5 : (pf / (n - 1)) * (cssW - 16) + 8;
+      g.strokeStyle = '#ffffff'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(phX, 1); g.lineTo(phX, cssH - 1); g.stroke();
+
+      // Update rolling stat strip
+      const statInfo = typeof s.statsAt === 'function' ? s.statsAt(ggState.idx) : null;
+      if (statInfo && ggLeft) ggLeft.innerHTML = statInfo.leftHtml || '';
+      if (ggRight) {
+        ggRight.innerHTML = (statInfo && statInfo.rightHtml ? statInfo.rightHtml : '') + ctxSum.chip + (s.provHtml || '');
+      }
+    }
+
+    const pickIdx = (clientX) => {
+      const s = ggState.series;
+      if (!s || !s.points || !s.points.length) return -1;
+      const r = ggCanvas.getBoundingClientRect();
+      const u = Math.max(0, Math.min(1, (clientX - r.left - 8) / Math.max(1, r.width - 16)));
+      return Math.min(s.points.length - 1, Math.round(u * (s.points.length - 1)));
+    };
+    let ggDrag = false;
+    ggCanvas.addEventListener('pointerdown', (e) => {
+      ggDrag = true; ggCanvas.setPointerCapture(e.pointerId);
+      const i = pickIdx(e.clientX);
+      if (i >= 0 && ggState.series && typeof ggState.series.onJump === 'function') ggState.series.onJump(i);
+    });
+    ggCanvas.addEventListener('pointermove', (e) => {
+      const i = pickIdx(e.clientX);
+      if (i < 0 || !ggState.series) return;
+      const pt = ggState.series.points[i];
+      if (ggDrag && typeof ggState.series.onJump === 'function') ggState.series.onJump(i);
+      const r = ggCanvas.getBoundingClientRect();
+      const xPct = Math.max(12, Math.min(88, ((e.clientX - r.left) / Math.max(1, r.width)) * 100));
+      ggTip.style.display = 'block';
+      ggTip.style.left = xPct.toFixed(1) + '%';
+      ggTip.textContent = pt.tip || (pt.label || ('#' + (i + 1)));
+    });
+    ggCanvas.addEventListener('pointerup', () => { ggDrag = false; });
+    ggCanvas.addEventListener('pointerleave', () => { ggDrag = false; ggTip.style.display = 'none'; });
+    window.addEventListener('resize', () => { if (ggState.series && prefs.graph) { ggState.lastKey = ''; drawGG(); } });
+
+    applyPrefs();
+    window.__FIELD_GG = {
+      setSeries: (seriesObj) => { ggState.series = seriesObj; ggState.lastKey = ''; drawGG(); },
+      setContextData: (ctx) => { ggState.ctxData = ctx; ggState.lastKey = ''; drawGG(); },
+      onViewChange: (fn) => { ggState.onViewChange = fn; if (prefs.view === '2d') fn('2d'); },
+      updatePlayhead: (idx, frac) => {
+        ggState.idx = idx | 0; ggState.frac = frac || 0;
+        const k = ggState.idx + ':' + Math.round(ggState.frac * 20) + ':' + (ggState.series ? ggState.series.points.length : 0);
+        if (k !== ggState.lastKey) { ggState.lastKey = k; drawGG(); }
+      },
+      getPrefs: () => prefs,
+      setView, setQuality: applyQuality, setCinema,
+      setLayer: (k, v) => { if (k in prefs) { prefs[k] = Boolean(v); savePrefs(); applyPrefs(); ggState.lastKey = ''; drawGG(); } },
+      getState: () => ({ prefs: { ...prefs }, cinema: ggState.cinema, idx: ggState.idx, points: ggState.series?.points?.length || 0, hasCtx: Boolean(ggState.ctxData && ggState.ctxData.resolved) }),
     };
   }
   const bindSlider = (id, vid, fmt, fn) => {

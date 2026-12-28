@@ -502,11 +502,24 @@ function buildNhlLivePbr() {
         pushPbrPlayer(opaque, { ...defKit, x:dx, y:0, z:dz, yaw:skYaw, crouch:0.22, leanX:0.26, legL:sp, legR:-sp, armLX:0.45-sp, armLZ:0.28, armRX:0.45+sp, armRZ:-0.28, skin:sk });
       });
 
-      if (st.prevShot && st.switchAge < 0.75) {
-        const gf = 1 - easeInOutCubic(st.switchAge / 0.75);
-        trans.push({ mesh:st.prevShot.tube, albedo:st.prevShot.col, emissive:st.prevShot.col.map(v=>v*0.9), rough:0.2, alpha:0.40*gf, additive:true });
+      const ggP = window.__FIELD_GG ? window.__FIELD_GG.getPrefs() : { trail: true, pressure: false };
+      if (ggP.pressure) {
+        const upTo = Math.min(pool.length - 1, st.idx);
+        for (let pi = 0; pi <= upTo; pi++) {
+          const ps = pool[pi];
+          const isSlot = Math.abs(ps.ev.x) >= 60 && Math.abs(ps.ev.y) <= 18;
+          const pCol = ps.ev.h ? [0.90, 0.58, 0.04] : [0.90, 0.25, 0.06];
+          const pRad = isSlot ? 3.0 : 1.9;
+          trans.push({ mesh:discMesh, m:M4.trs(M4.create(), ps.from[0], 0.025, ps.from[1], 0,0,0, pRad, 1, pRad), albedo:pCol, emissive:pCol.map(v=>v*0.18), rough:0.6, alpha:isSlot?0.30:0.16, additive:false });
+        }
       }
-      trans.push({ mesh:cur.tube, albedo:cur.col, emissive:cur.col.map(v=>v*1.7*vis), rough:0.2, alpha:0.86*vis, additive:true });
+      if (ggP.trail) {
+        if (st.prevShot && st.switchAge < 0.75) {
+          const gf = 1 - easeInOutCubic(st.switchAge / 0.75);
+          trans.push({ mesh:st.prevShot.tube, albedo:st.prevShot.col, emissive:st.prevShot.col.map(v=>v*0.9), rough:0.2, alpha:0.40*gf, additive:true });
+        }
+        trans.push({ mesh:cur.tube, albedo:cur.col, emissive:cur.col.map(v=>v*1.7*vis), rough:0.2, alpha:0.86*vis, additive:true });
+      }
       opaque.push({ mesh:discMesh, m:M4.trs(M4.create(), sx, 0.03, sz, 0,0,0, 0.35+0.35*enterT,1,0.35+0.35*enterT), albedo:cur.col, emissive:cur.col.map(v=>v*1.0*vis), rough:0.2 });
       opaque.push({ mesh:puckMesh, m:M4.trs(M4.create(), puck[0], puck[1], puck[2], 0,0,0, 1.3,1.3,1.3), albedo:[0.06,0.06,0.08], emissive:cur.col.map(v=>v*0.55), rough:0.2, castShadow:true });
 
@@ -544,11 +557,69 @@ function buildNhlLivePbr() {
       focusDist: st.mode === 'all' ? null : focus,
     });
     projectLabels(labels);
+    if (window.__FIELD_GG) {
+      const isSnap = String(st.status || '').includes('SNAPSHOT');
+      const sig = pool.length + ':' + (pool[0]?.ev?.id || '') + ':' + currentMeta.home.abbr + ':' + currentMeta.away.abbr + ':' + String(st.shiftCount ?? '') + ':' + (isSnap ? 'snap' : 'live');
+      if (sig !== st.ggSig) { st.ggSig = sig; syncNhlGameGraph(pool); }
+      window.__FIELD_GG.updatePlayhead(st.idx, st.t / dur);
+    }
     requestAnimationFrame(tick);
+  }
+
+  function syncNhlGameGraph(pool) {
+    if (!window.__FIELD_GG || !pool || !pool.length) return;
+    let hCum = 0, aCum = 0;
+    const pts = pool.map((s) => {
+      const ev = s.ev;
+      const isSlot = Math.abs(ev.x) >= 60 && Math.abs(ev.y) <= 18;
+      const w = ev.o === 'goal' ? 2.2 : (isSlot ? 1.4 : (ev.o === 'saved' ? 0.9 : 0.55));
+      if (ev.h) hCum += w; else aCum += w;
+      const kind = ev.o === 'goal' ? 'goal' : (isSlot ? 'slot' : (ev.o === 'saved' ? 'save' : 'shot'));
+      return {
+        homeCum: hCum, awayCum: aCum, kind, isHome: ev.h,
+        label: ev.l,
+        tip: ev.l + ' · ' + ev.a + (ev.gt ? ' (' + ev.gt + 'G)' : '') + ' · ' + ev.o.toUpperCase() + (isSlot ? ' [SLOT]' : '') + ' vs ' + (ev.g || 'GK'),
+      };
+    });
+    const isSnap = String(st.status || '').includes('SNAPSHOT');
+    const shiftChip = st.shiftCount !== null ? (' · SHIFTS ' + st.shiftCount) : '';
+    window.__FIELD_GG.setSeries({
+      points: pts,
+      homeStroke: '#f5b814', homeFill: 'rgba(245,184,20,0.24)',
+      awayStroke: '#f97316', awayFill: 'rgba(249,115,22,0.24)',
+      provHtml: '<span class="gg-chip">' + (isSnap ? 'SPATIAL: SNAPSHOT (/nhl/*)' : 'SPATIAL: RELAY /nhl/*') + shiftChip + ' · ODDS: BSD SPK (schema)</span>',
+      onJump: (i) => {
+        const p = getPool();
+        const prev = p[st.idx] || null;
+        st.prevShot = prev;
+        st.idx = Math.max(0, Math.min(p.length - 1, i));
+        st.t = 0; st.switchAge = 0;
+        st.lastFlip = Boolean(prev && (prev.ev.x >= 0) !== (p[st.idx].ev.x >= 0));
+      },
+      statsAt: (idx) => {
+        const up = Math.min(pool.length - 1, Math.max(0, idx));
+        let hSh = 0, aSh = 0, hSlot = 0, aSlot = 0, hG = 0, aG = 0;
+        for (let i = 0; i <= up; i++) {
+          const ev = pool[i].ev;
+          const isSlot = Math.abs(ev.x) >= 60 && Math.abs(ev.y) <= 18;
+          if (ev.h) { hSh++; if (isSlot) hSlot++; if (ev.o === 'goal') hG++; }
+          else { aSh++; if (isSlot) aSlot++; if (ev.o === 'goal') aG++; }
+        }
+        const tot = hSh + aSh;
+        const aShare = tot ? Math.round((aSh / tot) * 100) : 50;
+        return {
+          leftHtml: '<span class="gg-chip"><strong style="color:#f97316;">' + currentMeta.away.abbr + '</strong> ' + aG + 'G · ' + aSh + ' sh (' + aSlot + ' slot)</span>'
+            + '<span class="gg-chip"><strong style="color:#f5b814;">' + currentMeta.home.abbr + '</strong> ' + hG + 'G · ' + hSh + ' sh (' + hSlot + ' slot)</span>'
+            + '<span class="gg-chip">SHARE ' + aShare + '/' + (100 - aShare) + '%</span>',
+          rightHtml: '',
+        };
+      },
+    });
   }
 
   updateBadges();
   setCamBtn('zone');
+  window.__FIELD_GG?.onViewChange((v) => setCamBtn(v === '2d' ? 'top' : 'zone'));
   requestAnimationFrame(tick);
   (async () => { await fetchScoreboard(); await pollRelay(); schedulePoll(); })();
   `;
@@ -583,6 +654,7 @@ function buildNhlLivePbr() {
     defaultBloom: 58,
     defaultDof: 48,
     enableRelayContext: true,
+    enableGameGraph: true,
     dataJson: JSON.stringify(data),
     sceneScript,
   });
