@@ -1,0 +1,52 @@
+name: BSD Arena 3D Probe
+
+# Read-only inspection of Bzzoiro Sports Data (BSD) Arena 3D
+# (https://arena.bzzoiro.com) using a GitHub Actions runner with real
+# browser egress + SwiftShader WebGL2 (sandbox cannot reach *.bzzoiro.com).
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm install playwright --no-save
+      - run: npx playwright install chromium --with-deps
+
+      - name: Examine BSD Arena 3D
+        timeout-minutes: 5
+        continue-on-error: true
+        run: node scripts/probe-bsd-arena-3d.mjs
+
+      - name: Upload Arena 3D screenshots artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arena-3d-screenshots
+          path: arena-3d-shots/
+          if-no-files-found: ignore
+
+      - name: Commit probe report to outbox
+        if: always()
+        run: |
+          git config user.name "bsd-arena-probe-bot"
+          git config user.email "actions@github.com"
+          git add outbox/bsd-arena-3d-probe.json outbox/bsd-arena-3d-report.md
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: BSD Arena 3D probe report [skip ci]"
+          for i in 1 2 3 4 5; do
+            if git push; then echo "pushed on attempt $i"; exit 0; fi
+            git pull --rebase --autostash origin main || true
+            sleep $((i * 3))
+          done
+          exit 1
