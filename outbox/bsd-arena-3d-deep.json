@@ -1,0 +1,524 @@
+{
+  "probed_at": "2026-12-28T21:09:09.258Z",
+  "demo_http": {
+    "ok": true,
+    "status": 200,
+    "bytes": 316158,
+    "truncated": false,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "content-security-policy": "frame-ancestors 'self'"
+    }
+  },
+  "demo_analysis": {
+    "extScripts": [
+      "https://static.cloudflareinsights.com/beacon.min.js"
+    ],
+    "extLinks": [
+      "https://fonts.googleapis.com",
+      "https://fonts.gstatic.com",
+      "https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap"
+    ],
+    "scriptSummary": [
+      {
+        "idx": 0,
+        "attrs": "id=\"data\" type=\"application/json\"",
+        "inlineBytes": 210996
+      },
+      {
+        "idx": 1,
+        "attrs": "type=\"module\"",
+        "inlineBytes": 78011
+      },
+      {
+        "idx": 2,
+        "attrs": "type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{\"token\": \"64544a4534974db2ba3c0",
+        "inlineBytes": 0
+      }
+    ],
+    "cssBytes": 20095,
+    "jsTotalBytes": 289008,
+    "signals": {
+      "threejs": "three.",
+      "bloom_fx": "toneMapping",
+      "shadows": "shadowMap",
+      "orbit": "orbit",
+      "audio": "AudioContext",
+      "localStorage": "localStorage",
+      "pressure_map": "pressure",
+      "celebration": "celebrat",
+      "board_ads": "board",
+      "camera_modes": "broadcast",
+      "players_3d": "player",
+      "xg": "xg",
+      "replay_data": "frames"
+    },
+    "urls": [
+      "https://sports.bzzoiro.com",
+      "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+    ],
+    "wsUrls": [],
+    "apiPaths": [],
+    "pitchConsts": [
+      "GOAL_W = 7.32",
+      "GOAL_H = 2.44"
+    ],
+    "eventTypes": [],
+    "dataSnippets": [
+      {
+        "kw": "GOAL",
+        "snippet": "already on the correct end. const PL = 105, PW = 68; const GOAL_W = 7.32, GOAL_H = 2.44; const $ = id => document.getElementById(id); // ═════════════════ Preferences (per viewer, localStorage) ═════════════════ // Everything the viewer can turn off, plus w"
+      },
+      {
+        "kw": "SHOT",
+        "snippet": ",'claim','punch','offside_provoked','error','foul']); const SHOT_ACTIONS = new Set(['miss','attempt_saved','save','post','goal']); const HOME = getComputedStyle(document.documentElement).getPropertyValue('--home').trim(); const AWAY = getComputedStyle(document"
+      },
+      {
+        "kw": "pressure",
+        "snippet": "mes: true, commentary: true, ticker: !SMALL, stats: true, pressure: false, trail: true, ads: !SMALL, cam: 'follow', muted: false, }; const PREFS = Object.assign({}, DEFAULTS); try { const raw = localStorage.getItem('arena3d.prefs'); if (raw) Object.a"
+      },
+      {
+        "kw": "camera",
+        "snippet": "erer + how hard to push it // ?cam=fixed 3D camera (ignored in 2D, which is already fixed) // ?lag=2 seconds to stay behind live (default 6, range 1-15) // // This block runs before the applyPrefs() call at boot, so a layer"
+      },
+      {
+        "kw": "celebrat",
+        "snippet": "! {p} buries it — {team} score!','{p} finds the net! {team} celebrate!'], _def:['{p} on the ball','{p} involved for {team}'], }; const cmMin=document.querySelector('#commentary .cm-min'); const cmTick=document.querySelector('#commentary .cm-tick'); const cmT"
+      },
+      {
+        "kw": "WebGLRenderer",
+        "snippet": "} function build(){ const q=Q(); renderer=new T.WebGLRenderer({antialias:q.aa, alpha:false, powerPreference:'high-performance'}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio||1, q.dpr)); re"
+      },
+      {
+        "kw": "replay",
+        "snippet": "\"y\":-0.9,\"sh\":1,\"sa\":2,\"pd\":4}],\"photos\":{}} const MODE = 'replay'; // 'live' | 'replay' const IS_LIVE = MODE === 'live'; const DATA = JSON.parse(document.getElementById('data').textContent); const IMG = 'https://sports.bzzoiro.com'; // team/pl"
+      },
+      {
+        "kw": "x:",
+        "snippet": "').trim(); // Pitch dimensions in metres. Frame coords are x:0..100 along the length and // y:0..100 across the width. They arrive as \"home attacks +x\" (the away side // already rotated 180°) and orientFrame() then swaps ends for the even periods, // like the"
+      }
+    ],
+    "sampleEventMatch": "{\"t\":66,\"m\":1,\"sec\":6,\"side\":\"away\",\"p\":\"H. Kane\",\"a\":\"out\",\"x\":61.7,\"y\":-1.9,\"sh\":0,\"sa\":0,\"pd\":1}",
+    "sampleEvents": "[{\"t\":66,\"m\":1,\"sec\":6,\"side\":\"away\",\"p\":\"H. Kane\",\"a\":\"out\",\"x\":61.7,\"y\":-1.9,\"sh\":0,\"sa\":0,\"pd\":1},{\"t\":71,\"m\":1,\"sec\":11,\"side\":\"away\",\"p\":\"A. Gordon\",\"a\":\"pass\",\"x\":60.4,\"y\":-1.9,\"sh\":0,\"sa\":0,\"pd\":1}",
+    "scriptHeads": [
+      {
+        "idx": 0,
+        "attrs": "id=\"data\" type=\"application/json\"",
+        "inlineBytes": 210996,
+        "head": "{\"home\":{\"name\":\"Norway\",\"img_id\":488},\"away\":{\"name\":\"England\",\"img_id\":493},\"league\":\"World Cup 2026\",\"date\":\"2026-07-11T21:00:00+00:00\",\"final\":{\"h\":1,\"a\":2},\"frames\":[{\"t\":66,\"m\":1,\"sec\":6,\"side\":\"away\",\"p\":\"H. Kane\",\"a\":\"out\",\"x\":61.7,\"y\":-1.9,\"sh\":0,\"sa\":0,\"pd\":1},{\"t\":71,\"m\":1,\"sec\":11,\"side\":\"away\",\"p\":\"A. Gordon\",\"a\":\"pass\",\"x\":60.4,\"y\":-1.9,\"sh\":0,\"sa\":0,\"pd\":1},{\"t\":76,\"m\":1,\"sec\":16,\"side\":\"away\",\"p\":\"M. Gu\\u00e9hi\",\"a\":\"pass\",\"x\":84.9,\"y\":29.8,\"sh\":0,\"sa\":0,\"pd\":1},{\"t\":82,\"m\":1,\"se"
+      },
+      {
+        "idx": 1,
+        "attrs": "type=\"module\"",
+        "inlineBytes": 78011,
+        "head": "const MODE = 'replay';               // 'live' | 'replay'\nconst IS_LIVE = MODE === 'live';\nconst DATA = JSON.parse(document.getElementById('data').textContent);\nconst IMG = 'https://sports.bzzoiro.com';  // team/player imagery is proxied by futdata\n\nconst LIVE = { base: '', token: '', eventId: 0 };\n\n// Actions that count as ball-in-play frames (mirror of the server-side builder).\nconst BALL_ACTIONS = new Set(['pass','ball_touch','aerial','ball_recovery','clearance','challenge','take_on','tackle'"
+      }
+    ]
+  },
+  "docs_text": "Documentation — Arena3D\n\n  \n\n    \n\nARENA\n3D\n\n    \n\n      \nFeatures\n\n      \nGet it\n\n      \nDocs\n\n      \n\nDiscord\n\n      \n        \nLog in\n\n        \nGet it on BSD\n\n      \n    \n\n  \n\n  \n\n    \nDocs\n\n    \nQuick start\n\n    \nToken &amp; domains\n\n    \nFinding matches (BSD API)\n\n    \nEmbed replay\n\n    \nEmbed live\n\n    \nLimits\n\n    \nTroubleshooting\n\n    \nBilling\n\n  \n\n  \n\n    \nDocumentation\n\n    \nEmbed Arena3D\n\n    \nShow broadcast-quality 3D football on your site with a single \n&lt;iframe&gt;\n. Copy, paste, done.\n\n    \nQuick start\n\n    \n\n      \nSubscribe to the \n3€/month\n plan.\n\n      \nIn your \ndashboard\n, create an embed key, add your website's domain, and copy the token.\n\n      \nFind a match ID (see \nFinding matches\n) and paste the iframe:\n\n    \n\n    \n\nCopy\n\n&lt;iframe\n  src=\"https://arena.bzzoiro.com/embed/replay/8385/?key=YOUR_TOKEN\"\n  width=\"800\" height=\"500\" frameborder=\"0\"\n  allowfullscreen&gt;&lt;/iframe&gt;\n\n    \nGet your token &amp; register domains\n\n    \nEvery embed is protected by a \ntoken\n tied to a \ndomain allowlist\n you control. This is what stops your token from being copied and reused on other sites.\n\n    \n\n      \nCreate a key in the dashboard and give it a label (e.g. \nMy blog\n).\n\n      \nAdd the domains allowed to display the widget, one per line — e.g. \nexample.com\n. Subdomains like \nwww.example.com\n or \nblog.example.com\n are allowed automatically.\n\n      \nUp to \n3\n domains per token.\n\n    \n\n    \nIf the widget is loaded on a domain that isn't on the list, it shows an \n“unlicensed”\n message instead of the match. Add the domain in your dashboard to fix it.\n\n    \nFinding matches — the free BSD Sports API\n\n    \nArena3D covers matches that have \n3D pitch tracking\n. To discover which matches are available and get their \nevent_id\n, use the \nfree BSD Sports API\n.\n\n    \n\n      \nRegister for a free API token at \nsports.bzzoiro.com/register\n.\n\n      \nList live or upcoming events:\n\n    \n\n    \n\nCopy\n\ncurl -H \"Authorization: Token YOUR_BSD_TOKEN\" \\\n  \"https://sports.bzzoiro.com/api/v2/events/live/\"\n\n    \nEach event has a \nwebsocket_plus\n field. When it is \ntrue\n, the match has 3D tracking coverage and works in Arena3D. Use that event's \nid\n as the \n&lt;event_id&gt;\n in your embed URL.\n\n    \n\nCopy\n\n{\n  \"id\": 8385,\n  \"home_team\": \"Norway\",\n  \"away_team\": \"England\",\n  \"websocket_plus\": true      // ← has 3D tracking → embeddable in Arena3D\n}\n\n    \nTip: \n/api/v2/events/live/\n returns matches happening now (best for \nlive\n embeds). Use \n/api/v2/events/\n to browse past matches for \nreplay\n embeds.\n\n    \nEmbed a replay\n\n    \nA full 3D replay of a finished (or in-progress) match, driven by the real event stream:\n\n    \n\nCopy\n\n&lt;iframe\n  src=\"https://arena.bzzoiro.com/embed/replay/&lt;event_id&gt;/?key=YOUR_TOKEN\"\n  width=\"800\" height=\"500\" frameborder=\"0\" allowfullscreen&gt;\n&lt;/iframe&gt;\n\n    \nRecommended aspect ratio is 16:10. For a responsive full-width embed, wrap it:\n\n    \n\nCopy\n\n&lt;div style=\"position:relative;width:100%;aspect-ratio:16/10\"&gt;\n  &lt;iframe src=\"https://arena.bzzoiro.com/embed/replay/&lt;event_id&gt;/?key=YOUR_TOKEN\"\n    style=\"position:absolute;inset:0;width:100%;height:100%;border:0\"\n    allowfullscreen&gt;&lt;/iframe&gt;\n&lt;/div&gt;\n\n    \nEmbed a live match\n\n    \nSame as replay, but the pitch updates in real time as events happen (recent history is replayed on load, then it streams live):\n\n    \n\nCopy\n\n&lt;iframe\n  src=\"https://arena.bzzoiro.com/embed/live/&lt;event_id&gt;/?key=YOUR_TOKEN\"\n  width=\"800\" height=\"500\" frameborder=\"0\" allowfullscreen&gt;\n&lt;/iframe&gt;\n\n    \nLive requires the match to be in progress \nand\n have 3D tracking coverage (\nwebsocket_plus: true\n). Before kickoff or after full-time, use the \nreplay\n embed instead.\n\n    \nLimits &amp; notes\n\n    \n\n      \nUp to 3 domains per token; create multiple tokens for separate projects.\n\n      \nThe widget is a self-contained iframe — it won't interfere with your page's CSS or JS.\n\n      \nTeam and player imagery loads automatically when available.\n\n    \n\n    \nTroubleshooting\n\n    \n\n      \n\n“Unlicensed” message\n — the current domain isn't registered on the token. Add it in your dashboard.\n\n      \n\nEmpty / no movement\n — that match has no tracking data. Check \nwebsocket_plus\n is \ntrue\n via the BSD API.\n\n      \n\nLive won't connect\n — the match isn't live or isn't covered by 3D tracking. Use the replay embed.\n\n      \n\nSubscription inactive\n — the token owner's plan lapsed. Renew from the dashboard.\n\n    \n\n    \nBilling\n\n    \n3€/month, auto-renewing, handled by DodoPayments. Cancel anytime from your dashboard — you keep access until the end of the period.\n\n    \nQuestions? Join our \nDiscord\n.\n\n  \n\n  \n\n    \n\n      \n\nARENA\n3D\n\n      \nBroadcast-quality 3D football, embeddable anywhere.\n\n    \n\n    \n\n      \nGet it\n\n      \nDocs\n\n      \nDiscord\n\n      \nLog in",
+  "addons_text": "Plans & add-ons — one token, pick what you need | BSD Skip to content Christmas raffle: win $25. How to get tickets Developer community on Discord: join × BSD Sports data &amp; intelligence Football Sports TEN Tennis PAD Padel CS2 CS2 DRT Darts HKY Hockey BSK Basketball HRS Horse racing Sports Pack: the seven sports by API $7/mo Products API Football API Free Scores, lineups, shots, forecasts, consensus odds UNL Football API Unlimited $5/mo Every bookmaker, Next to Score, no daily allowance ODP Odds Pro $50/mo Real-time odds pushed, full line history WOM Weight of Money $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models betting in public Signals Docs Pricing More News Coverage Community Feedback Status / Log in Free API key Plans · USD a month Football is free. Add what you need. One account, one token. Everything below runs on that same token — subscribe and it just starts working, no new key, no new base URL. Cancel any time. Prices are per month, in USD, and the Founder rate applies automatically to accounts that hold the badge. Start Create a free account → Football Free vs Unlimited → Every product Plan details → Supporters Hall of Honor → Which plan opens which layer USD a month API Football API Free UNL Football API Unlimited $5/mo WSK Live WebSocket $7/mo SPK Sports Pack $7/mo ODP Odds Pro $50/mo WOM Weight of Money $20/mo L1–L3 Events, stats, shots, forecasts daily allowance no allowance · · · · L4 Consensus odds ✓ ✓ · · · · L5 Every bookmaker, opening &amp; closing · prices / 15 min · · prices / ~1 s · L6 Real-time moves &amp; full history · · · · ✓ · L7 Matched money 1X2 on site · · · · ✓ API L8 Push events · Arena 3D · · ✓ · · · L8 Next to Score API · ✓ · · · · L9 MCP server football football · 7 sports · · Tennis, padel, CS2, darts, hockey, basketball, racing 100/day taster · · ✓ · · Details ↓ Details ↓ Details ↓ Details ↓ Details ↓ Details ↓ Products sell layers. REST, WebSocket and MCP are how they reach you, on the same token. Each plan What it unlocks, what it costs API Football API Free The free tier that beats most paid plans. No card. Every competition on file: scores, fixtures, lineups, stats Per-shot xG, ball trajectories and momentum Forecasts and consensus odds REST v2 + MCP server, no card required Docs UNL Football API Unlimited $5/mo For projects that got serious. Everything in Free, with no daily allowance Every bookmaker&#x27;s odds, pre-match and in-play Bookmaker prices snapshotted every 15 minutes, with opening and closing price (scores and stats stay live) Next to Score: who scores next, live, for every match Built for value bettors and model builders Create account Details WSK Live WebSocket $7/mo Push, not polling. Arena 3D included. Goals, cards and momentum the second they happen No request budget burned on refresh loops Ball positions and situations Arena 3D live match visualisation included Create account Details SPK Sports Pack $7/mo Seven more sports, one price, same token. Tennis, padel, CS2, darts, hockey, basketball, horse racing Full API + predictions for each Free taster: 100 requests a day per sport Football stays free regardless Create account Details ODP Odds Pro $50/mo Live odds, pushed the second they move. Dozens of bookmakers per match, pre-match and in-play WebSocket push: 1X2 about a second after it moves BTTS, totals, handicaps and half-time markets Full line-movement history over REST Create account Details WOM Weight of Money $20/mo See where the money moves, not just the price. Real matched volume, selection by selection Spot steam before the price moves In-play refreshed every 15s Movers: where money and price disagree Create account Details Create a free account to get your token — the Football API works immediately, with no card. Start free. No card, no trial to activate. Every account gets this 7,500 req/day Football, free forever. Live scores, fixtures, xG, forecasts, consensus odds and stats for every competition on file. This is not a trial and it does not expire &mdash; it is the product. 100 req/day Every paid sport, free to try. Tennis, CS2, darts, hockey, basketball and horse racing each give you this on your normal token. Nothing to start, nothing to cancel &mdash; build the integration before you pay for it. $0 to start No card, ever, for the free tier. Create an account, copy your token, make a request. Subscribing later lifts the daily ceiling and opens the per-bookmaker odds &mdash; see the comparison below. Daily counters reset at midnight UTC, and every response tells you where you stand: RateLimit: \"tennis\";r=87;t=52800 means 87 left, resetting in 52,800 seconds. Your dashboard shows the same figures per sport. Football free vs Football Unlimited Same endpoints, same token &mdash; two things differ Free Unlimited &mdash; $5/mo Daily requests 7,500 per day, resets at midnight UTC No limit Odds Consensus price, plus how many bookmakers formed it Every bookmaker by name, with its own price Best-price comparison Not included /api/v2/odds/best/ &mdash; who pays most, per outcome Line movement Movement of the consensus price Movement bookmaker by bookmaker Everything else Identical. Live scores, fixtures, xG, forecasts, lineups, stats and the competitions covered are the same on both &mdash; paying does not unlock a data set, it lifts a ceiling and names the bookmakers. Over the allowance you get 429 with Retry-After , never a silent truncation. Asking for a named bookmaker without the plan returns 403 rather than quietly handing you the consensus under another name. Full rules in conventions &amp; limits . Hall of Honor Everyone who chipped in S @samueldada funded france ligue 2 H @ [email&#160;protected] funded English Football League Two (EFL2) H @ [email&#160;protected] funded English Football League One (EFL1) Z @zh3nga funded Liga ",
+  "openapi_summary": {
+    "title": "Bzzoiro Sports Data API",
+    "version": "1.0.0",
+    "totalPaths": 231,
+    "relevantPaths": [
+      {
+        "path": "/api/v2/events/{id}/incidents/",
+        "methods": [
+          "get"
+        ],
+        "summary": "Event incidents (v2) — goals and scorers, cards, substitutions",
+        "desc": "**This is where the goalscorers are.** Every incident of the match, in order.\n\nA goal reads `{\"type\": \"goal\", \"player\": \"M. Oyarzabal\", \"minute\": 22, \"is_home\": false, \"assist\": \"D. Olmo\"}` — `player` is the scorer, `min"
+      },
+      {
+        "path": "/api/v2/events/live/",
+        "methods": [
+          "get"
+        ],
+        "summary": "Live events (v2)",
+        "desc": "Lightweight list of events in their live window (event_date − 5 min to ~10 min after final whistle). Designed for high-frequency polling by livetracker dashboards. Cached in Redis with TTL 30 s. For full event detail use"
+      },
+      {
+        "path": "/basketball/api/v2/events/",
+        "methods": [
+          "get"
+        ],
+        "summary": "List basketball events (v2)",
+        "desc": ""
+      },
+      {
+        "path": "/basketball/api/v2/events/{id}/",
+        "methods": [
+          "get"
+        ],
+        "summary": "Basketball event detail (v2)",
+        "desc": ""
+      },
+      {
+        "path": "/basketball/api/v2/events/{id}/box-score/",
+        "methods": [
+          "get"
+        ],
+        "summary": "Box score (per-player stat lines) for an event (v2)",
+        "desc": ""
+      },
+      {
+        "path": "/basketball/api/v2/events/{id}/odds/",
+        "methods": [
+          "get"
+        ],
+        "summary": "Per-bookmaker odds for a basketball event (v2)",
+        "desc": "Per-bookmaker moneyline prices plus every other market offered on the event (spreads, totals), each with the direction the price is moving. `source` is \"multi\" when per-bookmaker prices exist and \"none\" when the event ha"
+      },
+      {
+        "path": "/basketball/api/v2/events/{id}/pregame/",
+        "methods": [
+          "get"
+        ],
+        "summary": "Pre-game bundle: managers, venue, streaks, featured players, standings (v2)",
+        "desc": ""
+      },
+      {
+        "path": "/basketball/api/v2/events/{id}/team-stats/",
+        "methods": [
+          "get"
+        ],
+        "summary": "Team-level statistics for an event (v2)",
+        "desc": ""
+      },
+      {
+        "path": "/basketball/api/v2/events/live/",
+        "methods": [
+          "get"
+        ],
+        "summary": "Live basketball events (v2)",
+        "desc": ""
+      },
+      {
+        "path": "/basketball/api/v2/leagues/",
+        "methods": [
+          "get"
+        ],
+        "summary": "List basketball leagues (v2)",
+        "desc": ""
+      },
+      {
+        "path": "/basketball/api/v2/leagues/{id}/",
+        "methods": [
+          "get"
+        ],
+        "summary": "Basketball league detail (v2)",
+        "desc": ""
+      },
+      {
+        "path": "/basketball/api/v2/managers/",
+        "methods": [
+          "get"
+        ],
+        "summary": "List basketball head coaches (v2)",
+        "desc": ""
+      },
+      {
+        "path": "/basketball/api/v2/managers/{id}/",
+        "methods": [
+          "get"
+        ],
+        "summary": "Manager detail (v2)",
+        "desc": ""
+      },
+      {
+        "path": "/basketball/api/v2/players/",
+        "methods": [
+          "get"
+        ],
+        "summary": "List basketball players (v2)",
+        "desc": ""
+      },
+      {
+        "path": "/basketball/api/v2/players/{id}/",
+        "methods": [
+          "get"
+        ],
+        "summary": "Basketball player detail with season averages (v2)",
+        "desc": ""
+      },
+      {
+        "path": "/basketball/api/v2/players/{id}/games/",
+        "methods": [
+          "get"
+        ],
+        "summary": "Recent box-score lines for a player (v2)",
+        "desc": ""
+      },
+      {
+        "path": "/basketball/api/v2/predictions/",
+        "methods": [
+          "get"
+        ],
+        "summary": "List upcoming basketball predictions (v2)",
+        "desc": ""
+      },
+      {
+        "path": "/basketball/api/v2/predictions/{id}/",
+        "methods": [
+          "get"
+        ],
+        "summary": "Basketball prediction detail (v2)",
+        "desc": ""
+      },
+      {
+        "path": "/basketball/api/v2/standings/",
+        "methods": [
+          "get"
+        ],
+        "summary": "League standings table (v2)",
+        "desc": ""
+      },
+      {
+        "path": "/basketball/api/v2/teams/",
+        "methods": [
+          "get"
+        ],
+        "summary": "List basketball teams sorted by ELO (v2)",
+        "desc": ""
+      },
+      {
+        "path": "/basketball/api/v2/teams/{id}/",
+        "methods": [
+          "get"
+        ],
+        "summary": "Basketball team detail (v2)",
+        "desc": ""
+      },
+      {
+        "path": "/basketball/api/v2/venues/",
+        "methods": [
+          "get"
+        ],
+        "summary": "List basketball arenas (v2)",
+        "desc": ""
+      },
+      {
+        "path": "/basketball/api/v2/venues/{id}/",
+        "methods": [
+          "get"
+        ],
+        "summary": "Venue detail (v2)",
+        "desc": ""
+      }
+    ]
+  },
+  "browser_demo": {
+    "requests": [
+      {
+        "url": "https://arena.bzzoiro.com/docs/",
+        "type": "document",
+        "status": 200,
+        "ct": "text/html"
+      },
+      {
+        "url": "https://static.cloudflareinsights.com/beacon.min.js",
+        "type": "script",
+        "status": 200,
+        "ct": "text/javascript"
+      },
+      {
+        "url": "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap",
+        "type": "stylesheet",
+        "status": 200,
+        "ct": "text/css"
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+        "type": "font",
+        "status": 200,
+        "ct": "font/woff2"
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B46r2z3bWuQ.woff2",
+        "type": "font",
+        "status": 200,
+        "ct": "font/woff2"
+      },
+      {
+        "url": "https://cloudflareinsights.com/cdn-cgi/rum",
+        "type": "xhr",
+        "status": 204,
+        "ct": "text/plain"
+      },
+      {
+        "url": "https://arena.bzzoiro.com/embed/demo/8385/",
+        "type": "document",
+        "status": 200,
+        "ct": "text/html"
+      },
+      {
+        "url": "https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap",
+        "type": "stylesheet",
+        "status": 200,
+        "ct": "text/css"
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B46r2z3bWuQ.woff2",
+        "type": "font",
+        "status": 200,
+        "ct": "font/woff2"
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+        "type": "font",
+        "status": 200,
+        "ct": "font/woff2"
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B4-Lwz3bWuQ.woff2",
+        "type": "font",
+        "status": 200,
+        "ct": "font/woff2"
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/rajdhani/v17/LDI2apCSOBg7S-QT7pa8FvOreec.woff2",
+        "type": "font",
+        "status": 200,
+        "ct": "font/woff2"
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/rajdhani/v17/LDI2apCSOBg7S-QT7pbYF_Oreec.woff2",
+        "type": "font",
+        "status": 200,
+        "ct": "font/woff2"
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B4873z3bWuQ.woff2",
+        "type": "font",
+        "status": 200,
+        "ct": "font/woff2"
+      },
+      {
+        "url": "https://static.cloudflareinsights.com/beacon.min.js",
+        "type": "script",
+        "status": 200,
+        "ct": "text/javascript"
+      },
+      {
+        "url": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "type": "script",
+        "status": 200,
+        "ct": "application/javascript"
+      },
+      {
+        "url": "https://sports.bzzoiro.com/img/team/488/",
+        "type": "image",
+        "status": 200,
+        "ct": "image/png"
+      },
+      {
+        "url": "https://sports.bzzoiro.com/img/team/493/",
+        "type": "image",
+        "status": 200,
+        "ct": "image/png"
+      },
+      {
+        "url": "https://cloudflareinsights.com/cdn-cgi/rum",
+        "type": "xhr",
+        "status": 204,
+        "ct": "text/plain"
+      }
+    ],
+    "websockets": [],
+    "threeVersion": null,
+    "settingsText": "LOADING MATCH ENGINE… NORWAY ATTACKING → 0 – 0 01:11 ENGLAND ATTACKING ← WORLD CUP 2026 · 11 JUL 2026 Drag or arrow keys to orbit · scroll to zoom · space to play AG A. GORDON PASS M. GUÉHI SHOT 0' 0.00 EXPECTED GOALS 0.00 0 SHOTS 0 0% POSSESSION 0% 0% TERRITORY 0% 1' Out for a throw-in GOAL LAYERS Scoreboard Player names Commentary Event feed Controls Stat cards Pressure map Ball trail Pitchside boards CAMERA Follow ball Fixed centre QUALITY Low Med High ❚❚ ⟲ 0.5× 1× 2× 4× 2D 3D 🔊 ⚙ 1' / 122'",
+    "mode2dState": null,
+    "goalShotText": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "pageGlobals": {
+      "globals": [
+        "onbeforematch",
+        "matchMedia",
+        "__THREE__"
+      ],
+      "threeRev": null,
+      "extScripts": [
+        "https://static.cloudflareinsights.com/beacon.min.js"
+      ],
+      "btns": [
+        {
+          "text": "❚❚",
+          "title": "Play/Pause",
+          "cls": "btn play",
+          "id": "play"
+        },
+        {
+          "text": "⟲",
+          "title": "Restart",
+          "cls": "btn",
+          "id": "restart"
+        },
+        {
+          "text": "🔊",
+          "title": "Crowd sound",
+          "cls": "btn",
+          "id": "mute"
+        },
+        {
+          "text": "⚙",
+          "title": "Layers & quality",
+          "cls": "btn",
+          "id": "gear"
+        },
+        {
+          "text": "⚙",
+          "title": "Show controls",
+          "cls": "",
+          "id": "minigear"
+        }
+      ]
+    },
+    "scrubInfo": {
+      "ranges": [
+        {
+          "min": "0",
+          "max": "1000",
+          "val": "11",
+          "cls": "",
+          "id": "scrub"
+        }
+      ],
+      "divs": [
+        {
+          "tag": "DIV",
+          "cls": "sc-bar",
+          "x": 1012,
+          "y": 157,
+          "w": 234,
+          "h": 5
+        },
+        {
+          "tag": "DIV",
+          "cls": "sc-bar",
+          "x": 1012,
+          "y": 191,
+          "w": 234,
+          "h": 5
+        },
+        {
+          "tag": "DIV",
+          "cls": "sc-bar",
+          "x": 1012,
+          "y": 225,
+          "w": 234,
+          "h": 5
+        },
+        {
+          "tag": "DIV",
+          "cls": "sc-bar",
+          "x": 1012,
+          "y": 259,
+          "w": 234,
+          "h": 5
+        }
+      ]
+    }
+  }
+}
