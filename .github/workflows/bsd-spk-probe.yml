@@ -1,0 +1,42 @@
+name: BSD Sports Pack (SPK) Probe
+
+# Read-only inspection of BSD Sports Pack (hockey, basketball, tennis, padel,
+# cs2, darts, horse racing) tracking & coordinate endpoints via GH runner.
+# Uses public openapi.json + coverage + docs + existing field-relay-nba
+# /bsd/tennis/* read-only proxy. Zero secrets, zero changes to relay.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Probe BSD SPK OpenAPI, docs, and relay tennis shape
+        timeout-minutes: 3
+        continue-on-error: true
+        run: node scripts/probe-bsd-spk.mjs
+
+      - name: Commit SPK probe report to outbox
+        if: always()
+        run: |
+          git config user.name "bsd-spk-probe-bot"
+          git config user.email "actions@github.com"
+          git add outbox/bsd-spk-*
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: BSD SPK probe report [skip ci]"
+          for i in 1 2 3 4 5; do
+            if git push; then echo "pushed on attempt $i"; exit 0; fi
+            git pull --rebase --autostash origin main || true
+            sleep $((i * 3))
+          done
+          exit 1
