@@ -1,0 +1,70 @@
+probe_at: 2026-12-28T21:40:34.154Z
+purpose: measure the LIVE per-incident field shape of BSD /incidents/, because the
+preferred soccer fix rests on home_score/away_score being present -- and the same
+source doc's ESPN field list was already measured stale in the same session.
+
+=== DISCOVERY: real MLS event IDs ===
+  by-date 2026-12-19 -> event 657222  (returned date: ?)
+  event IDs to profile: 657222, 209914
+
+=== PER-EVENT: real /incidents/ responses ===
+  event 657222: top-level keys [event_id, incidents] -> 14 real incidents
+  event 209914: top-level keys [event_id, incidents] -> 0 real incidents
+
+=== REAL FIELD SHAPE across 14 real incidents ===
+  field                 present   non-null        sample values
+  type                     14      14 (100%)   period | substitution | injuryTime | card | goal
+  minute                   14      14 (100%)   90 | 88 | 78 | 71 | 70
+  is_home                  10      10 ( 71%)   false | true
+  added_time               10       1 (  7%)   3
+  player_in                 7       7 ( 50%)   D. Fagúndez | J. Badwal | L. Langoni | C. T. Sabaly | D. Gaz
+  player_out                7       7 ( 50%)   W. Sands | B. White | A. Yusuf | B. Quiñonez | M. Fofana
+  player_in_id              7       7 ( 50%)   9437 | 9135 | 9533 | 2790 | 9219
+  player_out_id             7       7 ( 50%)   9526 | 9118 | 9525 | 21424 | 9517
+  away_score                3       3 ( 21%)   0
+  home_score                3       3 ( 21%)   1 | 0
+  player                    3       3 ( 21%)   B. Raines | M. Laborda | A. Cubas
+  player_id                 3       3 ( 21%)   9489 | 9101 | 9106
+  text                      2       2 ( 14%)   FT | HT
+  is_live                   2       2 ( 14%)   false
+  length                    2       2 ( 14%)   6 | 4
+  reason                    2       2 ( 14%)   Foul
+  card_type                 2       2 ( 14%)   yellow
+  assist                    1       1 (  7%)   E. Sabbi
+  sequence                  1       1 (  7%)   
+  goal_type                 1       1 (  7%)   regular
+
+=== DOC-VS-REALITY: the June 26 claimed field list ===
+  claimed AND present: type, minute, is_home, player_in, player_out, player_id, card_type, goal_type, assist, home_score, away_score
+  claimed but ABSENT:  (none)
+  present but UNDOCUMENTED: text, is_live, added_time, player_in_id, player_out_id, length, player, reason, sequence
+
+=== INCIDENT TYPES actually seen ===
+  substitution         x7
+  period               x2
+  injuryTime           x2
+  card                 x2
+  goal                 x1
+
+=== SCORE FIELDS BY INCIDENT TYPE (the denominator that actually matters) ===
+  type                 n     home_score     away_score
+  substitution          7     0/7   (  0%)     0/7   (  0%)
+  period                2     2/2   (100%)     2/2   (100%)
+  injuryTime            2     0/2   (  0%)     0/2   (  0%)
+  card                  2     0/2   (  0%)     0/2   (  0%)
+  goal                  1     1/1   (100%)     1/1   (100%)
+
+=== VERDICT ===
+  home_score: present, non-null on 3/14 incidents overall (21%)
+  away_score: present, non-null on 3/14 incidents overall (21%)
+  on GOAL incidents specifically: home_score 1/1 (100%), away_score 1/1 (100%)
+
+CONFIRMED. home_score/away_score are present on real goal incidents. The preferred fix
+(source soccer states from BSD incidents) is viable on measured data, not on a doc.
+The running score is given per incident, so no accumulation and no goal-type filter
+is needed -- which is what makes the dropped-goal bug class structurally impossible
+rather than merely fixed.
+
+This probe deliberately stops at measurement. It does not propose an implementation --
+designing against unverified fields is the mistake this repo's probe discipline exists
+to prevent, and it is the mistake that produced the stale doc being checked here.
