@@ -1,0 +1,3944 @@
+{
+  "probed_at": "2026-12-28T21:24:07.876Z",
+  "openapi": {
+    "title": "Bzzoiro Sports Data API",
+    "version": "1.0.0",
+    "totalPaths": 231,
+    "totalSchemas": 400,
+    "bytes": 1354148,
+    "infoDesc": "Football data API with a free tier: leagues, teams, fixtures, live scores, lineups, incidents, shot maps with xG, player and team stats, standings, bookmaker odds and match forecasts across 110+ competitions.",
+    "sports": {
+      "football_v1": {
+        "pathCount": 39,
+        "paths": [
+          {
+            "path": "/api/broadcasts/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List official match broadcasts per country",
+            "desc": "**DEPRECATED.** Use `/api/v2/broadcasts/` instead. Migration mapping: - `event=X` → `event_id=X` - `country=X` → `country_code=X` (ISO-2) - `channel=X` → `channel_id=X` — refers to **internal** TVChan"
+          },
+          {
+            "path": "/api/broadcasts/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get a single broadcast mapping",
+            "desc": "**DEPRECATED.** Use `/api/v2/broadcasts/{id}/` instead. "
+          },
+          {
+            "path": "/api/events/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List football matches",
+            "desc": "**DEPRECATED.** Use /api/v2/events/ instead. See migration guide below. Migration map: - `/api/events/` → `/api/v2/events/` - `/api/fixtures/` → `/api/v2/events/?status=notstarted` - `/api/matches/` →"
+          },
+          {
+            "path": "/api/events/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get match detail",
+            "desc": "**DEPRECATED.** Use /api/v2/events/ instead. See migration guide below. Migration map: - `/api/events/` → `/api/v2/events/` - `/api/fixtures/` → `/api/v2/events/?status=notstarted` - `/api/matches/` →"
+          },
+          {
+            "path": "/api/fixtures/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List football matches",
+            "desc": "**DEPRECATED.** Use /api/v2/events/ instead. See migration guide below. Migration map: - `/api/events/` → `/api/v2/events/` - `/api/fixtures/` → `/api/v2/events/?status=notstarted` - `/api/matches/` →"
+          },
+          {
+            "path": "/api/fixtures/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get match detail",
+            "desc": "**DEPRECATED.** Use /api/v2/events/ instead. See migration guide below. Migration map: - `/api/events/` → `/api/v2/events/` - `/api/fixtures/` → `/api/v2/events/?status=notstarted` - `/api/matches/` →"
+          },
+          {
+            "path": "/api/leagues/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List active football leagues",
+            "desc": "**DEPRECATED.** Use the v2 equivalent. See migration mapping below. Migration map: - `/api/leagues/` → `/api/v2/leagues/` - `/api/leagues/{id}/` → `/api/v2/leagues/{id}/` - `/api/leagues/{id}/standing"
+          },
+          {
+            "path": "/api/leagues/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get league details",
+            "desc": "**DEPRECATED.** Use the v2 equivalent. See migration mapping below. Migration map: - `/api/leagues/` → `/api/v2/leagues/` - `/api/leagues/{id}/` → `/api/v2/leagues/{id}/` - `/api/leagues/{id}/standing"
+          },
+          {
+            "path": "/api/leagues/{id}/standings/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get league standings",
+            "desc": "**DEPRECATED.** Use the v2 equivalent. See migration mapping below. Migration map: - `/api/leagues/` → `/api/v2/leagues/` - `/api/leagues/{id}/` → `/api/v2/leagues/{id}/` - `/api/leagues/{id}/standing"
+          },
+          {
+            "path": "/api/live/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List live matches",
+            "desc": "**DEPRECATED.** Use /api/v2/events/?status=inprogress instead. See migration guide below. Migration map: - `/api/live/` → `/api/v2/events/?status=inprogress` Returns matches currently in play with rea"
+          },
+          {
+            "path": "/api/live/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get live match details",
+            "desc": "**DEPRECATED.** Use /api/v2/events/?status=inprogress instead. See migration guide below. Migration map: - `/api/live/` → `/api/v2/events/?status=inprogress` Returns live details for a specific match."
+          },
+          {
+            "path": "/api/managers/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List football managers",
+            "desc": "**DEPRECATED.** Use `/api/v2/managers/` instead. Migration mapping: - `?league=X` → `?league_id=X` - `?profile=X` → `?tactical_profile=X` - `?search=X` → `?name=X` - `?page=N` → `?limit=M&offset=(N-1)"
+          },
+          {
+            "path": "/api/managers/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get manager details",
+            "desc": "**DEPRECATED.** Use `/api/v2/managers/{id}/` instead. Returns full profile and match statistics for a specific manager by ID."
+          },
+          {
+            "path": "/api/matches/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List football matches",
+            "desc": "**DEPRECATED.** Use /api/v2/events/ instead. See migration guide below. Migration map: - `/api/events/` → `/api/v2/events/` - `/api/fixtures/` → `/api/v2/events/?status=notstarted` - `/api/matches/` →"
+          },
+          {
+            "path": "/api/matches/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get match detail",
+            "desc": "**DEPRECATED.** Use /api/v2/events/ instead. See migration guide below. Migration map: - `/api/events/` → `/api/v2/events/` - `/api/fixtures/` → `/api/v2/events/?status=notstarted` - `/api/matches/` →"
+          },
+          {
+            "path": "/api/odds/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List bookmaker odds",
+            "desc": "**DEPRECATED.** Use `/api/v2/odds/` instead. Migration mapping: - `event=X` → `event_id=X` - `league=X` → `league_id=X` - `bookmaker=X` → `bookmaker_slug=X` (slug only — display name no longer accepte"
+          },
+          {
+            "path": "/api/odds/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get a single odds snapshot",
+            "desc": "Returns one odds snapshot record by ID, including decimal odds and line movement."
+          },
+          {
+            "path": "/api/odds/best/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Best odds for upcoming events",
+            "desc": "**DEPRECATED.** Use `/api/v2/odds/best/` instead. Migration mapping: - `days=N` → `date_from=now`, `date_to=now+N days` (or pass an explicit `date_from`/`date_to` pair). Returns the highest available "
+          },
+          {
+            "path": "/api/odds/bookmakers/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List available bookmakers",
+            "desc": "**DEPRECATED.** Use `/api/v2/bookmakers/` instead. Returns all active bookmakers, with their code, display name, and country of origin."
+          },
+          {
+            "path": "/api/odds/compare/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Compare bookmaker odds for an event",
+            "desc": "**DEPRECATED.** Use `/api/v2/events/{event_id}/odds/comparison/` instead. Returns all bookmaker odds for a single event, grouped by market and outcome. Each outcome shows the best available odds and a"
+          },
+          {
+            "path": "/api/odds/polymarket/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Polymarket prediction markets",
+            "desc": "**DEPRECATED.** Use `/api/v2/events/{event_id}/polymarket/` instead. Returns Polymarket prediction market prices for football matches. Prices represent implied probabilities (0-1). Convert to decimal "
+          },
+          {
+            "path": "/api/player-stats/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List player statistics",
+            "desc": "**DEPRECATED.** No direct v2 replacement. To migrate: - `?player=X` → `/api/v2/players/X/stats/` - `?event=X` → `/api/v2/events/X/player-stats/` - `?team=X` → `/api/v2/players/{id}/stats/?team_id=X` ("
+          },
+          {
+            "path": "/api/player-stats/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get player stat record",
+            "desc": "**DEPRECATED.** No direct v2 replacement. Player stats are accessed via the canonical sub-resources `/api/v2/players/{id}/stats/` or `/api/v2/events/{id}/player-stats/`. Returns a single per-match pla"
+          },
+          {
+            "path": "/api/players/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List football players",
+            "desc": "**DEPRECATED.** Use `/api/v2/players/` instead. Migration mapping: - `?team=X` → `?team_id=X` - `?national_team=X` → `?national_team_id=X` - `?nationality=X` → `?nationality_code=XX` (ISO-2 only) - `?"
+          },
+          {
+            "path": "/api/players/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get player details",
+            "desc": "**DEPRECATED.** Use `/api/v2/players/{id}/` instead. Returns details for a specific player by ID."
+          },
+          {
+            "path": "/api/predicted-lineup/{event_id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Predicted lineup (v1, deprecated)",
+            "desc": "DEPRECATED. Use `/api/v2/events/{event_id}/lineups/` instead. The v2 endpoint unifies official confirmed lineups and AI-predicted lineups under a single URL with a `lineup_status` discriminator (`unav"
+          },
+          {
+            "path": "/api/predictions/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List predictions",
+            "desc": "**DEPRECATED.** Use `/api/v2/predictions/` instead. Migration mapping: - `upcoming=true` → `status=upcoming` (default) - `upcoming=false` → `status=past` - `league=X` → `league_id=X` - `tz=…` → not su"
+          },
+          {
+            "path": "/api/predictions/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get prediction details",
+            "desc": "**DEPRECATED.** Use `/api/v2/predictions/{id}/` instead. Returns forecast details for a specific match."
+          },
+          {
+            "path": "/api/referees/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List referees",
+            "desc": "**DEPRECATED.** Use `/api/v2/referees/` instead. Migration mapping: - `?league=X` → `?league_id=X` - `?name=X` → `?name=X` (unchanged) - v2 adds pagination (limit/offset), country_code filter, min_mat"
+          },
+          {
+            "path": "/api/seasons/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List seasons",
+            "desc": "**DEPRECATED.** No direct v2 replacement. To migrate: - `/api/seasons/?league=X` → `/api/v2/leagues/X/seasons/` - `/api/seasons/?league=X&current=true` → `/api/v2/leagues/X/season/` - `/api/seasons/?c"
+          },
+          {
+            "path": "/api/seasons/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get season details",
+            "desc": "**DEPRECATED.** No direct v2 replacement. To resolve a `season_id` returned by other endpoints (e.g. event.season_id), use the parent league's sub-resources: `/api/v2/leagues/{league_id}/seasons/` and"
+          },
+          {
+            "path": "/api/social/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List social items (tweets, video highlights, news) linked to teams, events, players or managers",
+            "desc": "**DEPRECATED.** Use `/api/v2/social/` instead. Migration mapping: - `team=X` → `team_id=X` - `event=X` → `event_id=X` - `player=X` → `player_id=X` (still heuristic linking) - `manager=X` → `manager_id"
+          },
+          {
+            "path": "/api/social/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": "Social items (tweets, video highlights, news) linked to entities."
+          },
+          {
+            "path": "/api/teams/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List football teams",
+            "desc": "**DEPRECATED.** Use `/api/v2/teams/` instead. Migration mapping: - `?country=X` → `?country_code=XX` (ISO-2 only) - `?league=X` → `?league_id=X` - `?in_competition=true&league=X` → `?in_competition=tr"
+          },
+          {
+            "path": "/api/teams/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get team details",
+            "desc": "**DEPRECATED.** Use `/api/v2/teams/{id}/` instead. Returns details for a specific team by ID."
+          },
+          {
+            "path": "/api/tv-channels/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List official TV broadcast channels per country",
+            "desc": "**DEPRECATED.** Use `/api/v2/tv-channels/` instead. Migration mapping: - `country=X` → `country_code=X` (ISO-2) - `search=X` → `name=X` - `is_official` → removed (always true, redundant) - upstream `c"
+          },
+          {
+            "path": "/api/tv-channels/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get a single TV channel",
+            "desc": "**DEPRECATED.** Use `/api/v2/tv-channels/{id}/` instead. "
+          },
+          {
+            "path": "/api/venues/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List stadiums/arenas",
+            "desc": "**DEPRECATED.** Use `/api/v2/venues/` instead. Migration mapping: - `?country=X` → `?country_code=XX` (ISO-2 only) - `?page=N` → `?limit=M&offset=(N-1)*M` This endpoint will be removed in a future rel"
+          },
+          {
+            "path": "/api/venues/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get venue detail",
+            "desc": "**DEPRECATED.** Use `/api/v2/venues/{id}/` instead. Returns a single venue with the team that plays home there."
+          }
+        ],
+        "trackingPaths": [
+          {
+            "path": "/api/broadcasts/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List official match broadcasts per country",
+            "desc": "**DEPRECATED.** Use `/api/v2/broadcasts/` instead. Migration mapping: - `event=X` → `event_id=X` - `country=X` → `country_code=X` (ISO-2) - `channel=X` → `channel_id=X` — refers to **internal** TVChan"
+          },
+          {
+            "path": "/api/broadcasts/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get a single broadcast mapping",
+            "desc": "**DEPRECATED.** Use `/api/v2/broadcasts/{id}/` instead. "
+          },
+          {
+            "path": "/api/events/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List football matches",
+            "desc": "**DEPRECATED.** Use /api/v2/events/ instead. See migration guide below. Migration map: - `/api/events/` → `/api/v2/events/` - `/api/fixtures/` → `/api/v2/events/?status=notstarted` - `/api/matches/` →"
+          },
+          {
+            "path": "/api/events/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get match detail",
+            "desc": "**DEPRECATED.** Use /api/v2/events/ instead. See migration guide below. Migration map: - `/api/events/` → `/api/v2/events/` - `/api/fixtures/` → `/api/v2/events/?status=notstarted` - `/api/matches/` →"
+          },
+          {
+            "path": "/api/fixtures/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List football matches",
+            "desc": "**DEPRECATED.** Use /api/v2/events/ instead. See migration guide below. Migration map: - `/api/events/` → `/api/v2/events/` - `/api/fixtures/` → `/api/v2/events/?status=notstarted` - `/api/matches/` →"
+          },
+          {
+            "path": "/api/fixtures/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get match detail",
+            "desc": "**DEPRECATED.** Use /api/v2/events/ instead. See migration guide below. Migration map: - `/api/events/` → `/api/v2/events/` - `/api/fixtures/` → `/api/v2/events/?status=notstarted` - `/api/matches/` →"
+          },
+          {
+            "path": "/api/leagues/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List active football leagues",
+            "desc": "**DEPRECATED.** Use the v2 equivalent. See migration mapping below. Migration map: - `/api/leagues/` → `/api/v2/leagues/` - `/api/leagues/{id}/` → `/api/v2/leagues/{id}/` - `/api/leagues/{id}/standing"
+          },
+          {
+            "path": "/api/leagues/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get league details",
+            "desc": "**DEPRECATED.** Use the v2 equivalent. See migration mapping below. Migration map: - `/api/leagues/` → `/api/v2/leagues/` - `/api/leagues/{id}/` → `/api/v2/leagues/{id}/` - `/api/leagues/{id}/standing"
+          },
+          {
+            "path": "/api/leagues/{id}/standings/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get league standings",
+            "desc": "**DEPRECATED.** Use the v2 equivalent. See migration mapping below. Migration map: - `/api/leagues/` → `/api/v2/leagues/` - `/api/leagues/{id}/` → `/api/v2/leagues/{id}/` - `/api/leagues/{id}/standing"
+          },
+          {
+            "path": "/api/live/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List live matches",
+            "desc": "**DEPRECATED.** Use /api/v2/events/?status=inprogress instead. See migration guide below. Migration map: - `/api/live/` → `/api/v2/events/?status=inprogress` Returns matches currently in play with rea"
+          },
+          {
+            "path": "/api/live/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get live match details",
+            "desc": "**DEPRECATED.** Use /api/v2/events/?status=inprogress instead. See migration guide below. Migration map: - `/api/live/` → `/api/v2/events/?status=inprogress` Returns live details for a specific match."
+          },
+          {
+            "path": "/api/managers/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List football managers",
+            "desc": "**DEPRECATED.** Use `/api/v2/managers/` instead. Migration mapping: - `?league=X` → `?league_id=X` - `?profile=X` → `?tactical_profile=X` - `?search=X` → `?name=X` - `?page=N` → `?limit=M&offset=(N-1)"
+          },
+          {
+            "path": "/api/matches/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List football matches",
+            "desc": "**DEPRECATED.** Use /api/v2/events/ instead. See migration guide below. Migration map: - `/api/events/` → `/api/v2/events/` - `/api/fixtures/` → `/api/v2/events/?status=notstarted` - `/api/matches/` →"
+          },
+          {
+            "path": "/api/matches/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get match detail",
+            "desc": "**DEPRECATED.** Use /api/v2/events/ instead. See migration guide below. Migration map: - `/api/events/` → `/api/v2/events/` - `/api/fixtures/` → `/api/v2/events/?status=notstarted` - `/api/matches/` →"
+          },
+          {
+            "path": "/api/odds/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List bookmaker odds",
+            "desc": "**DEPRECATED.** Use `/api/v2/odds/` instead. Migration mapping: - `event=X` → `event_id=X` - `league=X` → `league_id=X` - `bookmaker=X` → `bookmaker_slug=X` (slug only — display name no longer accepte"
+          },
+          {
+            "path": "/api/odds/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Get a single odds snapshot",
+            "desc": "Returns one odds snapshot record by ID, including decimal odds and line movement."
+          },
+          {
+            "path": "/api/odds/best/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Best odds for upcoming events",
+            "desc": "**DEPRECATED.** Use `/api/v2/odds/best/` instead. Migration mapping: - `days=N` → `date_from=now`, `date_to=now+N days` (or pass an explicit `date_from`/`date_to` pair). Returns the highest available "
+          },
+          {
+            "path": "/api/odds/compare/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Compare bookmaker odds for an event",
+            "desc": "**DEPRECATED.** Use `/api/v2/events/{event_id}/odds/comparison/` instead. Returns all bookmaker odds for a single event, grouped by market and outcome. Each outcome shows the best available odds and a"
+          },
+          {
+            "path": "/api/odds/polymarket/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Polymarket prediction markets",
+            "desc": "**DEPRECATED.** Use `/api/v2/events/{event_id}/polymarket/` instead. Returns Polymarket prediction market prices for football matches. Prices represent implied probabilities (0-1). Convert to decimal "
+          },
+          {
+            "path": "/api/players/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List football players",
+            "desc": "**DEPRECATED.** Use `/api/v2/players/` instead. Migration mapping: - `?team=X` → `?team_id=X` - `?national_team=X` → `?national_team_id=X` - `?nationality=X` → `?nationality_code=XX` (ISO-2 only) - `?"
+          },
+          {
+            "path": "/api/predictions/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List predictions",
+            "desc": "**DEPRECATED.** Use `/api/v2/predictions/` instead. Migration mapping: - `upcoming=true` → `status=upcoming` (default) - `upcoming=false` → `status=past` - `league=X` → `league_id=X` - `tz=…` → not su"
+          },
+          {
+            "path": "/api/referees/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List referees",
+            "desc": "**DEPRECATED.** Use `/api/v2/referees/` instead. Migration mapping: - `?league=X` → `?league_id=X` - `?name=X` → `?name=X` (unchanged) - v2 adds pagination (limit/offset), country_code filter, min_mat"
+          },
+          {
+            "path": "/api/social/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List social items (tweets, video highlights, news) linked to teams, events, players or managers",
+            "desc": "**DEPRECATED.** Use `/api/v2/social/` instead. Migration mapping: - `team=X` → `team_id=X` - `event=X` → `event_id=X` - `player=X` → `player_id=X` (still heuristic linking) - `manager=X` → `manager_id"
+          },
+          {
+            "path": "/api/social/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": "Social items (tweets, video highlights, news) linked to entities."
+          },
+          {
+            "path": "/api/teams/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List football teams",
+            "desc": "**DEPRECATED.** Use `/api/v2/teams/` instead. Migration mapping: - `?country=X` → `?country_code=XX` (ISO-2 only) - `?league=X` → `?league_id=X` - `?in_competition=true&league=X` → `?in_competition=tr"
+          },
+          {
+            "path": "/api/tv-channels/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List official TV broadcast channels per country",
+            "desc": "**DEPRECATED.** Use `/api/v2/tv-channels/` instead. Migration mapping: - `country=X` → `country_code=X` (ISO-2) - `search=X` → `name=X` - `is_official` → removed (always true, redundant) - upstream `c"
+          },
+          {
+            "path": "/api/venues/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List stadiums/arenas",
+            "desc": "**DEPRECATED.** Use `/api/v2/venues/` instead. Migration mapping: - `?country=X` → `?country_code=XX` (ISO-2 only) - `?page=N` → `?limit=M&offset=(N-1)*M` This endpoint will be removed in a future rel"
+          }
+        ]
+      },
+      "football": {
+        "pathCount": 80,
+        "paths": [
+          {
+            "path": "/api/v2/bookmakers/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List bookmakers (v2)",
+            "desc": "Bookmakers we currently receive football prices from, as {slug, name, last_seen_at}: only books with a price in the last 14 days are listed, so every slug here can return rows on /api/v2/odds/. No det"
+          },
+          {
+            "path": "/api/v2/broadcasts/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List broadcasts (v2)",
+            "desc": "Paginated event-to-channel broadcast mappings, ordered by kick-off ascending. `channel_id` is the **internal PK** of TVChannel (not the upstream channel_id used in v1). When neither date_from nor date"
+          },
+          {
+            "path": "/api/v2/broadcasts/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Broadcast detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/api/v2/coverage/",
+            "methods": [
+              "get"
+            ],
+            "summary": "What every sport holds right now (v2)",
+            "desc": "One row per sport: whether it has fixtures ahead, how many, how many of them are priced, and when the next and last events are. Written so an empty match list can be told apart from a closed season — "
+          },
+          {
+            "path": "/api/v2/events/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List events (v2)",
+            "desc": "Lightweight events list. Same shape as detail. Filter by league, season, team, status, or date range. Spatial data (lineups, shotmap, momentum, average_positions) is never included in the list — fetch"
+          },
+          {
+            "path": "/api/v2/events/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Event detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/api/v2/events/{id}/availability/",
+            "methods": [
+              "get"
+            ],
+            "summary": "What this match actually carries (v2)",
+            "desc": "Which sub-resources of a match have data, in one call, so you do not have to probe each endpoint and read an empty body to find out. Everything here is computed from the rows it describes at the momen"
+          },
+          {
+            "path": "/api/v2/events/{id}/broadcasts/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Broadcasts for an event (v2)",
+            "desc": "Paginated broadcasts mappings for a single event across countries and channels. Filter to a specific country with `country_code`. Cached 1 hour."
+          },
+          {
+            "path": "/api/v2/events/{id}/commentary/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Event commentary (v2) — the match as text, line by line",
+            "desc": "A written, minute-by-minute account of the match: goals, cards, substitutions, VAR, every attempt with its xG, corners, offsides, added time and the periods. Each line carries the minute, the side, th"
+          },
+          {
+            "path": "/api/v2/events/{id}/h2h/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Head-to-head record (v2)",
+            "desc": "Aggregated head-to-head stats for the two teams in this event, oriented so that \"home\" always means this event's home team. With no history indexed it still answers 200, with the counts zeroed, the ra"
+          },
+          {
+            "path": "/api/v2/events/{id}/heatmaps/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Per-player heatmaps for an event (v2)",
+            "desc": "Touch heatmap for every player who played in this match: a list of {x, y} points on a 0-100 pitch (x = own goal to opponent goal, y = left to right touchline, from the team's attacking direction). Ava"
+          },
+          {
+            "path": "/api/v2/events/{id}/incidents/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Event incidents (v2) — goals and scorers, cards, substitutions",
+            "desc": "**This is where the goalscorers are.** Every incident of the match, in order. A goal reads `{\"type\": \"goal\", \"player\": \"M. Oyarzabal\", \"minute\": 22, \"is_home\": false, \"assist\": \"D. Olmo\"}` — `player` "
+          },
+          {
+            "path": "/api/v2/events/{id}/lineups/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Event lineups (v2)",
+            "desc": "Unified lineups endpoint covering three states via the `lineup_status` discriminator: - `confirmed` — official XI published by the club. Available ~1 hour before kickoff and persists after the match. "
+          },
+          {
+            "path": "/api/v2/events/{id}/metadata/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Event metadata (v2)",
+            "desc": "Kit colours, pre-match trivia and the written match preview."
+          },
+          {
+            "path": "/api/v2/events/{id}/odds/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Event odds (v2)",
+            "desc": "Consensus decimal odds across the bookmakers we collect. Markets: 1X2, Over/Under {1.5,2.5,3.5}, BTTS. Also carries when the prices were last refreshed and when they are next scheduled to, so you can "
+          },
+          {
+            "path": "/api/v2/events/{id}/odds/comparison/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Side-by-side bookmaker comparison for an event (v2)",
+            "desc": "All bookmakers side-by-side for a single event. Outcome keys are codes (HOME/DRAW/AWAY/over/under/...), not team names — stable parsing even when teams are renamed. Bookmaker keys are slugs. Cached 3 "
+          },
+          {
+            "path": "/api/v2/events/{id}/player-stats/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Per-player stats for an event (v2)",
+            "desc": "Per-player statistics for the whole matchday squad of this match (typically 30-40 records): starters, substitutes who came on, and unused substitutes, who come back with `minutes_played: 0`, every cou"
+          },
+          {
+            "path": "/api/v2/events/{id}/polymarket/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Polymarket prices for an event (v2)",
+            "desc": "Polymarket prediction-market prices for one event. Prices are implied probabilities (0–1); decimal odds = 1/price. Distinct shape from traditional odds. Cached 1 min."
+          },
+          {
+            "path": "/api/v2/events/{id}/prediction/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Prediction for an event (v2)",
+            "desc": "Returns the CatBoost ML prediction associated with this event. The response shape matches /api/v2/predictions/{id}/. Tagged under v2 / Events because the resource hangs off the events namespace, consi"
+          },
+          {
+            "path": "/api/v2/events/{id}/social/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Social items for an event (v2)",
+            "desc": "Paginated tweets and video highlights linked to this event. No temporal filters — the event already bounds the window. Cached 15 min."
+          },
+          {
+            "path": "/api/v2/events/{id}/stats/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Event stats (v2)",
+            "desc": "Per-team merged stats (live + provider-only counters), shotmap, momentum, average positions, per-minute xG. **xG provenance.** Not every xG here is a measured one: where the shot feed ships no price w"
+          },
+          {
+            "path": "/api/v2/events/live/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Live events (v2)",
+            "desc": "Lightweight list of events in their live window (event_date − 5 min to ~10 min after final whistle). Designed for high-frequency polling by livetracker dashboards. Cached in Redis with TTL 30 s. For f"
+          },
+          {
+            "path": "/api/v2/fixtures/changes/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Fixture change feed (v2)",
+            "desc": "Only what changed about scheduled matches: a kickoff that moved, a match postponed or abandoned, a venue switch, a broadcaster added. Poll this instead of re-fetching fixture lists and diffing them yo"
+          },
+          {
+            "path": "/api/v2/leagues/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List leagues (v2)",
+            "desc": "Paginated leagues list. Returns only active leagues by default; pass `include_inactive=true` to include inactive ones too. Filter by country and women/men. Unknown query parameters are rejected with 4"
+          },
+          {
+            "path": "/api/v2/leagues/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "League detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/api/v2/leagues/{id}/bestxi/{season_id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Season Best XI (v2)",
+            "desc": "Best-performing player per position (1-4-3-3) across the whole season, ranked by average match rating. Requires at least 450 minutes played to qualify (roughly 5 full matches), so early-season results"
+          },
+          {
+            "path": "/api/v2/leagues/{id}/bestxi/{season_id}/{round_number}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Round Best XI (v2)",
+            "desc": "Best-performing player per position (1-4-3-3) within one specific round of a season, ranked by match rating. Requires at least 45 minutes played to qualify."
+          },
+          {
+            "path": "/api/v2/leagues/{id}/projections/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Season projections (v2)",
+            "desc": "Monte Carlo simulation of the rest of the current season: for every team, the probability of each final position, of finishing first, and of ending inside each band of the table (Champions League, rel"
+          },
+          {
+            "path": "/api/v2/leagues/{id}/season/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Current league season (v2)",
+            "desc": "The season currently flagged as active for this league, under a `season` key. That key is null if none is marked current (e.g. between cycles)."
+          },
+          {
+            "path": "/api/v2/leagues/{id}/seasons/",
+            "methods": [
+              "get"
+            ],
+            "summary": "League seasons (v2)",
+            "desc": "The seasons of this league we can actually answer for, newest first. A finished season is listed once it carries data: the table also holds rows for every season upstream has ever run, and listing tho"
+          },
+          {
+            "path": "/api/v2/leagues/{id}/seasons/{season_id}/venues/",
+            "methods": [
+              "get"
+            ],
+            "summary": "League/season venues (v2)",
+            "desc": "Venues assigned to a specific league + season. Replaces the legacy `/api/worldcup/venues/` endpoint for FIFA World Cup 2026 — and works the same way for any league/season pair."
+          },
+          {
+            "path": "/api/v2/leagues/{id}/standings/",
+            "methods": [
+              "get"
+            ],
+            "summary": "League standings (v2)",
+            "desc": "Standings for one season (defaults to current). Cup competitions return a `groups` map; league competitions return a flat `standings` array."
+          },
+          {
+            "path": "/api/v2/leagues/{id}/top/{stat}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "League stat leaderboard (v2)",
+            "desc": "Top players in one season for a given stat: `scorers` (goals), `assists`, `yellowcards`, `redcards`, or `fouls`. Defaults to the league's current season. Pass `team_id` to rank one squad instead of th"
+          },
+          {
+            "path": "/api/v2/leagues/{id}/venues/",
+            "methods": [
+              "get"
+            ],
+            "summary": "League venues (v2)",
+            "desc": "Venues assigned to this league across one or more seasons. Each row is one venue-to-season assignment, with the venue embedded."
+          },
+          {
+            "path": "/api/v2/managers/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List managers (v2)",
+            "desc": "Paginated managers list with computed match aggregates. Filter by current club, league experience, nationality (ISO-2), tactical profile, primary team style, minimum matches, or name."
+          },
+          {
+            "path": "/api/v2/managers/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Manager detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/api/v2/managers/{id}/career/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Manager career (v2)",
+            "desc": "Club-by-club tenure history: dates, record, points per match, goals and a home/away split for each spell. Every tenure with a start date also carries `appointment_effect` — how the club performed in t"
+          },
+          {
+            "path": "/api/v2/managers/{id}/matches/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Manager matches (v2)",
+            "desc": "Matches managed by this manager, newest first. Returns the full history by default — narrow it with `date_from`/`date_to`, `league_id`, `team_id` or `status`. Same row shape as `/api/v2/events/`."
+          },
+          {
+            "path": "/api/v2/managers/{id}/social/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Social items for a manager (v2)",
+            "desc": "Paginated tweets and video highlights linked to this manager. Cached 15 min."
+          },
+          {
+            "path": "/api/v2/next-goal/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Next to Score — every live match (Unlimited)",
+            "desc": "Which side scores the next goal, for every live football match the model can read (from about minute 10, once enough in-play evidence exists). Probabilities are 0-1. Refreshes every minute; cached 15 "
+          },
+          {
+            "path": "/api/v2/next-goal/{event_id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Next to Score — one match (Unlimited)",
+            "desc": "The current next-goal read for one match. `available` is false (with a `reason`) when the match is not live or it is too early to read. Requires Football API Unlimited."
+          },
+          {
+            "path": "/api/v2/next-goal/calls/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Next to Score — published calls and results (Unlimited)",
+            "desc": "Every call we published, newest first, with how it ended: hit (called side scored next), miss, nogoal (no further goal), unclear, or open. Requires Football API Unlimited."
+          },
+          {
+            "path": "/api/v2/odds/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List odds (v2)",
+            "desc": "Paginated list of latest odds across bookmakers. Each item is one (event, bookmaker, market, outcome) tuple at its most recent observation. Standard v2 wrapper (count + next + previous + results). Cac"
+          },
+          {
+            "path": "/api/v2/odds/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Odds detail (v2)",
+            "desc": "Returns one odds row by its id. NOT the event-context envelope that v1 had as a fallback — invalid ids are 404s."
+          },
+          {
+            "path": "/api/v2/odds/best/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Best upcoming odds (v2)",
+            "desc": "Per upcoming event, the highest decimal odds for each outcome of the requested market across all bookmakers. Defaults: market=1x2, date_from=now, date_to=now+7 days. Cached 5 min."
+          },
+          {
+            "path": "/api/v2/players/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List players (v2)",
+            "desc": "Paginated players list. Filter by current club, national team, nationality (ISO-2), position, or name. Heavy per-player data (stats, transfers, career) is exposed via dedicated sub-resources."
+          },
+          {
+            "path": "/api/v2/players/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Player detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/api/v2/players/{id}/career/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Player career summary (v2)",
+            "desc": "Career totals aggregated by season and competition: appearances, minutes, goals, assists and mean match rating. Built from the per-match statistics we hold, so a season we have no player-level data fo"
+          },
+          {
+            "path": "/api/v2/players/{id}/market-value/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Player market value history (v2)",
+            "desc": "How the player's market value moved over time: one point each time it changed, oldest first. History starts in December 2025 and is refreshed weekly; players outside the leagues we cover in depth may "
+          },
+          {
+            "path": "/api/v2/players/{id}/national-team/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Player national-team data (v2)",
+            "desc": "The player's national team plus appearances and goals for it. Counted from the per-match statistics we hold, not from an official cap register, so `caps` is a floor rather than the federation's number"
+          },
+          {
+            "path": "/api/v2/players/{id}/social/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Social items for a player (v2)",
+            "desc": "Paginated tweets and video highlights mentioning this player. Linking is **heuristic** (best-effort NLP/regex over the text); false positives are possible. Cached 15 min."
+          },
+          {
+            "path": "/api/v2/players/{id}/stats/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Player per-match stats (v2)",
+            "desc": "Per-match player statistics for one player. Filter by season, team, league or date range. To get stats for one specific event use `/api/v2/events/{id}/player-stats/` (the canonical path); passing `eve"
+          },
+          {
+            "path": "/api/v2/players/{id}/transfers/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Player transfers (v2)",
+            "desc": "Transfer history for the player, newest first."
+          },
+          {
+            "path": "/api/v2/predictions/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List predictions (v2)",
+            "desc": "Paginated list of engine forecasts. Response items group fields by market (match_result, expected_goals, over_under, btts, score, draw_no_bet, corners). Probabilities are calibrated, market-anchored w"
+          },
+          {
+            "path": "/api/v2/predictions/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Prediction detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/api/v2/ratings/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Team strength ratings (latest)",
+            "desc": "Attack, defence and a power rating for every active football team, from the model behind our forecasts. Refreshed every two hours. Ratings are relative to the team's main league: rank_in_league compar"
+          },
+          {
+            "path": "/api/v2/ratings/{team_id}/history/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Team rating history (Unlimited)",
+            "desc": "One rating per day for a team, newest first: how its attack, defence and rating moved. Daily snapshots start on 2026-11-24. Requires Football API Unlimited."
+          },
+          {
+            "path": "/api/v2/referees/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List referees (v2)",
+            "desc": "Paginated referees list with computed match aggregates. Filter by league, name, country (ISO-2) or minimum matches. Ordered by matches officiated, descending."
+          },
+          {
+            "path": "/api/v2/referees/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Referee detail (v2)",
+            "desc": "New in v2 (no equivalent in v1). Same shape as the list item, with aggregate stats over all played matches."
+          },
+          {
+            "path": "/api/v2/referees/{id}/matches/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Referee matches (v2)",
+            "desc": "Matches officiated by this referee, newest first. Returns the full history by default — narrow it with `date_from`/`date_to`, `league_id`, `season_id` or `status`. Same row shape as `/api/v2/events/`."
+          },
+          {
+            "path": "/api/v2/social/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List social items (v2)",
+            "desc": "Paginated feed of tweets and video highlights linked to BSD entities. News items (v1 type=`news`) are intentionally excluded from v2. Order: published_at DESC. Cached 15 min."
+          },
+          {
+            "path": "/api/v2/social/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Social item detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/api/v2/teams/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List teams (v2)",
+            "desc": "Paginated teams list. Filter by country (ISO-2), league, season, name, or competition status. Spatial / squad data is not in this list — fetch it from `/teams/{id}/squad/` or `/teams/{id}/fixtures/`."
+          },
+          {
+            "path": "/api/v2/teams/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Team detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/api/v2/teams/{id}/fixtures/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Team fixtures (v2)",
+            "desc": "Matches for this team. Defaults to a window of `now - 3h` to `now + 7d` when no date filters are provided. Final response shape will be aligned with `/api/v2/events/` in the schema pass."
+          },
+          {
+            "path": "/api/v2/teams/{id}/form/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Rolling form over the last N matches (v2)",
+            "desc": "Everything a team did over its last N finished matches, already averaged: results, goals, points per match and the mean of every statistic the matches reported — split by venue and by whether the oppo"
+          },
+          {
+            "path": "/api/v2/teams/{id}/player-stats/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Season player stats for a squad (v2)",
+            "desc": "Every player who played for the team in a season, with season totals of every per-match counter: the club's season table in one call. Totals equal the sum of /api/v2/events/{id}/player-stats/ over the"
+          },
+          {
+            "path": "/api/v2/teams/{id}/social/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Social items for a team (v2)",
+            "desc": "Paginated tweets and video highlights linked to this team. Cached 15 min."
+          },
+          {
+            "path": "/api/v2/teams/{id}/squad/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Team squad (v2)",
+            "desc": "Active players currently linked to this team via `current_team`, ordered by position then shirt number. Each player carries their current availability (`availability`, `injury_type`, `injury_expected_"
+          },
+          {
+            "path": "/api/v2/transfers/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Transfers feed (v2)",
+            "desc": "Cross-player transfer feed. Newest first by default; pass `ordering=-fee` for the biggest deals. Filter by league, team (incoming or outgoing), player, date range and minimum fee. Fees are in EUR. Unk"
+          },
+          {
+            "path": "/api/v2/transfers/ledger/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Transfer ledger (v2)",
+            "desc": "Club-level transfer accounting for a window: gross spend, gross income, net spend, squad turnover, loan dependency and the average age of players in and out. Money only counts where a fee was publishe"
+          },
+          {
+            "path": "/api/v2/transfers/routes/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Transfer routes (v2)",
+            "desc": "The club pairs that repeat: who sells to whom, how often, how much changed hands and which players walked it. Only moves where both ends are clubs we hold are counted. A route with a bare name on one "
+          },
+          {
+            "path": "/api/v2/tv-channels/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List TV channels (v2)",
+            "desc": "Paginated list of licensed TV channels. Cached 1 hour."
+          },
+          {
+            "path": "/api/v2/tv-channels/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "TV channel detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/api/v2/tv-channels/{id}/broadcasts/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Broadcasts emitted by a TV channel (v2)",
+            "desc": "Paginated list of broadcasts emitted by this channel. When neither date_from nor date_to is set, returns the default window now-3h to now+7d. Cached 1 hour."
+          },
+          {
+            "path": "/api/v2/venues/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List venues (v2)",
+            "desc": "Paginated venues list. Filter by country (ISO-2), city, name, capacity, or home team."
+          },
+          {
+            "path": "/api/v2/venues/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Venue detail (v2)",
+            "desc": "Single venue with embedded `competition_assignments` (list of tournament roles). Each venue typically has fewer than five assignments so they ship inline."
+          },
+          {
+            "path": "/api/v2/venues/{id}/competitions/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Venue competitions (v2)",
+            "desc": "Every league and season this venue is used in, newest season first."
+          },
+          {
+            "path": "/api/v2/worldcup/squads/",
+            "methods": [
+              "get"
+            ],
+            "summary": "World Cup 2026 squad call-ups (v2)",
+            "desc": "Per-player squad call-ups for the 2026 FIFA World Cup. Each row is a single announced player on a national team (26 final / up to 55 preliminary). `player_id` is null when the player is not yet in our"
+          },
+          {
+            "path": "/api/v2/worldcup/squads/{team_id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "World Cup 2026 squad for one team (v2)",
+            "desc": "Full squad for a single national team at the 2026 FIFA World Cup. Returns every announced call-up sorted by position then jersey number. See `/api/v2/worldcup/squads/` for the paginated all-teams view"
+          }
+        ],
+        "trackingPaths": [
+          {
+            "path": "/api/v2/bookmakers/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List bookmakers (v2)",
+            "desc": "Bookmakers we currently receive football prices from, as {slug, name, last_seen_at}: only books with a price in the last 14 days are listed, so every slug here can return rows on /api/v2/odds/. No det"
+          },
+          {
+            "path": "/api/v2/broadcasts/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List broadcasts (v2)",
+            "desc": "Paginated event-to-channel broadcast mappings, ordered by kick-off ascending. `channel_id` is the **internal PK** of TVChannel (not the upstream channel_id used in v1). When neither date_from nor date"
+          },
+          {
+            "path": "/api/v2/events/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List events (v2)",
+            "desc": "Lightweight events list. Same shape as detail. Filter by league, season, team, status, or date range. Spatial data (lineups, shotmap, momentum, average_positions) is never included in the list — fetch"
+          },
+          {
+            "path": "/api/v2/events/{id}/availability/",
+            "methods": [
+              "get"
+            ],
+            "summary": "What this match actually carries (v2)",
+            "desc": "Which sub-resources of a match have data, in one call, so you do not have to probe each endpoint and read an empty body to find out. Everything here is computed from the rows it describes at the momen"
+          },
+          {
+            "path": "/api/v2/events/{id}/broadcasts/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Broadcasts for an event (v2)",
+            "desc": "Paginated broadcasts mappings for a single event across countries and channels. Filter to a specific country with `country_code`. Cached 1 hour."
+          },
+          {
+            "path": "/api/v2/events/{id}/heatmaps/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Per-player heatmaps for an event (v2)",
+            "desc": "Touch heatmap for every player who played in this match: a list of {x, y} points on a 0-100 pitch (x = own goal to opponent goal, y = left to right touchline, from the team's attacking direction). Ava"
+          },
+          {
+            "path": "/api/v2/events/{id}/incidents/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Event incidents (v2) — goals and scorers, cards, substitutions",
+            "desc": "**This is where the goalscorers are.** Every incident of the match, in order. A goal reads `{\"type\": \"goal\", \"player\": \"M. Oyarzabal\", \"minute\": 22, \"is_home\": false, \"assist\": \"D. Olmo\"}` — `player` "
+          },
+          {
+            "path": "/api/v2/events/{id}/stats/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Event stats (v2)",
+            "desc": "Per-team merged stats (live + provider-only counters), shotmap, momentum, average positions, per-minute xG. **xG provenance.** Not every xG here is a measured one: where the shot feed ships no price w"
+          },
+          {
+            "path": "/api/v2/events/live/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Live events (v2)",
+            "desc": "Lightweight list of events in their live window (event_date − 5 min to ~10 min after final whistle). Designed for high-frequency polling by livetracker dashboards. Cached in Redis with TTL 30 s. For f"
+          },
+          {
+            "path": "/api/v2/fixtures/changes/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Fixture change feed (v2)",
+            "desc": "Only what changed about scheduled matches: a kickoff that moved, a match postponed or abandoned, a venue switch, a broadcaster added. Poll this instead of re-fetching fixture lists and diffing them yo"
+          },
+          {
+            "path": "/api/v2/leagues/{id}/bestxi/{season_id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Season Best XI (v2)",
+            "desc": "Best-performing player per position (1-4-3-3) across the whole season, ranked by average match rating. Requires at least 450 minutes played to qualify (roughly 5 full matches), so early-season results"
+          },
+          {
+            "path": "/api/v2/leagues/{id}/bestxi/{season_id}/{round_number}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Round Best XI (v2)",
+            "desc": "Best-performing player per position (1-4-3-3) within one specific round of a season, ranked by match rating. Requires at least 45 minutes played to qualify."
+          },
+          {
+            "path": "/api/v2/leagues/{id}/projections/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Season projections (v2)",
+            "desc": "Monte Carlo simulation of the rest of the current season: for every team, the probability of each final position, of finishing first, and of ending inside each band of the table (Champions League, rel"
+          },
+          {
+            "path": "/api/v2/leagues/{id}/seasons/",
+            "methods": [
+              "get"
+            ],
+            "summary": "League seasons (v2)",
+            "desc": "The seasons of this league we can actually answer for, newest first. A finished season is listed once it carries data: the table also holds rows for every season upstream has ever run, and listing tho"
+          },
+          {
+            "path": "/api/v2/leagues/{id}/seasons/{season_id}/venues/",
+            "methods": [
+              "get"
+            ],
+            "summary": "League/season venues (v2)",
+            "desc": "Venues assigned to a specific league + season. Replaces the legacy `/api/worldcup/venues/` endpoint for FIFA World Cup 2026 — and works the same way for any league/season pair."
+          },
+          {
+            "path": "/api/v2/leagues/{id}/standings/",
+            "methods": [
+              "get"
+            ],
+            "summary": "League standings (v2)",
+            "desc": "Standings for one season (defaults to current). Cup competitions return a `groups` map; league competitions return a flat `standings` array."
+          },
+          {
+            "path": "/api/v2/next-goal/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Next to Score — every live match (Unlimited)",
+            "desc": "Which side scores the next goal, for every live football match the model can read (from about minute 10, once enough in-play evidence exists). Probabilities are 0-1. Refreshes every minute; cached 15 "
+          },
+          {
+            "path": "/api/v2/next-goal/{event_id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Next to Score — one match (Unlimited)",
+            "desc": "The current next-goal read for one match. `available` is false (with a `reason`) when the match is not live or it is too early to read. Requires Football API Unlimited."
+          },
+          {
+            "path": "/api/v2/next-goal/calls/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Next to Score — published calls and results (Unlimited)",
+            "desc": "Every call we published, newest first, with how it ended: hit (called side scored next), miss, nogoal (no further goal), unclear, or open. Requires Football API Unlimited."
+          },
+          {
+            "path": "/api/v2/players/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List players (v2)",
+            "desc": "Paginated players list. Filter by current club, national team, nationality (ISO-2), position, or name. Heavy per-player data (stats, transfers, career) is exposed via dedicated sub-resources."
+          },
+          {
+            "path": "/api/v2/players/{id}/social/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Social items for a player (v2)",
+            "desc": "Paginated tweets and video highlights mentioning this player. Linking is **heuristic** (best-effort NLP/regex over the text); false positives are possible. Cached 15 min."
+          },
+          {
+            "path": "/api/v2/ratings/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Team strength ratings (latest)",
+            "desc": "Attack, defence and a power rating for every active football team, from the model behind our forecasts. Refreshed every two hours. Ratings are relative to the team's main league: rank_in_league compar"
+          },
+          {
+            "path": "/api/v2/ratings/{team_id}/history/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Team rating history (Unlimited)",
+            "desc": "One rating per day for a team, newest first: how its attack, defence and rating moved. Daily snapshots start on 2026-11-24. Requires Football API Unlimited."
+          },
+          {
+            "path": "/api/v2/social/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List social items (v2)",
+            "desc": "Paginated feed of tweets and video highlights linked to BSD entities. News items (v1 type=`news`) are intentionally excluded from v2. Order: published_at DESC. Cached 15 min."
+          },
+          {
+            "path": "/api/v2/teams/{id}/squad/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Team squad (v2)",
+            "desc": "Active players currently linked to this team via `current_team`, ordered by position then shirt number. Each player carries their current availability (`availability`, `injury_type`, `injury_expected_"
+          },
+          {
+            "path": "/api/v2/worldcup/squads/{team_id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "World Cup 2026 squad for one team (v2)",
+            "desc": "Full squad for a single national team at the 2026 FIFA World Cup. Returns every announced call-up sorted by position then jersey number. See `/api/v2/worldcup/squads/` for the paginated all-teams view"
+          }
+        ]
+      },
+      "basketball": {
+        "pathCount": 21,
+        "paths": [
+          {
+            "path": "/basketball/api/v2/events/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List basketball events (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/events/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Basketball event detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/events/{id}/box-score/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Box score (per-player stat lines) for an event (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/events/{id}/odds/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Per-bookmaker odds for a basketball event (v2)",
+            "desc": "Per-bookmaker moneyline prices plus every other market offered on the event (spreads, totals), each with the direction the price is moving. `source` is \"multi\" when per-bookmaker prices exist and \"non"
+          },
+          {
+            "path": "/basketball/api/v2/events/{id}/pregame/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Pre-game bundle: managers, venue, streaks, featured players, standings (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/events/{id}/team-stats/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Team-level statistics for an event (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/events/live/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Live basketball events (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/leagues/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List basketball leagues (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/leagues/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Basketball league detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/managers/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List basketball head coaches (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/managers/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Manager detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/players/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List basketball players (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/players/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Basketball player detail with season averages (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/players/{id}/games/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Recent box-score lines for a player (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/predictions/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List upcoming basketball predictions (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/predictions/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Basketball prediction detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/standings/",
+            "methods": [
+              "get"
+            ],
+            "summary": "League standings table (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/teams/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List basketball teams sorted by ELO (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/teams/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Basketball team detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/venues/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List basketball arenas (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/venues/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Venue detail (v2)",
+            "desc": ""
+          }
+        ],
+        "trackingPaths": [
+          {
+            "path": "/basketball/api/v2/events/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List basketball events (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/events/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Basketball event detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/events/{id}/box-score/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Box score (per-player stat lines) for an event (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/events/{id}/odds/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Per-bookmaker odds for a basketball event (v2)",
+            "desc": "Per-bookmaker moneyline prices plus every other market offered on the event (spreads, totals), each with the direction the price is moving. `source` is \"multi\" when per-bookmaker prices exist and \"non"
+          },
+          {
+            "path": "/basketball/api/v2/events/{id}/pregame/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Pre-game bundle: managers, venue, streaks, featured players, standings (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/events/{id}/team-stats/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Team-level statistics for an event (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/events/live/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Live basketball events (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/leagues/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List basketball leagues (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/leagues/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Basketball league detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/managers/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List basketball head coaches (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/managers/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Manager detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/players/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List basketball players (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/players/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Basketball player detail with season averages (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/players/{id}/games/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Recent box-score lines for a player (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/predictions/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List upcoming basketball predictions (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/predictions/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Basketball prediction detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/standings/",
+            "methods": [
+              "get"
+            ],
+            "summary": "League standings table (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/teams/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List basketball teams sorted by ELO (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/teams/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Basketball team detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/venues/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List basketball arenas (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/basketball/api/v2/venues/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Venue detail (v2)",
+            "desc": ""
+          }
+        ]
+      },
+      "csgo": {
+        "pathCount": 14,
+        "paths": [
+          {
+            "path": "/csgo/api/v2/matches/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List CS2 matches (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/csgo/api/v2/matches/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "CS2 match detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/csgo/api/v2/matches/{id}/odds/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Per-bookmaker odds for a CS2 match (v2)",
+            "desc": "Per-bookmaker match-winner prices plus every other market offered on the match (map handicaps, totals), each with the direction the price is moving. Falls back to the single stored price when the matc"
+          },
+          {
+            "path": "/csgo/api/v2/matches/{id}/player-stats/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Per-player form for both rosters (v2)",
+            "desc": "Per player: per-round averages, K/D, damage, opening kills, utility and clutch rounds, each with the percentile it sits in among players at the same level, over the trailing three months as of `collec"
+          },
+          {
+            "path": "/csgo/api/v2/matches/{id}/stats/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Pre-match team form, map pool and head-to-head (v2)",
+            "desc": "Per-team round and combat form over the trailing three months, each team's map picks and bans, and the head-to-head record between the two sides — one snapshot per match, taken once. `collected_at` sa"
+          },
+          {
+            "path": "/csgo/api/v2/matches/live/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Live CS2 matches (v2)",
+            "desc": "Only currently in-progress CS2 matches. Cached 30s."
+          },
+          {
+            "path": "/csgo/api/v2/players/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List CS2 players (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/csgo/api/v2/players/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "CS2 player detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/csgo/api/v2/predictions/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List CS2 predictions (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/csgo/api/v2/predictions/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "CS2 prediction detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/csgo/api/v2/teams/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List CS2 teams (v2)",
+            "desc": "Paginated CS2 teams (Natus Vincere, FaZe, G2, etc.)."
+          },
+          {
+            "path": "/csgo/api/v2/teams/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "CS2 team detail (v2)",
+            "desc": "Team profile plus a `map_stats` block: share of picks per map and overall/T/CT round winrates (null when we have no data for the team)."
+          },
+          {
+            "path": "/csgo/api/v2/tournaments/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List CS2 tournaments (v2)",
+            "desc": "Paginated CS2 tournaments (ESL Pro League, BLAST Premier, IEM, etc.)."
+          },
+          {
+            "path": "/csgo/api/v2/tournaments/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "CS2 tournament detail (v2)",
+            "desc": ""
+          }
+        ],
+        "trackingPaths": [
+          {
+            "path": "/csgo/api/v2/matches/{id}/odds/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Per-bookmaker odds for a CS2 match (v2)",
+            "desc": "Per-bookmaker match-winner prices plus every other market offered on the match (map handicaps, totals), each with the direction the price is moving. Falls back to the single stored price when the matc"
+          },
+          {
+            "path": "/csgo/api/v2/matches/{id}/player-stats/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Per-player form for both rosters (v2)",
+            "desc": "Per player: per-round averages, K/D, damage, opening kills, utility and clutch rounds, each with the percentile it sits in among players at the same level, over the trailing three months as of `collec"
+          },
+          {
+            "path": "/csgo/api/v2/matches/{id}/stats/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Pre-match team form, map pool and head-to-head (v2)",
+            "desc": "Per-team round and combat form over the trailing three months, each team's map picks and bans, and the head-to-head record between the two sides — one snapshot per match, taken once. `collected_at` sa"
+          },
+          {
+            "path": "/csgo/api/v2/teams/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "CS2 team detail (v2)",
+            "desc": "Team profile plus a `map_stats` block: share of picks per map and overall/T/CT round winrates (null when we have no data for the team)."
+          }
+        ]
+      },
+      "darts": {
+        "pathCount": 12,
+        "paths": [
+          {
+            "path": "/darts/api/v2/matches/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List darts matches (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/darts/api/v2/matches/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Darts match detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/darts/api/v2/matches/{id}/h2h/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Head-to-head between the two players (v2)",
+            "desc": "Every finished meeting between these two players, whichever side of the board they were on, plus their scoring averages in those matches. Computed from the match archive, so it needs no separate sync "
+          },
+          {
+            "path": "/darts/api/v2/matches/{id}/odds/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Per-bookmaker odds for a darts match (v2)",
+            "desc": "Per-bookmaker match-winner prices plus every other market offered on the match, each with the direction the price is moving. Falls back to the single stored price when the match has not been linked to"
+          },
+          {
+            "path": "/darts/api/v2/matches/live/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Live darts matches (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/darts/api/v2/players/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List darts players (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/darts/api/v2/players/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Darts player detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/darts/api/v2/predictions/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List darts predictions (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/darts/api/v2/predictions/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Darts prediction detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/darts/api/v2/rankings/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List darts rankings (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/darts/api/v2/tournaments/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List darts tournaments (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/darts/api/v2/tournaments/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Darts tournament detail (v2)",
+            "desc": ""
+          }
+        ],
+        "trackingPaths": [
+          {
+            "path": "/darts/api/v2/matches/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List darts matches (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/darts/api/v2/matches/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Darts match detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/darts/api/v2/matches/{id}/h2h/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Head-to-head between the two players (v2)",
+            "desc": "Every finished meeting between these two players, whichever side of the board they were on, plus their scoring averages in those matches. Computed from the match archive, so it needs no separate sync "
+          },
+          {
+            "path": "/darts/api/v2/matches/{id}/odds/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Per-bookmaker odds for a darts match (v2)",
+            "desc": "Per-bookmaker match-winner prices plus every other market offered on the match, each with the direction the price is moving. Falls back to the single stored price when the match has not been linked to"
+          },
+          {
+            "path": "/darts/api/v2/matches/live/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Live darts matches (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/darts/api/v2/players/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List darts players (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/darts/api/v2/players/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Darts player detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/darts/api/v2/predictions/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List darts predictions (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/darts/api/v2/predictions/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Darts prediction detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/darts/api/v2/rankings/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List darts rankings (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/darts/api/v2/tournaments/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List darts tournaments (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/darts/api/v2/tournaments/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Darts tournament detail (v2)",
+            "desc": ""
+          }
+        ]
+      },
+      "hockey": {
+        "pathCount": 12,
+        "paths": [
+          {
+            "path": "/hockey/api/v2/leagues/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List hockey leagues (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/hockey/api/v2/leagues/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Hockey league detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/hockey/api/v2/matches/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List hockey matches (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/hockey/api/v2/matches/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Hockey match detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/hockey/api/v2/matches/{id}/h2h/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Head-to-head and season form for both teams (v2)",
+            "desc": "The record between these two teams and the season form of each side, split home and away. Mirrors the tennis h2h endpoint. Nulls where the pairing or the team has no record yet."
+          },
+          {
+            "path": "/hockey/api/v2/matches/{id}/odds/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Per-bookmaker odds for a hockey match (v2)",
+            "desc": "Per-bookmaker 1X2 prices plus every other market offered on the match (draw-no-bet, handicaps, totals), each with the direction the price is moving. Falls back to the single stored price when the matc"
+          },
+          {
+            "path": "/hockey/api/v2/matches/live/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Live hockey matches (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/hockey/api/v2/predictions/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List hockey predictions (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/hockey/api/v2/predictions/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Hockey prediction detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/hockey/api/v2/standings/",
+            "methods": [
+              "get"
+            ],
+            "summary": "League table (v2)",
+            "desc": "Teams ranked by points, then by points per game, then by goal difference. Overtime results are kept separate — a regulation win and an overtime win are not the same thing in hockey, and a table that h"
+          },
+          {
+            "path": "/hockey/api/v2/teams/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List hockey teams (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/hockey/api/v2/teams/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Hockey team detail (v2)",
+            "desc": ""
+          }
+        ],
+        "trackingPaths": []
+      },
+      "horseracing": {
+        "pathCount": 17,
+        "paths": [
+          {
+            "path": "/horseracing/api/v2/horses/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List/search horses (v2)",
+            "desc": "Paginated horse list. Use `query` for case-insensitive name search."
+          },
+          {
+            "path": "/horseracing/api/v2/horses/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Horse detail (v2)",
+            "desc": "Full horse profile with last 20 runs."
+          },
+          {
+            "path": "/horseracing/api/v2/jockeys/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List/search jockeys (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/horseracing/api/v2/jockeys/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Jockey detail (v2)",
+            "desc": "Jockey profile with last 20 rides."
+          },
+          {
+            "path": "/horseracing/api/v2/meetings/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List horse racing meetings (v2)",
+            "desc": "Paginated list of race meetings. With no date filter, defaults to today + 7 days."
+          },
+          {
+            "path": "/horseracing/api/v2/meetings/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Horse racing meeting detail (v2)",
+            "desc": "Meeting detail including the nested list of races (brief form)."
+          },
+          {
+            "path": "/horseracing/api/v2/races/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List horse racing races (v2)",
+            "desc": "Paginated list of races. With no date filter, defaults to today + 1 day."
+          },
+          {
+            "path": "/horseracing/api/v2/races/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Horse racing race detail (v2)",
+            "desc": "Full race detail including all runners (brief form), prize money, tipster verdict, betting forecast, last year's winners and stewards."
+          },
+          {
+            "path": "/horseracing/api/v2/races/live/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Live races (v2)",
+            "desc": "Races whose start_time has passed within the last 15 minutes and that do not yet have a podium. Cached 30s."
+          },
+          {
+            "path": "/horseracing/api/v2/races/next-to-jump/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Next-to-jump races (v2)",
+            "desc": "Races starting in the next 30 minutes, sorted by start time. Cached 60s."
+          },
+          {
+            "path": "/horseracing/api/v2/runners/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List runners (v2)",
+            "desc": "At least one filter is required: race, horse, jockey or trainer."
+          },
+          {
+            "path": "/horseracing/api/v2/runners/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Runner detail (v2)",
+            "desc": "Full per-runner detail including headgear, medication, current odds, SP, finish position, commentary and per-horse lifetime stats."
+          },
+          {
+            "path": "/horseracing/api/v2/runners/{id}/odds/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Runner bookmaker odds (v2)",
+            "desc": "All current bookmaker prices for this runner. Decimal + fractional formats; best-price flag highlights the top market."
+          },
+          {
+            "path": "/horseracing/api/v2/tracks/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List horse racing tracks (v2)",
+            "desc": "Paginated list of racecourses. Filter by country, odds type, or search by name."
+          },
+          {
+            "path": "/horseracing/api/v2/tracks/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Horse racing track detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/horseracing/api/v2/trainers/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List/search trainers (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/horseracing/api/v2/trainers/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Trainer detail (v2)",
+            "desc": "Trainer profile with last 20 entries."
+          }
+        ],
+        "trackingPaths": [
+          {
+            "path": "/horseracing/api/v2/horses/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List/search horses (v2)",
+            "desc": "Paginated horse list. Use `query` for case-insensitive name search."
+          },
+          {
+            "path": "/horseracing/api/v2/horses/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Horse detail (v2)",
+            "desc": "Full horse profile with last 20 runs."
+          },
+          {
+            "path": "/horseracing/api/v2/jockeys/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List/search jockeys (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/horseracing/api/v2/jockeys/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Jockey detail (v2)",
+            "desc": "Jockey profile with last 20 rides."
+          },
+          {
+            "path": "/horseracing/api/v2/meetings/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List horse racing meetings (v2)",
+            "desc": "Paginated list of race meetings. With no date filter, defaults to today + 7 days."
+          },
+          {
+            "path": "/horseracing/api/v2/meetings/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Horse racing meeting detail (v2)",
+            "desc": "Meeting detail including the nested list of races (brief form)."
+          },
+          {
+            "path": "/horseracing/api/v2/races/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List horse racing races (v2)",
+            "desc": "Paginated list of races. With no date filter, defaults to today + 1 day."
+          },
+          {
+            "path": "/horseracing/api/v2/races/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Horse racing race detail (v2)",
+            "desc": "Full race detail including all runners (brief form), prize money, tipster verdict, betting forecast, last year's winners and stewards."
+          },
+          {
+            "path": "/horseracing/api/v2/races/live/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Live races (v2)",
+            "desc": "Races whose start_time has passed within the last 15 minutes and that do not yet have a podium. Cached 30s."
+          },
+          {
+            "path": "/horseracing/api/v2/races/next-to-jump/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Next-to-jump races (v2)",
+            "desc": "Races starting in the next 30 minutes, sorted by start time. Cached 60s."
+          },
+          {
+            "path": "/horseracing/api/v2/runners/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List runners (v2)",
+            "desc": "At least one filter is required: race, horse, jockey or trainer."
+          },
+          {
+            "path": "/horseracing/api/v2/runners/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Runner detail (v2)",
+            "desc": "Full per-runner detail including headgear, medication, current odds, SP, finish position, commentary and per-horse lifetime stats."
+          },
+          {
+            "path": "/horseracing/api/v2/runners/{id}/odds/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Runner bookmaker odds (v2)",
+            "desc": "All current bookmaker prices for this runner. Decimal + fractional formats; best-price flag highlights the top market."
+          },
+          {
+            "path": "/horseracing/api/v2/tracks/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List horse racing tracks (v2)",
+            "desc": "Paginated list of racecourses. Filter by country, odds type, or search by name."
+          },
+          {
+            "path": "/horseracing/api/v2/tracks/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Horse racing track detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/horseracing/api/v2/trainers/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List/search trainers (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/horseracing/api/v2/trainers/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Trainer detail (v2)",
+            "desc": "Trainer profile with last 20 entries."
+          }
+        ]
+      },
+      "odds": {
+        "pathCount": 3,
+        "paths": [
+          {
+            "path": "/odds/api/events/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": "GET /odds/api/events/?sport=&date=YYYY-MM-DD&status=live|upcoming|finished Returns paginated events with per-bookmaker odds. Football maps to internal Event table; all other sports map to ExternalEven"
+          },
+          {
+            "path": "/odds/api/events/{event_id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": "GET /odds/api/events/{id}/?sport=football Per-bookmaker odds for a single event, grouped by bookmaker. Query param `sport` (default: football) selects the lookup table."
+          },
+          {
+            "path": "/odds/api/sports/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": "GET /odds/api/sports/ — sports with active odds coverage."
+          }
+        ],
+        "trackingPaths": [
+          {
+            "path": "/odds/api/events/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": "GET /odds/api/events/?sport=&date=YYYY-MM-DD&status=live|upcoming|finished Returns paginated events with per-bookmaker odds. Football maps to internal Event table; all other sports map to ExternalEven"
+          },
+          {
+            "path": "/odds/api/events/{event_id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": "GET /odds/api/events/{id}/?sport=football Per-bookmaker odds for a single event, grouped by bookmaker. Query param `sport` (default: football) selects the lookup table."
+          }
+        ]
+      },
+      "padel": {
+        "pathCount": 9,
+        "paths": [
+          {
+            "path": "/padel/api/v2/matches/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": "Padel matches. Every side is a pair — padel has no singles."
+          },
+          {
+            "path": "/padel/api/v2/matches/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": ""
+          },
+          {
+            "path": "/padel/api/v2/matches/live/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": "Matches currently in progress."
+          },
+          {
+            "path": "/padel/api/v2/pairs/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": "Padel pairs, best Elo first. The pair is the unit in padel: a rating belongs to the partnership, not to its two players."
+          },
+          {
+            "path": "/padel/api/v2/pairs/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": ""
+          },
+          {
+            "path": "/padel/api/v2/players/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": ""
+          },
+          {
+            "path": "/padel/api/v2/players/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": ""
+          },
+          {
+            "path": "/padel/api/v2/tournaments/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": ""
+          },
+          {
+            "path": "/padel/api/v2/tournaments/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": ""
+          }
+        ],
+        "trackingPaths": []
+      },
+      "tennis": {
+        "pathCount": 15,
+        "paths": [
+          {
+            "path": "/tennis/api/v2/matches/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List tennis matches (v2)",
+            "desc": "Paginated tennis matches. If no `date_from`/`date_to` is supplied, defaults to the next 7 days."
+          },
+          {
+            "path": "/tennis/api/v2/matches/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Tennis match detail (v2)",
+            "desc": "Full per-match details including live snapshot and per-player serve stats."
+          },
+          {
+            "path": "/tennis/api/v2/matches/{id}/h2h/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Head-to-head for a tennis match (v2)",
+            "desc": "Returns the full head-to-head record between the two players of this match (overall and by surface) plus the last 5 completed matches for each player."
+          },
+          {
+            "path": "/tennis/api/v2/matches/{id}/odds/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Per-bookmaker odds for a tennis match (v2)",
+            "desc": "Pre-match decimal odds per bookmaker: the match winner in `bookmakers`, and every market we hold (winner, set and game handicaps and totals, odd/even games, tie-break; whole match and first/second set"
+          },
+          {
+            "path": "/tennis/api/v2/matches/{id}/point-by-point/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Point-by-point for a tennis match (v2)",
+            "desc": "Every point of the match, in chronological order: sets, then games, then points. Reverse both levels for the newest-first layout scoreboards use. It is a score progression — the score and who won each"
+          },
+          {
+            "path": "/tennis/api/v2/matches/{id}/win-probability/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Live win probability for a tennis match (v2)",
+            "desc": "How likely each player is to win the match, re-estimated through the match as the score moves, plus the fair (no-margin) decimal odds for each side. current is the latest estimate; timeline is the chr"
+          },
+          {
+            "path": "/tennis/api/v2/matches/live/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Live tennis matches (v2)",
+            "desc": "Currently in-progress tennis matches, including those temporarily interrupted (e.g. rain delay). Cached 30s."
+          },
+          {
+            "path": "/tennis/api/v2/players/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List tennis players (v2)",
+            "desc": "Paginated tennis player profiles (4,700+ players). Filter by gender, country code, or name search."
+          },
+          {
+            "path": "/tennis/api/v2/players/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Tennis player detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/tennis/api/v2/predictions/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List tennis predictions (v2)",
+            "desc": "Paginated ML predictions for tennis matches. Defaults to upcoming. Pass `upcoming=false` to include past matches, or specify a date range."
+          },
+          {
+            "path": "/tennis/api/v2/predictions/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Tennis prediction detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/tennis/api/v2/rankings/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List tennis rankings (v2)",
+            "desc": "ATP or WTA rankings. Defaults to the latest snapshot. Pass `date=YYYY-MM-DD` for a historical snapshot."
+          },
+          {
+            "path": "/tennis/api/v2/rankings/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Tennis ranking entry detail (v2)",
+            "desc": ""
+          },
+          {
+            "path": "/tennis/api/v2/tournaments/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List tennis tournaments (v2)",
+            "desc": "Paginated tennis tournaments. Active-only by default. Filter by circuit (ATP/WTA), category (grand_slam, masters_1000, atp_500, …) or surface."
+          },
+          {
+            "path": "/tennis/api/v2/tournaments/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Tennis tournament detail (v2)",
+            "desc": ""
+          }
+        ],
+        "trackingPaths": [
+          {
+            "path": "/tennis/api/v2/matches/{id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Tennis match detail (v2)",
+            "desc": "Full per-match details including live snapshot and per-player serve stats."
+          },
+          {
+            "path": "/tennis/api/v2/matches/{id}/point-by-point/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Point-by-point for a tennis match (v2)",
+            "desc": "Every point of the match, in chronological order: sets, then games, then points. Reverse both levels for the newest-first layout scoreboards use. It is a score progression — the score and who won each"
+          },
+          {
+            "path": "/tennis/api/v2/matches/{id}/win-probability/",
+            "methods": [
+              "get"
+            ],
+            "summary": "Live win probability for a tennis match (v2)",
+            "desc": "How likely each player is to win the match, re-estimated through the match as the score moves, plus the fair (no-margin) decimal odds for each side. current is the latest estimate; timeline is the chr"
+          },
+          {
+            "path": "/tennis/api/v2/rankings/",
+            "methods": [
+              "get"
+            ],
+            "summary": "List tennis rankings (v2)",
+            "desc": "ATP or WTA rankings. Defaults to the latest snapshot. Pass `date=YYYY-MM-DD` for a historical snapshot."
+          }
+        ]
+      },
+      "tipsters": {
+        "pathCount": 3,
+        "paths": [
+          {
+            "path": "/tipsters/api/slips/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": "GET /tipsters/api/slips/ Returns the authenticated user's last 20 slips with tips."
+          },
+          {
+            "path": "/tipsters/api/tips/",
+            "methods": [
+              "post"
+            ],
+            "summary": "",
+            "desc": "POST /tipsters/api/tips/ Submit a new slip with 1–8 tips."
+          },
+          {
+            "path": "/tipsters/api/wom/",
+            "methods": [
+              "post"
+            ],
+            "summary": "",
+            "desc": "POST /tipsters/api/wom/ Submit Weight-of-Money movements for one or more events. Each movement must reference a valid future football or tennis event in our DB."
+          }
+        ],
+        "trackingPaths": [
+          {
+            "path": "/tipsters/api/tips/",
+            "methods": [
+              "post"
+            ],
+            "summary": "",
+            "desc": "POST /tipsters/api/tips/ Submit a new slip with 1–8 tips."
+          },
+          {
+            "path": "/tipsters/api/wom/",
+            "methods": [
+              "post"
+            ],
+            "summary": "",
+            "desc": "POST /tipsters/api/wom/ Submit Weight-of-Money movements for one or more events. Each movement must reference a valid future football or tennis event in our DB."
+          }
+        ]
+      },
+      "wom": {
+        "pathCount": 6,
+        "paths": [
+          {
+            "path": "/wom/api/coverage/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": "GET /wom/api/coverage/ — what the dataset currently holds. Free to any authenticated token: a caller has to be able to see whether the data is worth subscribing to before paying for it."
+          },
+          {
+            "path": "/wom/api/events/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": "GET /wom/api/events/ — fixtures with their latest money split. Params: date — YYYY-MM-DD (default: kickoffs from 3h ago onwards) status — live | upcoming | finished market — market code filter, e.g. 1"
+          },
+          {
+            "path": "/wom/api/events/{event_id}/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": "GET /wom/api/events/<id>/ — every market's latest money for one fixture."
+          },
+          {
+            "path": "/wom/api/events/{event_id}/history/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": "GET /wom/api/events/<id>/history/?market=CODE — money over time. Without `market`, returns every market's series for the fixture. Series are ordered oldest first so they can be plotted directly."
+          },
+          {
+            "path": "/wom/api/markets/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": "GET /wom/api/markets/ — catalog of markets money is reported on."
+          },
+          {
+            "path": "/wom/api/movers/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": "GET /wom/api/movers/ — selections where the money disagrees with the price. `divergence` is share-of-money minus implied probability, in points. A large positive value means the crowd has put more mon"
+          }
+        ],
+        "trackingPaths": [
+          {
+            "path": "/wom/api/movers/",
+            "methods": [
+              "get"
+            ],
+            "summary": "",
+            "desc": "GET /wom/api/movers/ — selections where the money disagrees with the price. `divergence` is share-of-money minus implied probability, in points. A large positive value means the crowd has put more mon"
+          }
+        ]
+      }
+    },
+    "nonFbSchemaNames": [
+      "BasketballEventDetailV2Schema",
+      "BasketballEventOddsV2",
+      "BasketballPlayerDetailV2Schema",
+      "BasketballPredictionV2Schema",
+      "BasketballStandingsRowV2Schema",
+      "DartsMatchBriefSchema",
+      "DartsMatchDetailSchema",
+      "DartsMatchH2HV2",
+      "DartsMatchOddsV2",
+      "DartsMatchStatsSchema",
+      "DartsPlayerBriefSchema",
+      "DartsPredictionDetailV2Schema",
+      "DartsRankingDetailV2Schema",
+      "DartsRankingPlayerBriefSchema",
+      "DartsSetDetailSchema",
+      "DartsTournamentBriefSchema",
+      "HockeyLeagueBriefSchema",
+      "HockeyMatchBriefSchema",
+      "HockeyMatchDetailSchema",
+      "HockeyMatchH2HV2",
+      "HockeyMatchOddsV2",
+      "HockeyPeriodScoreSchema",
+      "HockeyPredictionDetailV2List",
+      "HockeyStandingsV2",
+      "HockeyTeamBriefSchema",
+      "HorseBriefV2Schema",
+      "HorseDetailV2Schema",
+      "PadelMatchPlayerSchema",
+      "PadelMatchPredictionSchema",
+      "PadelMatchTournamentSchema",
+      "PadelPlayerSchema",
+      "PadelTournamentSchema",
+      "PaginatedBasketballPredictionV2SchemaList",
+      "PaginatedDartsMatchBriefSchemaList",
+      "PaginatedDartsPredictionDetailV2SchemaList",
+      "PaginatedDartsRankingDetailV2SchemaList",
+      "PaginatedHockeyMatchBriefSchemaList",
+      "PaginatedHockeyPredictionDetailV2ListList",
+      "PaginatedHorseBriefV2SchemaList",
+      "PaginatedPadelPlayerSchemaList",
+      "PaginatedPadelTournamentSchemaList",
+      "PaginatedRaceBriefV2SchemaList",
+      "PaginatedTennisPredictionDetailV2ListList",
+      "RaceBriefV2Schema",
+      "RaceDetailV2Schema",
+      "TennisMatchWinProbabilityV2",
+      "TennisPredictionDetailV2List",
+      "TennisWinProbabilityPointV2"
+    ],
+    "schemaTrackingHits": {
+      "BasketballEventDetailV2Schema": [
+        {
+          "prop": "round_number",
+          "type": "integer",
+          "desc": ""
+        }
+      ],
+      "BasketballPlayerDetailV2Schema": [
+        {
+          "prop": "position",
+          "type": "string",
+          "desc": ""
+        }
+      ],
+      "BasketballStandingsRowV2Schema": [
+        {
+          "prop": "position",
+          "type": "integer",
+          "desc": "Rank in the table."
+        }
+      ],
+      "DartsMatchBriefSchema": [
+        {
+          "prop": "round_name",
+          "type": "string",
+          "desc": "Round label (e.g. Quarter-final). Null for group-stage formats."
+        },
+        {
+          "prop": "sets_detail",
+          "type": "array",
+          "desc": "Per-set leg breakdown. Null before any set completes."
+        },
+        {
+          "prop": "best_of_legs",
+          "type": "integer",
+          "desc": "Best-of-N legs per set. Null when not reported upstream."
+        },
+        {
+          "prop": "best_of_sets",
+          "type": "integer",
+          "desc": "Best-of-N sets for the match. Null when not reported upstream."
+        },
+        {
+          "prop": "first_to_throw_id",
+          "type": "integer",
+          "desc": "Internal ID of the player who threw first. Null when not reported upstream."
+        }
+      ],
+      "DartsMatchDetailSchema": [
+        {
+          "prop": "round_name",
+          "type": "string",
+          "desc": "Round label (e.g. Quarter-final). Null for group-stage formats."
+        },
+        {
+          "prop": "sets_detail",
+          "type": "array",
+          "desc": "Per-set leg breakdown. Null before any set completes."
+        },
+        {
+          "prop": "best_of_legs",
+          "type": "integer",
+          "desc": "Best-of-N legs per set. Null when not reported upstream."
+        },
+        {
+          "prop": "best_of_sets",
+          "type": "integer",
+          "desc": "Best-of-N sets for the match. Null when not reported upstream."
+        },
+        {
+          "prop": "first_to_throw_id",
+          "type": "integer",
+          "desc": "Internal ID of the player who threw first. Null when not reported upstream."
+        },
+        {
+          "prop": "player1_legs",
+          "type": "integer",
+          "desc": "Legs won by player 1 in the current or last set."
+        },
+        {
+          "prop": "player2_legs",
+          "type": "integer",
+          "desc": "Legs won by player 2 in the current or last set."
+        },
+        {
+          "prop": "stats",
+          "type": "any",
+          "desc": "Per-player match statistics: 3-dart average, checkout %, 180s, 140+/100+ scores, highest checkout. Null values when not "
+        }
+      ],
+      "DartsMatchH2HV2": [
+        {
+          "prop": "player1_avg",
+          "type": "number",
+          "desc": "Player 1 three-dart average across those meetings. Null when none is recorded."
+        },
+        {
+          "prop": "player2_avg",
+          "type": "number",
+          "desc": "Player 2 three-dart average across those meetings."
+        },
+        {
+          "prop": "recent_matches",
+          "type": "array",
+          "desc": "Up to ten most recent meetings, newest first: id, date, tournament, round_name, winner (player1/player2/null) and the se"
+        }
+      ],
+      "DartsMatchStatsSchema": [
+        {
+          "prop": "player1",
+          "type": "object",
+          "desc": "average, checkout_pct, 180s, 140_plus, 100_plus, highest_checkout for player 1."
+        },
+        {
+          "prop": "player2",
+          "type": "object",
+          "desc": "average, checkout_pct, 180s, 140_plus, 100_plus, highest_checkout for player 2."
+        }
+      ],
+      "DartsRankingDetailV2Schema": [
+        {
+          "prop": "date",
+          "type": "string",
+          "desc": "Date of this ranking snapshot (ISO 8601)."
+        },
+        {
+          "prop": "position",
+          "type": "integer",
+          "desc": "Rank position (1 = world number 1)."
+        },
+        {
+          "prop": "previous_position",
+          "type": "integer",
+          "desc": "Rank position at the previous snapshot. Null on a player's first appearance."
+        },
+        {
+          "prop": "prize_money_gbp",
+          "type": "number",
+          "desc": "Prize money used to calculate this position, in GBP. Null when not available."
+        }
+      ],
+      "DartsSetDetailSchema": [
+        {
+          "prop": "player1_legs",
+          "type": "integer",
+          "desc": "Legs won by player 1 in this set."
+        },
+        {
+          "prop": "player2_legs",
+          "type": "integer",
+          "desc": "Legs won by player 2 in this set."
+        }
+      ],
+      "HockeyMatchBriefSchema": [
+        {
+          "prop": "round_name",
+          "type": "string",
+          "desc": "Stage label when the competition gives one — \"Quarterfinals\", \"Final\". Empty string through the regular season, which ha"
+        },
+        {
+          "prop": "round_number",
+          "type": "integer",
+          "desc": "Matchday number. Until 2026-10-01 this number was being written into `round_name`, so a regular-season game read as `\"ro"
+        }
+      ],
+      "HockeyMatchDetailSchema": [
+        {
+          "prop": "round_name",
+          "type": "string",
+          "desc": "Stage label when the competition gives one — \"Quarterfinals\", \"Final\". Empty string through the regular season, which ha"
+        },
+        {
+          "prop": "round_number",
+          "type": "integer",
+          "desc": "Matchday number. Until 2026-10-01 this number was being written into `round_name`, so a regular-season game read as `\"ro"
+        }
+      ],
+      "HockeyStandingsV2": [
+        {
+          "prop": "standings",
+          "type": "array",
+          "desc": "position, team, matches_played, wins, losses, overtime_wins, overtime_losses, points, points_per_game, goals_scored, goa"
+        }
+      ],
+      "HockeyTeamBriefSchema": [
+        {
+          "prop": "short_name",
+          "type": "string",
+          "desc": "Abbreviated name used in compact views. Null when not set."
+        }
+      ],
+      "PadelMatchPredictionSchema": [
+        {
+          "prop": "favourite_pct",
+          "type": "integer",
+          "desc": "The favourite's win probability, rounded percent."
+        }
+      ],
+      "PadelTournamentSchema": [
+        {
+          "prop": "start_date",
+          "type": "string",
+          "desc": "First match of the draw. Derived from the matches: the tournament itself carries no dates upstream. Null when no match i"
+        }
+      ],
+      "RaceBriefV2Schema": [
+        {
+          "prop": "time_text",
+          "type": "string",
+          "desc": "Post time as the meeting publishes it, e.g. \"14:30\". Empty when not published."
+        },
+        {
+          "prop": "distance",
+          "type": "string",
+          "desc": ""
+        },
+        {
+          "prop": "stage_observed_at",
+          "type": "string",
+          "desc": "When we last READ this race from the card, not when the stage changed. `race_stage` is sampled every ~10 minutes, so it "
+        }
+      ],
+      "RaceDetailV2Schema": [
+        {
+          "prop": "time_text",
+          "type": "string",
+          "desc": "Post time as the meeting publishes it, e.g. \"14:30\". Empty when not published."
+        },
+        {
+          "prop": "distance",
+          "type": "string",
+          "desc": ""
+        },
+        {
+          "prop": "stage_observed_at",
+          "type": "string",
+          "desc": "When we last READ this race from the card, not when the stage changed. `race_stage` is sampled every ~10 minutes, so it "
+        }
+      ],
+      "TennisMatchWinProbabilityV2": [
+        {
+          "prop": "available",
+          "type": "boolean",
+          "desc": "False when the match was never tracked live (doubles, not started, or no live coverage)."
+        }
+      ],
+      "TennisPredictionDetailV2List": [
+        {
+          "prop": "match",
+          "type": "object",
+          "desc": "Brief match object (id, tournament, player1, player2, match_date, status, round_name, sets, odds)."
+        }
+      ],
+      "TennisWinProbabilityPointV2": [
+        {
+          "prop": "at",
+          "type": "string",
+          "desc": "When this state was first observed (UTC ISO-8601)."
+        },
+        {
+          "prop": "server",
+          "type": "string",
+          "desc": "\"player1\" or \"player2\" serving; null when not known."
+        }
+      ]
+    }
+  },
+  "coverage": {
+    "generated_at": "2026-12-28T21:19:17.992704+00:00",
+    "sports": [
+      {
+        "sport": "football",
+        "name": "Football",
+        "status": "in_season",
+        "events_next_7d": 276,
+        "events_next_30d": 1574,
+        "events_last_7d": 183,
+        "priced_next_7d": 208,
+        "live_now": 0,
+        "next_event_at": "2026-12-29T08:45:00+00:00",
+        "last_event_at": "2026-12-28T20:45:00+00:00",
+        "docs_url": "/docs/football/"
+      },
+      {
+        "sport": "tennis",
+        "name": "Tennis",
+        "status": "in_season",
+        "events_next_7d": 149,
+        "events_next_30d": 149,
+        "events_last_7d": 212,
+        "priced_next_7d": 0,
+        "live_now": 8,
+        "next_event_at": "2026-12-28T21:20:00+00:00",
+        "last_event_at": "2026-12-28T21:00:00+00:00",
+        "docs_url": "/docs/tennis/"
+      },
+      {
+        "sport": "basketball",
+        "name": "Basketball",
+        "status": "in_season",
+        "events_next_7d": 138,
+        "events_next_30d": 510,
+        "events_last_7d": 117,
+        "priced_next_7d": 46,
+        "live_now": 0,
+        "next_event_at": "2026-12-29T00:30:00+00:00",
+        "last_event_at": "2026-12-28T19:00:00+00:00",
+        "docs_url": "/docs/basketball/"
+      },
+      {
+        "sport": "hockey",
+        "name": "Hockey",
+        "status": "in_season",
+        "events_next_7d": 189,
+        "events_next_30d": 874,
+        "events_last_7d": 178,
+        "priced_next_7d": 56,
+        "live_now": 12,
+        "next_event_at": "2026-12-29T00:00:00+00:00",
+        "last_event_at": "2026-12-28T19:00:00+00:00",
+        "docs_url": "/docs/hockey/"
+      },
+      {
+        "sport": "darts",
+        "name": "Darts",
+        "status": "in_season",
+        "events_next_7d": 23,
+        "events_next_30d": 53,
+        "events_last_7d": 28,
+        "priced_next_7d": 8,
+        "live_now": 0,
+        "next_event_at": "2026-12-28T22:15:00+00:00",
+        "last_event_at": "2026-12-28T20:45:00+00:00",
+        "docs_url": "/docs/darts/"
+      },
+      {
+        "sport": "csgo",
+        "name": "CS2",
+        "status": "off_season",
+        "events_next_7d": 0,
+        "events_next_30d": 0,
+        "events_last_7d": 0,
+        "priced_next_7d": 0,
+        "live_now": 0,
+        "next_event_at": null,
+        "last_event_at": "2026-11-16T11:09:00+00:00",
+        "docs_url": "/docs/csgo/"
+      },
+      {
+        "sport": "horseracing",
+        "name": "Horse Racing",
+        "status": "in_season",
+        "events_next_7d": 154,
+        "events_next_30d": 157,
+        "events_last_7d": 624,
+        "priced_next_7d": 154,
+        "live_now": 0,
+        "next_event_at": "2026-12-28T21:45:00+00:00",
+        "last_event_at": "2026-12-28T21:15:00+00:00",
+        "docs_url": "/docs/horseracing/"
+      }
+    ]
+  },
+  "docs_checks": {
+    "tennis": {
+      "status": 200,
+      "bytes": 83899,
+      "hitCount": 8,
+      "hits": [
+        {
+          "kw": "websocket",
+          "snippet": "ll line history WOM Weight of Money $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next,"
+        },
+        {
+          "kw": "position",
+          "snippet": "ey $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models be"
+        },
+        {
+          "kw": "shot",
+          "snippet": "ports Pack: the seven sports by API $7/mo Products API Football API Free Scores, lineups, shots, forecasts, consensus odds UNL Football API Unlimited $5/mo Every bookmaker, Next to Score, no daily allowance ODP Odds Pro $50/mo Real-tim"
+        },
+        {
+          "kw": "point-by-point",
+          "snippet": "WTA tennis: tournaments, players, live and historical matches with set-by-set statistics, point-by-point sequences, official rankings and model-based match predictions. Base URL: https://sports.bzzoiro.com/tennis/api/v2/ Tip: for a task-oriente"
+        },
+        {
+          "kw": "arena",
+          "snippet": "money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models betting in publi"
+        },
+        {
+          "kw": "3d",
+          "snippet": " selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models betting in public S"
+        },
+        {
+          "kw": "live",
+          "snippet": "d, full line history WOM Weight of Money $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who sc"
+        },
+        {
+          "kw": "event",
+          "snippet": " to live WebSockets Working with images Use BSD from AI agents Football API Overview free Events &amp; live scores Leagues, seasons &amp; standings Competition structure free Teams, players &amp; transfers Managers, referees &amp; venue"
+        }
+      ],
+      "head": "Tennis API — Docs | BSD Skip to content Christmas raffle: win $25. How to get tickets Developer community on Discord: join × BSD Sports data &amp; intelligence Football Sports TEN Tennis PAD Padel CS2 CS2 DRT Darts HKY Hockey BSK Basketball HRS Horse racing Sports Pack: the seven sports by API $7/mo Products API Football API Free Scores, lineups, shots, forecasts, consensus odds UNL Football API Unlimited $5/mo Every bookmaker, Next to Score, no daily allowance ODP Odds Pro $50/mo Real-time odds pushed, full line history WOM Weight of Money $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models betting in public Signals Docs Pricing More News Coverage Community Feedback Status / Log in Free API key Docs index &#9662; Getting Started Overview Authentication Conventions &amp; limits Data usage &amp; license free Guides Quickstart: first request Build a league page Football player profile Tennis player profile Connect to live WebSockets Working with images Use BSD from AI agents Football API Overview free Eve"
+    },
+    "padel": {
+      "status": 200,
+      "bytes": 79153,
+      "hitCount": 8,
+      "hits": [
+        {
+          "kw": "websocket",
+          "snippet": "ll line history WOM Weight of Money $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next,"
+        },
+        {
+          "kw": "position",
+          "snippet": "ey $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models be"
+        },
+        {
+          "kw": "shot",
+          "snippet": "ports Pack: the seven sports by API $7/mo Products API Football API Free Scores, lineups, shots, forecasts, consensus odds UNL Football API Unlimited $5/mo Every bookmaker, Next to Score, no daily allowance ODP Odds Pro $50/mo Real-tim"
+        },
+        {
+          "kw": "point-by-point",
+          "snippet": " and matches with a set-by-set score. It does not carry match statistics, betting odds or point-by-point — none of those exist upstream for padel, at any source we know of. There is no /odds/ route, because publishing an empty endpoint would pr"
+        },
+        {
+          "kw": "arena",
+          "snippet": "money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models betting in publi"
+        },
+        {
+          "kw": "3d",
+          "snippet": " selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models betting in public S"
+        },
+        {
+          "kw": "live",
+          "snippet": "d, full line history WOM Weight of Money $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who sc"
+        },
+        {
+          "kw": "event",
+          "snippet": " to live WebSockets Working with images Use BSD from AI agents Football API Overview free Events &amp; live scores Leagues, seasons &amp; standings Competition structure free Teams, players &amp; transfers Managers, referees &amp; venue"
+        }
+      ],
+      "head": "Padel API — Docs | BSD Skip to content Christmas raffle: win $25. How to get tickets Developer community on Discord: join × BSD Sports data &amp; intelligence Football Sports TEN Tennis PAD Padel CS2 CS2 DRT Darts HKY Hockey BSK Basketball HRS Horse racing Sports Pack: the seven sports by API $7/mo Products API Football API Free Scores, lineups, shots, forecasts, consensus odds UNL Football API Unlimited $5/mo Every bookmaker, Next to Score, no daily allowance ODP Odds Pro $50/mo Real-time odds pushed, full line history WOM Weight of Money $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models betting in public Signals Docs Pricing More News Coverage Community Feedback Status / Log in Free API key Docs index &#9662; Getting Started Overview Authentication Conventions &amp; limits Data usage &amp; license free Guides Quickstart: first request Build a league page Football player profile Tennis player profile Connect to live WebSockets Working with images Use BSD from AI agents Football API Overview free Even"
+    },
+    "cs2": {
+      "status": 404
+    },
+    "darts": {
+      "status": 200,
+      "bytes": 80947,
+      "hitCount": 7,
+      "hits": [
+        {
+          "kw": "websocket",
+          "snippet": "ll line history WOM Weight of Money $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next,"
+        },
+        {
+          "kw": "position",
+          "snippet": "ey $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models be"
+        },
+        {
+          "kw": "shot",
+          "snippet": "ports Pack: the seven sports by API $7/mo Products API Football API Free Scores, lineups, shots, forecasts, consensus odds UNL Football API Unlimited $5/mo Every bookmaker, Next to Score, no daily allowance ODP Odds Pro $50/mo Real-tim"
+        },
+        {
+          "kw": "arena",
+          "snippet": "money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models betting in publi"
+        },
+        {
+          "kw": "3d",
+          "snippet": " selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models betting in public S"
+        },
+        {
+          "kw": "live",
+          "snippet": "d, full line history WOM Weight of Money $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who sc"
+        },
+        {
+          "kw": "event",
+          "snippet": " to live WebSockets Working with images Use BSD from AI agents Football API Overview free Events &amp; live scores Leagues, seasons &amp; standings Competition structure free Teams, players &amp; transfers Managers, referees &amp; venue"
+        }
+      ],
+      "head": "Darts API — Docs | BSD Skip to content Christmas raffle: win $25. How to get tickets Developer community on Discord: join × BSD Sports data &amp; intelligence Football Sports TEN Tennis PAD Padel CS2 CS2 DRT Darts HKY Hockey BSK Basketball HRS Horse racing Sports Pack: the seven sports by API $7/mo Products API Football API Free Scores, lineups, shots, forecasts, consensus odds UNL Football API Unlimited $5/mo Every bookmaker, Next to Score, no daily allowance ODP Odds Pro $50/mo Real-time odds pushed, full line history WOM Weight of Money $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models betting in public Signals Docs Pricing More News Coverage Community Feedback Status / Log in Free API key Docs index &#9662; Getting Started Overview Authentication Conventions &amp; limits Data usage &amp; license free Guides Quickstart: first request Build a league page Football player profile Tennis player profile Connect to live WebSockets Working with images Use BSD from AI agents Football API Overview free Even"
+    },
+    "hockey": {
+      "status": 200,
+      "bytes": 82769,
+      "hitCount": 7,
+      "hits": [
+        {
+          "kw": "websocket",
+          "snippet": "ll line history WOM Weight of Money $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next,"
+        },
+        {
+          "kw": "position",
+          "snippet": "ey $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models be"
+        },
+        {
+          "kw": "shot",
+          "snippet": "ports Pack: the seven sports by API $7/mo Products API Football API Free Scores, lineups, shots, forecasts, consensus odds UNL Football API Unlimited $5/mo Every bookmaker, Next to Score, no daily allowance ODP Odds Pro $50/mo Real-tim"
+        },
+        {
+          "kw": "arena",
+          "snippet": "money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models betting in publi"
+        },
+        {
+          "kw": "3d",
+          "snippet": " selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models betting in public S"
+        },
+        {
+          "kw": "live",
+          "snippet": "d, full line history WOM Weight of Money $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who sc"
+        },
+        {
+          "kw": "event",
+          "snippet": " to live WebSockets Working with images Use BSD from AI agents Football API Overview free Events &amp; live scores Leagues, seasons &amp; standings Competition structure free Teams, players &amp; transfers Managers, referees &amp; venue"
+        }
+      ],
+      "head": "Hockey API — Docs | BSD Skip to content Christmas raffle: win $25. How to get tickets Developer community on Discord: join × BSD Sports data &amp; intelligence Football Sports TEN Tennis PAD Padel CS2 CS2 DRT Darts HKY Hockey BSK Basketball HRS Horse racing Sports Pack: the seven sports by API $7/mo Products API Football API Free Scores, lineups, shots, forecasts, consensus odds UNL Football API Unlimited $5/mo Every bookmaker, Next to Score, no daily allowance ODP Odds Pro $50/mo Real-time odds pushed, full line history WOM Weight of Money $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models betting in public Signals Docs Pricing More News Coverage Community Feedback Status / Log in Free API key Docs index &#9662; Getting Started Overview Authentication Conventions &amp; limits Data usage &amp; license free Guides Quickstart: first request Build a league page Football player profile Tennis player profile Connect to live WebSockets Working with images Use BSD from AI agents Football API Overview free Eve"
+    },
+    "basketball": {
+      "status": 200,
+      "bytes": 81331,
+      "hitCount": 7,
+      "hits": [
+        {
+          "kw": "websocket",
+          "snippet": "ll line history WOM Weight of Money $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next,"
+        },
+        {
+          "kw": "position",
+          "snippet": "ey $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models be"
+        },
+        {
+          "kw": "shot",
+          "snippet": "ports Pack: the seven sports by API $7/mo Products API Football API Free Scores, lineups, shots, forecasts, consensus odds UNL Football API Unlimited $5/mo Every bookmaker, Next to Score, no daily allowance ODP Odds Pro $50/mo Real-tim"
+        },
+        {
+          "kw": "arena",
+          "snippet": "money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models betting in publi"
+        },
+        {
+          "kw": "3d",
+          "snippet": " selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models betting in public S"
+        },
+        {
+          "kw": "live",
+          "snippet": "d, full line history WOM Weight of Money $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who sc"
+        },
+        {
+          "kw": "event",
+          "snippet": " to live WebSockets Working with images Use BSD from AI agents Football API Overview free Events &amp; live scores Leagues, seasons &amp; standings Competition structure free Teams, players &amp; transfers Managers, referees &amp; venue"
+        }
+      ],
+      "head": "Basketball API — Docs | BSD Skip to content Christmas raffle: win $25. How to get tickets Developer community on Discord: join × BSD Sports data &amp; intelligence Football Sports TEN Tennis PAD Padel CS2 CS2 DRT Darts HKY Hockey BSK Basketball HRS Horse racing Sports Pack: the seven sports by API $7/mo Products API Football API Free Scores, lineups, shots, forecasts, consensus odds UNL Football API Unlimited $5/mo Every bookmaker, Next to Score, no daily allowance ODP Odds Pro $50/mo Real-time odds pushed, full line history WOM Weight of Money $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models betting in public Signals Docs Pricing More News Coverage Community Feedback Status / Log in Free API key Docs index &#9662; Getting Started Overview Authentication Conventions &amp; limits Data usage &amp; license free Guides Quickstart: first request Build a league page Football player profile Tennis player profile Connect to live WebSockets Working with images Use BSD from AI agents Football API Overview free"
+    },
+    "horse-racing": {
+      "status": 404
+    },
+    "racing": {
+      "status": 404
+    },
+    "websocket": {
+      "status": 200,
+      "bytes": 71191,
+      "hitCount": 9,
+      "hits": [
+        {
+          "kw": "websocket",
+          "snippet": "WebSockets overview — Docs | BSD Skip to content Christmas raffle: win $25. How to get tickets Developer community on Discord: join × BSD Sports data "
+        },
+        {
+          "kw": "coord",
+          "snippet": "re/stats, ball position, odds; on fully-covered matches also per-action events with pitch coordinates (\"WS+\") wss://sports.bzzoiro.com/ws/live/ Football + tennis Legacy multi-sport channel; tennis subscriptions go here with \"sport\": \"tennis\""
+        },
+        {
+          "kw": "position",
+          "snippet": "ey $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models be"
+        },
+        {
+          "kw": "shot",
+          "snippet": "ports Pack: the seven sports by API $7/mo Products API Football API Free Scores, lineups, shots, forecasts, consensus odds UNL Football API Unlimited $5/mo Every bookmaker, Next to Score, no daily allowance ODP Odds Pro $50/mo Real-tim"
+        },
+        {
+          "kw": "arena",
+          "snippet": "money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models betting in publi"
+        },
+        {
+          "kw": "3d",
+          "snippet": " selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models betting in public S"
+        },
+        {
+          "kw": "live",
+          "snippet": "d, full line history WOM Weight of Money $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who sc"
+        },
+        {
+          "kw": "pitch",
+          "snippet": "l: score/stats, ball position, odds; on fully-covered matches also per-action events with pitch coordinates (\"WS+\") wss://sports.bzzoiro.com/ws/live/ Football + tennis Legacy multi-sport channel; tennis subscriptions go here with \"spor"
+        },
+        {
+          "kw": "event",
+          "snippet": " to live WebSockets Working with images Use BSD from AI agents Football API Overview free Events &amp; live scores Leagues, seasons &amp; standings Competition structure free Teams, players &amp; transfers Managers, referees &amp; venue"
+        }
+      ],
+      "head": "WebSockets overview — Docs | BSD Skip to content Christmas raffle: win $25. How to get tickets Developer community on Discord: join × BSD Sports data &amp; intelligence Football Sports TEN Tennis PAD Padel CS2 CS2 DRT Darts HKY Hockey BSK Basketball HRS Horse racing Sports Pack: the seven sports by API $7/mo Products API Football API Free Scores, lineups, shots, forecasts, consensus odds UNL Football API Unlimited $5/mo Every bookmaker, Next to Score, no daily allowance ODP Odds Pro $50/mo Real-time odds pushed, full line history WOM Weight of Money $20/mo Matched money, selection by selection WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D SPK Sports Pack $7/mo Seven more sports on the same token Next to Score: who scores next, live Signals: football models betting in public Signals Docs Pricing More News Coverage Community Feedback Status / Log in Free API key Docs index &#9662; Getting Started Overview Authentication Conventions &amp; limits Data usage &amp; license free Guides Quickstart: first request Build a league page Football player profile Tennis player profile Connect to live WebSockets Working with images Use BSD from AI agents Football API Overview"
+    },
+    "sports": {
+      "status": 404
+    }
+  },
+  "relay_tennis_live": {
+    "status": 200,
+    "count": 6,
+    "topKeys": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5"
+    ],
+    "sampleKeys": [
+      "aces_per_set",
+      "aces_per_set[].p1",
+      "aces_per_set[].p2",
+      "aces_per_set[].set",
+      "away_pair",
+      "current_game_p1",
+      "current_game_p2",
+      "current_point",
+      "current_set",
+      "double_faults_per_set",
+      "double_faults_per_set[].p1",
+      "double_faults_per_set[].p2",
+      "double_faults_per_set[].set",
+      "home_pair",
+      "id",
+      "is_doubles",
+      "is_serving_p1",
+      "match_date",
+      "odds_player1",
+      "odds_player2",
+      "p1_aces",
+      "p1_break_points_converted_pct",
+      "p1_break_points_saved_pct",
+      "p1_double_faults",
+      "p1_first_serve_pct",
+      "p1_first_serve_won_pct",
+      "p1_games_won",
+      "p1_max_games_in_row",
+      "p1_max_points_in_row",
+      "p1_receiver_points_won",
+      "p1_return_points_won_pct",
+      "p1_second_serve_pct",
+      "p1_second_serve_won_pct",
+      "p1_service_games",
+      "p1_service_games_won",
+      "p1_service_points_won",
+      "p1_tiebreaks_won",
+      "p1_total_points_won",
+      "p2_aces",
+      "p2_break_points_converted_pct",
+      "p2_break_points_saved_pct",
+      "p2_double_faults",
+      "p2_first_serve_pct",
+      "p2_first_serve_won_pct",
+      "p2_games_won",
+      "p2_max_games_in_row",
+      "p2_max_points_in_row",
+      "p2_receiver_points_won",
+      "p2_return_points_won_pct",
+      "p2_second_serve_pct",
+      "p2_second_serve_won_pct",
+      "p2_service_games",
+      "p2_service_games_won",
+      "p2_service_points_won",
+      "p2_tiebreaks_won",
+      "p2_total_points_won",
+      "player1",
+      "player1.country_code",
+      "player1.country_name",
+      "player1.current_ranking",
+      "player1.gender",
+      "player1.id",
+      "player1.name",
+      "player1.short_name",
+      "player1_games",
+      "player1_sets",
+      "player2",
+      "player2.country_code",
+      "player2.country_name",
+      "player2.current_ranking",
+      "player2.gender",
+      "player2.id",
+      "player2.name",
+      "player2.short_name",
+      "player2_games",
+      "player2_sets",
+      "point_by_point_available",
+      "round_name",
+      "sets_detail",
+      "sets_detail[].p1"
+    ],
+    "sample": {
+      "id": 65075,
+      "tournament": {
+        "id": 398,
+        "name": "UTR Newport Beach M01",
+        "circuit": "ATP",
+        "category": "utr",
+        "surface": "hard"
+      },
+      "player1": {
+        "id": 6823,
+        "name": "Nathaniel Suh",
+        "short_name": "N. Suh",
+        "country_code": "US",
+        "country_name": "USA",
+        "gender": "M",
+        "current_ranking": null
+      },
+      "player2": {
+        "id": 2281,
+        "name": "Pavel Bushuev",
+        "short_name": "P. Bushuev",
+        "country_code": "",
+        "country_name": "",
+        "gender": "M",
+        "current_ranking": null
+      },
+      "is_doubles": false,
+      "home_pair": null,
+      "away_pair": null,
+      "match_date": "2026-12-28T19:00:00+00:00",
+      "status": "live",
+      "round_name": "",
+      "player1_sets": 1,
+      "player2_sets": 1,
+      "sets_detail": [
+        {
+          "p1": 5,
+          "p2": 7
+        },
+        {
+          "p1": 6,
+          "p2": 4
+        },
+        {
+          "p1": 1,
+          "p2": 1
+        }
+      ],
+      "winner_id": null,
+      "odds_player1": 4.333333333333334,
+      "odds_player2": 1.2,
+      "player1_games": 12,
+      "player2_games": 12,
+      "current_set": 3,
+      "current_game_p1": 1,
+      "current_game_p2": 1,
+      "current_point": "15-40",
+      "is_serving_p1": false,
+      "p1_aces": 1,
+      "p1_double_faults": 0,
+      "p1_first_serve_pct": 77.33333333333333,
+      "p1_first_serve_won_pct": 56.896551724137936,
+      "p1_second_serve_pct": 100,
+      "p1_second_serve_won_pct": 70.58823529411765,
+      "p1_break_points_saved_pct": 42.857142857142854,
+      "p1_break_points_converted_pct": 36.36363636363637,
+      "p1_return_points_won_pct": 39.50617283950617,
+      "p1_service_games": 12,
+      "p1_service_games_won": 8,
+      "p1_games_won": 12,
+      "p1_total_points_won": 77,
+      "p1_service_points_won": 45,
+      "p1_receiver_points_won": 32,
+      "p1_tiebreaks_won": 0,
+      "p1_max_points_in_row": 6,
+      "p1_max_games_in_row": 2,
+      "p2_aces": 2,
+      "p2_double_faults": 9,
+      "p2_first_serve_pct": 49.382716049382715,
+      "p2_first_serve_won_pct": 75,
+      "p2_second_serve_pct": 78.04878048780488,
+      "p2_second_serve_won_pct": 46.34146341463415,
+      "p2_break_points_saved_pct": 63.63636363636363,
+      "p2_break_points_converted_pct": 57.14285714285714,
+      "p2_return_points_won_pct": 40,
+      "p2_service_games": 12,
+      "p2_service_games_won": 8,
+      "p2_games_won": 12,
+      "p2_total_points_won": 79,
+      "p2_service_points_won": 49,
+      "p2_receiver_points_won": 30,
+      "p2_tiebreaks_won": 0,
+      "p2_max_points_in_row": 5,
+      "p2_max_games_in_row": 2,
+      "aces_per_set": [
+        {
+          "set": 1,
+          "p1": 0,
+          "p2": 2
+        },
+        {
+          "set": 2,
+          "p1": 0,
+          "p2": 0
+        },
+        {
+          "set": 3,
+          "p1": 1,
+          "p2": 0
+        }
+      ],
+      "double_faults_per_set": [
+        {
+          "set": 1,
+          "p1": 0,
+          "p2": 4
+        },
+        {
+          "set": 2,
+          "p1": 0,
+          "p2": 4
+        },
+        {
+          "set": 3,
+          "p1": 0,
+          "p2": 1
+        }
+      ],
+      "point_by_point_available": true
+    }
+  },
+  "relay_tennis_sample_detail": {
+    "id": 65075,
+    "status": 200,
+    "allKeyPaths": [
+      "aces_per_set",
+      "aces_per_set[].p1",
+      "aces_per_set[].p2",
+      "aces_per_set[].set",
+      "away_pair",
+      "current_game_p1",
+      "current_game_p2",
+      "current_point",
+      "current_set",
+      "double_faults_per_set",
+      "double_faults_per_set[].p1",
+      "double_faults_per_set[].p2",
+      "double_faults_per_set[].set",
+      "home_pair",
+      "id",
+      "is_doubles",
+      "is_serving_p1",
+      "match_date",
+      "odds_player1",
+      "odds_player2",
+      "p1_aces",
+      "p1_break_points_converted_pct",
+      "p1_break_points_saved_pct",
+      "p1_double_faults",
+      "p1_first_serve_pct",
+      "p1_first_serve_won_pct",
+      "p1_games_won",
+      "p1_max_games_in_row",
+      "p1_max_points_in_row",
+      "p1_receiver_points_won",
+      "p1_return_points_won_pct",
+      "p1_second_serve_pct",
+      "p1_second_serve_won_pct",
+      "p1_service_games",
+      "p1_service_games_won",
+      "p1_service_points_won",
+      "p1_tiebreaks_won",
+      "p1_total_points_won",
+      "p2_aces",
+      "p2_break_points_converted_pct",
+      "p2_break_points_saved_pct",
+      "p2_double_faults",
+      "p2_first_serve_pct",
+      "p2_first_serve_won_pct",
+      "p2_games_won",
+      "p2_max_games_in_row",
+      "p2_max_points_in_row",
+      "p2_receiver_points_won",
+      "p2_return_points_won_pct",
+      "p2_second_serve_pct",
+      "p2_second_serve_won_pct",
+      "p2_service_games",
+      "p2_service_games_won",
+      "p2_service_points_won",
+      "p2_tiebreaks_won",
+      "p2_total_points_won",
+      "player1",
+      "player1.country_code",
+      "player1.country_name",
+      "player1.current_ranking",
+      "player1.gender",
+      "player1.id",
+      "player1.name",
+      "player1.short_name",
+      "player1_games",
+      "player1_sets",
+      "player2",
+      "player2.country_code",
+      "player2.country_name",
+      "player2.current_ranking",
+      "player2.gender",
+      "player2.id",
+      "player2.name",
+      "player2.short_name",
+      "player2_games",
+      "player2_sets",
+      "point_by_point_available",
+      "round_name",
+      "sets_detail",
+      "sets_detail[].p1",
+      "sets_detail[].p2",
+      "status",
+      "tournament",
+      "tournament.category",
+      "tournament.circuit",
+      "tournament.id",
+      "tournament.name",
+      "tournament.surface",
+      "winner_id"
+    ],
+    "sampleJson": "{\"id\":65075,\"tournament\":{\"id\":398,\"name\":\"UTR Newport Beach M01\",\"circuit\":\"ATP\",\"category\":\"utr\",\"surface\":\"hard\"},\"player1\":{\"id\":6823,\"name\":\"Nathaniel Suh\",\"short_name\":\"N. Suh\",\"country_code\":\"US\",\"country_name\":\"USA\",\"gender\":\"M\",\"current_ranking\":null},\"player2\":{\"id\":2281,\"name\":\"Pavel Bushuev\",\"short_name\":\"P. Bushuev\",\"country_code\":\"\",\"country_name\":\"\",\"gender\":\"M\",\"current_ranking\":null},\"is_doubles\":false,\"home_pair\":null,\"away_pair\":null,\"match_date\":\"2026-12-28T19:00:00+00:00\",\"status\":\"live\",\"round_name\":\"\",\"player1_sets\":1,\"player2_sets\":1,\"sets_detail\":[{\"p1\":5,\"p2\":7},{\"p1\":6,\"p2\":4},{\"p1\":1,\"p2\":2}],\"winner_id\":null,\"odds_player1\":4.333333333333334,\"odds_player2\":1.2,\"player1_games\":12,\"player2_games\":13,\"current_set\":3,\"current_game_p1\":1,\"current_game_p2\":2,\"current_point\":\"0-0\",\"is_serving_p1\":true,\"p1_aces\":1,\"p1_double_faults\":0,\"p1_first_serve_pct\":77.33333333333333,\"p1_first_serve_won_pct\":56.896551724137936,\"p1_second_serve_pct\":100,\"p1_second_serve_won_pct\":70.58823529411765,\"p1_break_points_saved_pct\":42.857142857142854,\"p1_break_points_converted_pct\":36.36363636363637,\"p1_return_points_won_pct\":38.55421686746988,\"p1_service_games\":12,\"p1_service_games_won\":8,\"p1_games_won\":12,\"p1_total_points_won\":77,\"p1_service_points_won\":45,\"p1_receiver_points_won\":32,\"p1_tiebreaks_won\":0,\"p1_max_points_in_row\":6,\"p1_max_games_in_row\":2,\"p2_aces\":2,\"p2_double_faults\":9,\"p2_first_serve_pct\":49.39759036144578,\"p2_first_serve_won_pct\":75.60975609756098,\"p2_second_serve_pct\":78.57142857142857,\"p2_second_serve_won_pct\":47.61904761904761,\"p2_break_points_saved_pct\":63.63636363636363,\"p2_break_points_converted_pct\":57.14285714285714,\"p2_return_points_won_pct\":40,\"p2_service_games\":12,\"p2_service_games_won\":9,\"p2_games_won\":13,\"p2_total_points_won\":81,\"p2_service_points_won\":51,\"p2_receiver_points_won\":30,\"p2_tiebreaks_won\":0,\"p2_max_points_in_row\":5,\"p2_max_games_in_row\":2,\"aces_per_set\":[{\"set\":1,\"p1\":0,\"p2\":2},{\"set\":2,\"p1\":0,\"p2\":0},{\"set\":3,\"p1\":1,\"p2\":0}],\"double_faults_per_set\":[{\"set\":1,\"p1\":0,\"p2\":4},{\"set\":2,\"p1\":0,\"p2\":4},{\"set\":3,\"p1\":0,\"p2\":1}],\"point_by_point_available\":true}"
+  },
+  "relay_tennis_by_date": {
+    "date": "2026-12-28",
+    "status": 200,
+    "count": 75,
+    "sampleKeys": [
+      "away_pair",
+      "home_pair",
+      "id",
+      "is_doubles",
+      "match_date",
+      "odds_player1",
+      "odds_player2",
+      "player1",
+      "player1.country_code",
+      "player1.country_name",
+      "player1.current_ranking",
+      "player1.gender",
+      "player1.id",
+      "player1.name",
+      "player1.short_name",
+      "player1_sets",
+      "player2",
+      "player2.country_code",
+      "player2.country_name",
+      "player2.current_ranking",
+      "player2.gender",
+      "player2.id",
+      "player2.name",
+      "player2.short_name",
+      "player2_sets",
+      "round_name",
+      "sets_detail",
+      "sets_detail[].p1",
+      "sets_detail[].p2",
+      "status",
+      "tournament",
+      "tournament.category",
+      "tournament.circuit",
+      "tournament.id",
+      "tournament.name",
+      "tournament.surface",
+      "winner_id"
+    ],
+    "sample": {
+      "id": 65060,
+      "tournament": {
+        "id": 629,
+        "name": "UTR PTT Waco Women 01",
+        "circuit": "ATP",
+        "category": "utr",
+        "surface": "hard"
+      },
+      "player1": {
+        "id": 7679,
+        "name": "Erkezhan Arystanbekova",
+        "short_name": "E. Arystanbekova",
+        "country_code": "KZ",
+        "country_name": "Kazakhstan",
+        "gender": "F",
+        "current_ranking": null
+      },
+      "player2": {
+        "id": 5841,
+        "name": "Isabella Basson",
+        "short_name": "I. Basson",
+        "country_code": "ZA",
+        "country_name": "South Africa",
+        "gender": "F",
+        "current_ranking": null
+      },
+      "is_doubles": false,
+      "home_pair": null,
+      "away_pair": null,
+      "match_date": "2026-12-28T00:05:00+00:00",
+      "status": "finished",
+      "round_name": "",
+      "player1_sets": 2,
+      "player2_sets": 0,
+      "sets_detail": [
+        {
+          "p1": 6,
+          "p2": 0
+        },
+        {
+          "p1": 6,
+          "p2": 1
+        }
+      ],
+      "winner_id": 7679,
+      "odds_player1": 1.4,
+      "odds_player2": 2.75
+    }
+  }
+}
