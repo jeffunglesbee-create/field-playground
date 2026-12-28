@@ -1,10 +1,8 @@
-// Read-only GH runner probe to examine Bzzoiro Sports Data (BSD) Arena 3D
-// (https://arena.bzzoiro.com) and its public API/docs references.
-// Runs in GitHub Actions because this sandbox cannot reach *.bzzoiro.com.
-// Outputs:
-//   - outbox/bsd-arena-3d-probe.json (structured telemetry)
-//   - outbox/bsd-arena-3d-report.md  (human-readable summary)
-//   - arena-3d-shots/*.png           (uploaded as workflow artifact, not committed)
+// Deep read-only GH runner inspection of BSD Arena 3D:
+//   - https://arena.bzzoiro.com/embed/demo/8385/ (engine, inline JS, data schema, 2D/3D, settings, goal shot)
+//   - https://arena.bzzoiro.com/docs/ (full embed docs & params)
+//   - https://sports.bzzoiro.com/openapi.json (arena/ball/ws/position endpoints)
+//   - https://sports.bzzoiro.com/addons/ (pricing / plan bundling)
 
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
@@ -13,388 +11,281 @@ mkdirSync('outbox', { recursive: true })
 mkdirSync('arena-3d-shots', { recursive: true })
 
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-const RELAY = 'https://field-relay-nba.jeffunglesbee.workers.dev'
-
-function redactUrl(u) {
-  try {
-    const parsed = new URL(u)
-    for (const k of ['token', 'key', 'api_key', 'apikey', 'auth', 'sig']) {
-      if (parsed.searchParams.has(k)) parsed.searchParams.set(k, '<REDACTED>')
-    }
-    return parsed.toString()
-  } catch {
-    return String(u || '').replace(/(token|key|auth)=[^&\s"']+/gi, '$1=<REDACTED>')
-  }
-}
 
 function redactText(s) {
-  return String(s || '').replace(/(token|api_?key|bearer)\s*[:=]\s*["']?[A-Za-z0-9._-]{16,}["']?/gi, '$1=<REDACTED>')
+  return String(s || '').replace(/(token|api_?key|bearer)\s*[:=]\s*["']?[A-Za-z0-9._-]{20,}["']?/gi, '$1=<REDACTED>')
 }
 
-async function safeFetch(url, maxBytes = 400_000) {
+async function safeFetch(url, maxBytes = 3_000_000) {
   try {
     const res = await fetch(url, {
-      headers: { 'User-Agent': UA, Accept: 'text/html,application/json,text/javascript,*/*;q=0.8' },
+      headers: { 'User-Agent': UA },
       redirect: 'follow',
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(20000),
     })
-    const headers = {}
-    for (const k of ['content-type', 'content-security-policy', 'x-frame-options', 'access-control-allow-origin', 'server', 'cache-control', 'cf-ray', 'x-powered-by']) {
-      const v = res.headers.get(k)
-      if (v) headers[k] = v
-    }
     const buf = await res.arrayBuffer()
     const truncated = buf.byteLength > maxBytes
     const text = new TextDecoder('utf-8', { fatal: false }).decode(truncated ? buf.slice(0, maxBytes) : buf)
-    return { ok: res.ok, status: res.status, finalUrl: redactUrl(res.url), bytes: buf.byteLength, truncated, headers, text }
+    const headers = {}
+    for (const k of ['content-type', 'content-security-policy', 'x-frame-options', 'access-control-allow-origin', 'cache-control']) {
+      const v = res.headers.get(k)
+      if (v) headers[k] = v
+    }
+    return { ok: res.ok, status: res.status, bytes: buf.byteLength, truncated, headers, text }
   } catch (e) {
     return { ok: false, error: String(e?.message || e) }
   }
 }
 
-const ENGINE_PATTERNS = {
-  threejs: /THREE\.|WebGLRenderer|three(?:\.module)?\.min\.js|__THREE__|from\s*["']three["']/i,
-  babylonjs: /BABYLON\.|babylonjs|Engine\s*\(\s*canvas/i,
-  playcanvas: /pc\.Application|playcanvas/i,
-  pixi: /PIXI\.|pixi\.js/i,
-  webgpu: /navigator\.gpu|GPUDevice|WebGPURenderer/i,
-  webgl2: /getContext\s*\(\s*["']webgl2["']|WEBGL2/i,
-  canvas2d: /getContext\s*\(\s*["']2d["']/i,
-  gltf: /GLTFLoader|\.glb\b|\.gltf\b/i,
-  draco: /DRACOLoader|draco/i,
-  skinned: /SkinnedMesh|skeleton|Bone\b/i,
-  instanced: /InstancedMesh|drawArraysInstanced|drawElementsInstanced/i,
-  postfx: /EffectComposer|UnrealBloom|BloomPass|ACESFilmicToneMapping|ToneMapping/i,
-  orbit: /OrbitControls/i,
-  shadow: /shadowMap|PCFSoftShadowMap|castShadow/i,
-  stadium_crowd: /\b(crowd|stadium|stands|spectators|bleacher)\b/i,
-  celebration: /\b(celebrat|confetti|pyro|flare|goal.?banner)\b/i,
-  iframe_msg: /postMessage|frameElement|ancestorOrigins/i,
-  domain_lock: /allowed.?domain|domain.?lock|whitelist|referrer|origin/i,
+function uniq(arr, limit = 40) {
+  return [...new Set(arr)].slice(0, limit)
 }
 
-const DATA_PATTERNS = {
-  ws_urls: /wss?:\/\/[^\s"'`<>\\)]+/gi,
-  api_paths: /\/api\/v?\d*\/[A-Za-z0-9_./{}-]{2,80}/g,
-  ws_paths: /\/ws\/[A-Za-z0-9_./{}-]{2,80}/g,
-  bzz_urls: /https?:\/\/[a-z0-9.-]*bzzoiro\.com[^\s"'`<>\\)]*/gi,
-  coord_keys: /\b(ball_pos(?:ition)?s?|pitch_[xy]|field_?[xy]|coord[XY]|pos_?[xy]|home_pos|away_pos|shotmap|average_positions|sequence|interpolat\w*|sample_?rate|telemetry|keyframes?)\b/gi,
-  camera_modes: /\b(broadcast|tactical|behind.?goal|net.?cam|tv.?cam|orbit|drone|top.?down|bird.?s.?eye|follow.?ball|auto.?cam)\b/gi,
-}
+function analyzeDemoHtml(html) {
+  const scripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)].map((m, i) => ({
+    idx: i,
+    attrs: m[1].trim(),
+    inlineBytes: m[2].length,
+    head: redactText(m[2].trim().slice(0, 500)),
+  }))
+  const inlineJs = scripts.map(s => s.attrs.includes('src=') ? '' : '').join('')
+  const rawInline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]).join('\n')
+  const extScripts = [...html.matchAll(/<script[^>]*\bsrc=["']([^"']+)["']/gi)].map(m => m[1])
+  const extLinks = [...html.matchAll(/<link[^>]*\bhref=["']([^"']+)["']/gi)].map(m => m[1])
 
-function uniq(arr, limit = 30) {
-  return [...new Set(arr.map(x => redactUrl(x).slice(0, 160)))].slice(0, limit)
-}
-
-function scanBundle(text, url) {
-  const engines = {}
-  for (const [k, re] of Object.entries(ENGINE_PATTERNS)) {
-    const m = text.match(re)
-    if (m) engines[k] = m[0].slice(0, 80)
+  const checks = {
+    threejs: /THREE\.|WebGLRenderer|three(?:\.module)?(?:\.min)?\.js|esm\.sh\/three|unpkg\.com\/three|cdn\.jsdelivr\.net\/npm\/three/i,
+    babylonjs: /BABYLON\.|babylonjs/i,
+    webgpu: /navigator\.gpu|GPUDevice|WebGPURenderer/i,
+    webgl2: /getContext\s*\(\s*["']webgl2["']/i,
+    webgl1: /getContext\s*\(\s*["']webgl["']/i,
+    gltf: /GLTFLoader|\.glb\b|\.gltf\b/i,
+    instanced: /InstancedMesh|drawArraysInstanced/i,
+    skinned: /SkinnedMesh|Bone\b/i,
+    bloom_fx: /EffectComposer|UnrealBloom|BloomPass|ACESFilmicToneMapping|toneMapping/i,
+    shadows: /shadowMap|PCFSoftShadowMap|castShadow/i,
+    orbit: /OrbitControls|orbit/i,
+    audio: /AudioContext|webkitAudioContext|Howl/i,
+    postMessage: /postMessage/i,
+    localStorage: /localStorage/i,
+    websocket: /new\s+WebSocket|wss?:\/\//i,
+    interpolation: /lerp|slerp|bezier|spline|catmull|quadratic|cubic|smoothstep/i,
+    pressure_map: /pressure|heatmap|territory/i,
+    celebration: /celebrat|confetti|firework|pyro|shockwave|ripple/i,
+    board_ads: /led|adboard|pitchside|board/i,
+    camera_modes: /fixed.?cam|centre.?cam|center.?cam|broadcast|tactical|followBall/i,
+    players_3d: /player|marker|disc|jersey|avatar|pawn|capsule|silhouette|shirt/i,
+    xg: /\bxG\b|expected.?goal/i,
+    replay_data: /events|incidents|sequence|ball_pos|frames|timeline/i,
   }
-  const data = {}
-  for (const [k, re] of Object.entries(DATA_PATTERNS)) {
-    const matches = text.match(re) || []
-    if (matches.length) data[k] = uniq(matches, 25)
+  const signals = {}
+  for (const [k, re] of Object.entries(checks)) {
+    const m = rawInline.match(re)
+    if (m) signals[k] = m[0].slice(0, 80)
   }
-  // Grab short snippets around key terms: arena, ball, websocket, 105, pitch, iframe
-  const snippets = []
-  for (const term of ['ball_pos', 'ballPosition', '105', 'wss://', 'postMessage', 'celebrat', 'pitchWidth', 'pitchLength', 'socket', 'replay', 'embed', 'token']) {
-    const idx = text.toLowerCase().indexOf(term.toLowerCase())
+
+  // Extract concrete URLs, endpoints, WS URLs, pitch dimensions, event types
+  const urls = uniq(rawInline.match(/https?:\/\/[^\s"'`<>\\)]+/gi) || [], 40)
+  const wsUrls = uniq(rawInline.match(/wss?:\/\/[^\s"'`<>\\)]+/gi) || [], 20)
+  const apiPaths = uniq(rawInline.match(/\/(?:api|embed|ws|static)\/[A-Za-z0-9_./{}-]{2,80}/g) || [], 30)
+  const pitchConsts = uniq((rawInline.match(/(?:PITCH|FIELD|GOAL|PENALTY)[A-Z0-9_]*\s*=\s*[0-9.]+/g) || []), 40)
+  const eventTypes = uniq((rawInline.match(/type\s*===?\s*["'][a-zA-Z0-9_-]{2,24}["']/g) || []), 40)
+  const dataSnippets = []
+  for (const kw of ['ball_pos', 'PITCH_', 'WS_', 'GOAL', 'PASS', 'SHOT', 'postMessage', 'pressure', 'camera', 'celebrat', 'THREE.', 'WebGLRenderer', 'new WebSocket', 'eventData', 'replay', 'sequence', 'x:', 'pos:']) {
+    const idx = rawInline.indexOf(kw)
     if (idx !== -1) {
-      const start = Math.max(0, idx - 80)
-      const end = Math.min(text.length, idx + 160)
-      snippets.push({ term, snippet: redactText(text.slice(start, end).replace(/\s+/g, ' ').trim()) })
+      dataSnippets.push({ kw, snippet: redactText(rawInline.slice(Math.max(0, idx - 60), Math.min(rawInline.length, idx + 200)).replace(/\s+/g, ' ').trim()) })
     }
   }
-  return { url: redactUrl(url), size: text.length, engines, data, snippets: snippets.slice(0, 14) }
-}
+  // Extract sample of any embedded JSON event object (if present)
+  const sampleEventMatch = rawInline.match(/\{"(?:id|t|m|min|minute|type|ev|event)"\s*:\s*[^}]{20,500}\}/)
+  const sampleEvents = rawInline.match(/\[\s*\{[^{}]{15,400}\}\s*,\s*\{[^{}]{15,400}\}/)?.[0]?.slice(0, 900) || null
 
-function extractLinks(html, base) {
-  const out = []
-  const re = /(?:href|src)=["']([^"'#]+)["']/gi
-  let m
-  while ((m = re.exec(html)) !== null) {
-    try { out.push(redactUrl(new URL(m[1], base).toString())) } catch {}
+  // Count distinct HTML/SVG/CSS clues
+  const cssBytes = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].reduce((a, m) => a + m[1].length, 0)
+  const jsTotalBytes = rawInline.length
+
+  return {
+    extScripts,
+    extLinks,
+    scriptSummary: scripts.map(s => ({ idx: s.idx, attrs: s.attrs.slice(0, 120), inlineBytes: s.inlineBytes })),
+    cssBytes,
+    jsTotalBytes,
+    signals,
+    urls,
+    wsUrls,
+    apiPaths,
+    pitchConsts,
+    eventTypes,
+    dataSnippets,
+    sampleEventMatch: sampleEventMatch ? redactText(sampleEventMatch[0]) : null,
+    sampleEvents: sampleEvents ? redactText(sampleEvents) : null,
+    scriptHeads: scripts.filter(s => s.inlineBytes > 200).slice(0, 6),
   }
-  return uniq(out, 80)
 }
 
 async function main() {
-  const report = {
+  const out = {
     probed_at: new Date().toISOString(),
-    http: {},
-    relay_bsd_contract: null,
-    openapi_arena_matches: [],
-    browser: {
-      landing: null,
-      demo: null,
+    demo_http: null,
+    demo_analysis: null,
+    docs_text: null,
+    addons_text: null,
+    openapi_summary: null,
+    browser_demo: {
       requests: [],
       websockets: [],
-      console: [],
+      threeVersion: null,
+      settingsText: null,
+      mode2dState: null,
+      goalShotText: null,
+      consoleErrors: [],
       pageErrors: [],
-      canvases: [],
-      iframes: [],
-      webglInfo: null,
     },
-    bundles: [],
   }
 
-  // 1. Static HTTP checks
-  console.log('=== 1. HTTP checks ===')
-  const arenaHttp = await safeFetch('https://arena.bzzoiro.com/', 250_000)
-  report.http.arena = {
-    ok: arenaHttp.ok, status: arenaHttp.status, finalUrl: arenaHttp.finalUrl,
-    bytes: arenaHttp.bytes, headers: arenaHttp.headers, error: arenaHttp.error,
-    title: arenaHttp.text?.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]?.trim() || null,
-    links: arenaHttp.text ? extractLinks(arenaHttp.text, 'https://arena.bzzoiro.com/') : [],
-    htmlHead: arenaHttp.text ? redactText(arenaHttp.text.slice(0, 4000)) : null,
+  // 1. Fetch demo HTML directly for full static inspection
+  const demoHttp = await safeFetch('https://arena.bzzoiro.com/embed/demo/8385/', 3_000_000)
+  out.demo_http = { ok: demoHttp.ok, status: demoHttp.status, bytes: demoHttp.bytes, truncated: demoHttp.truncated, headers: demoHttp.headers }
+  if (demoHttp.ok && demoHttp.text) {
+    out.demo_analysis = analyzeDemoHtml(demoHttp.text)
   }
-  console.log('arena.bzzoiro.com:', arenaHttp.status, arenaHttp.bytes, 'bytes', arenaHttp.headers?.['content-type'])
+  console.log('Demo HTML:', demoHttp.status, demoHttp.bytes, 'bytes | jsTotal:', out.demo_analysis?.jsTotalBytes)
 
-  const sportsHttp = await safeFetch('https://sports.bzzoiro.com/', 350_000)
-  const sportsArenaSnips = []
-  if (sportsHttp.text) {
-    const re = /.{0,140}arena.{0,200}/gi
-    let m
-    while ((m = re.exec(sportsHttp.text)) !== null && sportsArenaSnips.length < 15) {
-      sportsArenaSnips.push(redactText(m[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()))
+  // 2. Fetch Arena docs HTML
+  const docsHttp = await safeFetch('https://arena.bzzoiro.com/docs/', 500_000)
+  if (docsHttp.ok && docsHttp.text) {
+    out.docs_text = redactText(docsHttp.text.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 12000))
+  }
+  console.log('Docs HTML:', docsHttp.status, docsHttp.bytes, 'bytes')
+
+  // 3. Fetch BSD addons page to see plan pricing / WebSocket plan details
+  const addonsHttp = await safeFetch('https://sports.bzzoiro.com/addons/', 500_000)
+  if (addonsHttp.ok && addonsHttp.text) {
+    out.addons_text = redactText(addonsHttp.text.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 6000))
+  }
+  console.log('Addons HTML:', addonsHttp.status, addonsHttp.bytes, 'bytes')
+
+  // 4. Parse full openapi.json (1.35 MB)
+  const oaHttp = await safeFetch('https://sports.bzzoiro.com/openapi.json', 3_000_000)
+  if (oaHttp.ok && oaHttp.text && !oaHttp.truncated) {
+    try {
+      const spec = JSON.parse(oaHttp.text)
+      const paths = Object.keys(spec.paths || {})
+      const relevant = paths.filter(p => /arena|3d|ball|pos|ws|socket|embed|stream|incident|shot|average|sequence|momentum|event.*live/i.test(p))
+      out.openapi_summary = {
+        title: spec.info?.title,
+        version: spec.info?.version,
+        totalPaths: paths.length,
+        relevantPaths: relevant.map(p => {
+          const ops = spec.paths[p] || {}
+          const first = Object.values(ops)[0] || {}
+          return { path: p, methods: Object.keys(ops), summary: first.summary || '', desc: String(first.description || '').slice(0, 220) }
+        }),
+      }
+      console.log('OpenAPI paths:', paths.length, '| relevant:', relevant.length)
+    } catch (e) {
+      out.openapi_summary = { parseError: String(e) }
     }
-  }
-  report.http.sports = {
-    ok: sportsHttp.ok, status: sportsHttp.status, finalUrl: sportsHttp.finalUrl,
-    bytes: sportsHttp.bytes, headers: sportsHttp.headers, error: sportsHttp.error,
-    arenaMentions: sportsArenaSnips,
-    arenaLinks: sportsHttp.text ? extractLinks(sportsHttp.text, 'https://sports.bzzoiro.com/').filter(l => /arena|3d|doc|openapi|ws|socket|embed/i.test(l)) : [],
-  }
-  console.log('sports.bzzoiro.com:', sportsHttp.status, 'arena mentions:', sportsArenaSnips.length)
-
-  // Try public OpenAPI spec & docs pages
-  for (const docUrl of [
-    'https://sports.bzzoiro.com/openapi.json',
-    'https://sports.bzzoiro.com/api/schema/',
-    'https://sports.bzzoiro.com/docs/arena/',
-    'https://arena.bzzoiro.com/docs/',
-    'https://arena.bzzoiro.com/demo/',
-  ]) {
-    const r = await safeFetch(docUrl, 600_000)
-    report.http[docUrl] = { ok: r.ok, status: r.status, bytes: r.bytes, contentType: r.headers?.['content-type'] || null, error: r.error || null }
-    console.log('doc check:', docUrl, '->', r.status, r.bytes || '')
-    if (r.ok && r.text && /json/i.test(r.headers?.['content-type'] || '')) {
-      try {
-        const spec = JSON.parse(r.text)
-        const paths = Object.keys(spec.paths || {})
-        for (const p of paths) {
-          if (/arena|3d|ball|pos|ws|socket|embed|stream|live/i.test(p)) {
-            report.openapi_arena_matches.push({ path: p, methods: Object.keys(spec.paths[p] || {}), summary: Object.values(spec.paths[p] || {})[0]?.summary || '' })
-          }
-        }
-      } catch {}
-    } else if (r.ok && r.text && /arena|demo/i.test(docUrl)) {
-      report.http[docUrl].title = r.text.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]?.trim() || null
-      report.http[docUrl].textSample = redactText(r.text.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 2500))
-    }
-  }
-
-  // Relay /bsd/contract for side-by-side comparison
-  const relayContract = await safeFetch(`${RELAY}/bsd/contract`, 100_000)
-  if (relayContract.ok && relayContract.text) {
-    try { report.relay_bsd_contract = JSON.parse(relayContract.text) } catch { report.relay_bsd_contract = relayContract.text.slice(0, 2000) }
   } else {
-    report.relay_bsd_contract = { status: relayContract.status, error: relayContract.error }
+    out.openapi_summary = { status: oaHttp.status, bytes: oaHttp.bytes, truncated: oaHttp.truncated, error: oaHttp.error }
   }
 
-  // 2. Headless Chromium inspection of arena.bzzoiro.com
-  console.log('=== 2. Browser inspection ===')
+  // 5. Headless Chromium deep interaction with demo/8385
   const browser = await chromium.launch({
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   })
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, userAgent: UA })
   const page = await context.newPage()
-
-  const jsBodies = new Map()
-  const wsRecords = []
-  page.on('console', m => {
-    if (report.browser.console.length < 60) report.browser.console.push({ type: m.type(), text: redactText(m.text().slice(0, 300)) })
-  })
-  page.on('pageerror', e => {
-    if (report.browser.pageErrors.length < 30) report.browser.pageErrors.push(redactText(String(e).slice(0, 300)))
-  })
-  page.on('response', async res => {
+  page.on('console', m => { if (m.type() === 'error') out.browser_demo.consoleErrors.push(redactText(m.text().slice(0, 250))) })
+  page.on('pageerror', e => out.browser_demo.pageErrors.push(redactText(String(e).slice(0, 250))))
+  page.on('response', res => {
     const req = res.request()
-    const url = redactUrl(res.url())
-    const ct = res.headers()['content-type'] || ''
-    const len = parseInt(res.headers()['content-length'] || '0', 10) || 0
-    if (report.browser.requests.length < 180) {
-      report.browser.requests.push({ url, type: req.resourceType(), status: res.status(), contentType: ct.split(';')[0], size: len })
-    }
-    if ((req.resourceType() === 'script' || /javascript/i.test(ct)) && /bzzoiro\.com/i.test(url) && jsBodies.size < 18) {
-      try {
-        const body = await res.text()
-        if (body && body.length > 100 && !jsBodies.has(url)) jsBodies.set(url, body.slice(0, 1_500_000))
-      } catch {}
-    }
+    out.browser_demo.requests.push({ url: res.url().slice(0, 180), type: req.resourceType(), status: res.status(), ct: (res.headers()['content-type'] || '').split(';')[0] })
   })
   page.on('websocket', ws => {
-    const rec = { url: redactUrl(ws.url()), sent: [], received: [], totalReceived: 0, closed: false }
-    wsRecords.push(rec)
-    ws.on('framesent', f => {
-      if (rec.sent.length < 10) rec.sent.push(redactText(String(f.payload).slice(0, 400)))
-    })
-    ws.on('framereceived', f => {
-      rec.totalReceived++
-      if (rec.received.length < 20) rec.received.push({ at: new Date().toISOString(), len: String(f.payload).length, payload: redactText(String(f.payload).slice(0, 600)) })
-    })
-    ws.on('close', () => { rec.closed = true })
+    const rec = { url: ws.url(), received: [] }
+    out.browser_demo.websockets.push(rec)
+    ws.on('framereceived', f => { if (rec.received.length < 15) rec.received.push(String(f.payload).slice(0, 400)) })
   })
 
   try {
-    await page.goto('https://arena.bzzoiro.com/', { waitUntil: 'networkidle', timeout: 35000 }).catch(() => {})
-    await page.waitForTimeout(4000)
-    await page.screenshot({ path: 'arena-3d-shots/01_landing.png', fullPage: false })
+    // Capture docs screenshot
+    await page.goto('https://arena.bzzoiro.com/docs/', { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => {})
+    await page.waitForTimeout(1200)
+    await page.screenshot({ path: 'arena-3d-shots/05_docs.png', fullPage: false })
 
-    const inspectPage = async () => page.evaluate(() => {
-      const canvases = [...document.querySelectorAll('canvas')].map(c => {
-        const r = c.getBoundingClientRect()
-        return { w: c.width, h: c.height, cssW: Math.round(r.width), cssH: Math.round(r.height), id: c.id, cls: c.className }
-      })
-      const iframes = [...document.querySelectorAll('iframe')].map(f => ({
-        src: f.src, title: f.title, w: Math.round(f.getBoundingClientRect().width), h: Math.round(f.getBoundingClientRect().height),
-      }))
-      const links = [...document.querySelectorAll('a,button')].map(el => ({
-        tag: el.tagName, text: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80), href: el.getAttribute('href') || '',
-      })).filter(x => x.text || x.href).slice(0, 60)
-      let webglInfo = null
-      for (const c of document.querySelectorAll('canvas')) {
-        try {
-          const gl = c.getContext('webgl2') || c.getContext('webgl')
-          if (gl) {
-            const dbg = gl.getExtension('WEBGL_debug_renderer_info')
-            webglInfo = {
-              version: gl.getParameter(gl.VERSION),
-              vendor: dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR),
-              renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
-            }
-            break
-          }
-        } catch {}
-      }
+    // Open demo directly & let match engine run
+    await page.goto('https://arena.bzzoiro.com/embed/demo/8385/', { waitUntil: 'networkidle', timeout: 35000 }).catch(() => {})
+    await page.waitForTimeout(6000)
+
+    // Probe window globals / THREE / canvas / timeline markers
+    const info = await page.evaluate(() => {
+      const globals = Object.keys(window).filter(k => /THREE|ARENA|arena|BSD|MATCH|REPLAY|engine|scene|camera|renderer/i.test(k)).slice(0, 30)
+      const btns = [...document.querySelectorAll('button')].map(b => ({ text: (b.textContent || '').trim(), title: b.title || '', cls: b.className || '', id: b.id || '' }))
+      const extScripts = [...document.querySelectorAll('script[src]')].map(s => s.src)
       return {
-        url: location.href,
-        title: document.title,
-        text: (document.body?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 7000),
-        canvases,
-        iframes,
-        links,
-        webglInfo,
+        globals,
+        threeRev: window.THREE?.REVISION || null,
+        extScripts,
+        btns,
       }
     })
+    out.browser_demo.pageGlobals = info
+    out.browser_demo.threeVersion = info.threeRev
 
-    const landing = await inspectPage()
-    report.browser.landing = { url: redactUrl(landing.url), title: landing.title, text: redactText(landing.text), links: landing.links }
-    report.browser.canvases = landing.canvases
-    report.browser.iframes = landing.iframes.map(f => ({ ...f, src: redactUrl(f.src) }))
-    report.browser.webglInfo = landing.webglInfo
-    console.log('Landing title:', landing.title, '| canvases:', landing.canvases.length, '| iframes:', landing.iframes.length, '| WS:', wsRecords.length)
-
-    // Scroll down to capture any feature / pricing / embed / docs section
-    await page.evaluate(() => window.scrollTo(0, 900))
-    await page.waitForTimeout(1500)
-    await page.screenshot({ path: 'arena-3d-shots/02_scrolled.png', fullPage: false })
-
-    // Try navigating to an embedded iframe URL or clicking a public Demo / Watch / Try button
-    const demoIframe = landing.iframes.find(f => f.src && /^https?:/.test(f.src))
-    const demoLink = landing.links.find(l => l.href && /demo|preview|watch|live|replay|embed|match/i.test(l.href + ' ' + l.text) && !/login|sign.?in|register|checkout|stripe|billing/i.test(l.href + ' ' + l.text))
-    const demoTarget = demoIframe?.src || (demoLink ? new URL(demoLink.href, 'https://arena.bzzoiro.com/').toString() : null)
-    console.log('Demo target candidate:', demoTarget ? redactUrl(demoTarget) : '(none)')
-
-    if (demoTarget && /^https?:\/\/[a-z0-9.-]*bzzoiro\.com/i.test(demoTarget)) {
-      await page.goto(demoTarget, { waitUntil: 'networkidle', timeout: 30000 }).catch(() => {})
-      await page.waitForTimeout(10000)
-      const demoInfo = await inspectPage()
-      report.browser.demo = {
-        target: redactUrl(demoTarget),
-        url: redactUrl(demoInfo.url),
-        title: demoInfo.title,
-        text: redactText(demoInfo.text.slice(0, 4000)),
-        canvases: demoInfo.canvases,
-        webglInfo: demoInfo.webglInfo,
-      }
-      await page.screenshot({ path: 'arena-3d-shots/03_demo.png', fullPage: false })
-      console.log('Demo rendered:', demoInfo.title, '| canvases:', demoInfo.canvases.length, '| WS total:', wsRecords.length)
+    // Click gear settings button
+    const gear = page.locator('button', { hasText: '⚙' }).first()
+    if (await gear.count()) {
+      await gear.click().catch(() => {})
+      await page.waitForTimeout(700)
+      out.browser_demo.settingsText = await page.evaluate(() => (document.body?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 2500))
+      await page.screenshot({ path: 'arena-3d-shots/07_demo_settings.png', fullPage: false })
+      await gear.click().catch(() => {})
+      await page.waitForTimeout(300)
     }
 
-    // Also inspect sports.bzzoiro.com briefly to see how Arena 3D is marketed/linked
-    await page.goto('https://sports.bzzoiro.com/', { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => {})
-    await page.waitForTimeout(3000)
-    const sportsBrowser = await page.evaluate(() => ({
-      title: document.title,
-      arenaLinks: [...document.querySelectorAll('a')].filter(a => /arena|3d|demo/i.test((a.textContent || '') + ' ' + (a.href || ''))).map(a => ({ text: (a.textContent || '').trim().slice(0, 80), href: a.href })).slice(0, 20),
-      arenaText: ((document.body?.innerText || '').match(/.{0,180}arena.{0,240}/gi) || []).slice(0, 10),
-    }))
-    report.browser.sportsPage = sportsBrowser
-    await page.screenshot({ path: 'arena-3d-shots/04_sports_home.png', fullPage: false })
+    // Try jumping forward on the timeline (4x or clicking a marker at ~30% / 55%) to see a shot/goal!
+    const fastBtn = page.locator('button', { hasText: '4×' }).first()
+    if (await fastBtn.count()) await fastBtn.click().catch(() => {})
+    // Look for range input or clickable timeline bar
+    const scrubInfo = await page.evaluate(() => {
+      const ranges = [...document.querySelectorAll('input[type="range"]')].map(r => ({ min: r.min, max: r.max, val: r.value, cls: r.className, id: r.id }))
+      const divs = [...document.querySelectorAll('[class*="scrub"],[class*="timeline"],[class*="track"],[class*="bar"],[class*="marker"]')].slice(0, 20).map(d => {
+        const r = d.getBoundingClientRect()
+        return { tag: d.tagName, cls: d.className, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }
+      })
+      return { ranges, divs }
+    })
+    out.browser_demo.scrubInfo = scrubInfo
+    if (scrubInfo.divs.length) {
+      // Find first green goal marker or wide timeline bar
+      const wide = scrubInfo.divs.find(d => d.w > 600 && d.h >= 2 && d.h <= 40)
+      if (wide) {
+        // Click around 42% of timeline where mid-match action usually sits
+        await page.mouse.click(wide.x + Math.round(wide.w * 0.42), wide.y + Math.round(wide.h / 2))
+        await page.waitForTimeout(3500)
+      }
+    }
+    await page.screenshot({ path: 'arena-3d-shots/08_demo_midgame.png', fullPage: false })
+
+    // Click 2D button to inspect flat 2D mode
+    const btn2d = page.locator('button', { hasText: /^2D$/ }).first()
+    if (await btn2d.count()) {
+      await btn2d.click().catch(() => {})
+      await page.waitForTimeout(2000)
+      out.browser_demo.mode2dText = await page.evaluate(() => (document.body?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 1500))
+      await page.screenshot({ path: 'arena-3d-shots/06_demo_2d.png', fullPage: false })
+    }
   } finally {
     await browser.close()
   }
 
-  report.browser.websockets = wsRecords
-
-  // 3. Scan captured public JS bundles for engine & data shape clues
-  console.log('=== 3. Scanning', jsBodies.size, 'JS bundles ===')
-  for (const [url, body] of jsBodies.entries()) {
-    report.bundles.push(scanBundle(body, url))
-  }
-
-  // Write JSON & Markdown reports
-  writeFileSync('outbox/bsd-arena-3d-probe.json', JSON.stringify(report, null, 2))
-
-  const md = [
-    '# BSD Arena 3D Probe Report',
-    '',
-    `- **Probed at:** ${report.probed_at}`,
-    `- **arena.bzzoiro.com:** HTTP ${report.http.arena.status ?? 'ERR'} (${report.http.arena.bytes ?? 0} bytes) — title: \`${report.http.arena.title || 'n/a'}\``,
-    `- **sports.bzzoiro.com:** HTTP ${report.http.sports.status ?? 'ERR'} (${report.http.sports.arenaMentions?.length ?? 0} Arena mentions)`,
-    `- **Canvases on landing:** ${report.browser.canvases.length} | **Iframes:** ${report.browser.iframes.length} | **WebSockets observed:** ${report.browser.websockets.length}`,
-    `- **WebGL:** ${report.browser.webglInfo ? JSON.stringify(report.browser.webglInfo) : 'none detected'}`,
-    `- **JS bundles scanned:** ${report.bundles.length}`,
-    `- **Console errors / page errors:** ${report.browser.console.filter(c => c.type === 'error').length} / ${report.browser.pageErrors.length}`,
-    '',
-    '## Response Headers (`arena.bzzoiro.com`)',
-    '```json',
-    JSON.stringify(report.http.arena.headers || {}, null, 2),
-    '```',
-    '',
-    '## Landing Page Text (excerpt)',
-    '> ' + (report.browser.landing?.text || '(empty)').slice(0, 2000),
-    '',
-    '## Engine & Data Signals in JS Bundles',
-    ...report.bundles.map(b => [
-      `### \`${b.url}\` (${b.size} bytes)`,
-      `- **Engines:** \`${JSON.stringify(b.engines)}\``,
-      `- **Data:** \`${JSON.stringify(b.data)}\``,
-    ].join('\n')),
-    '',
-    '## WebSocket Connections',
-    '```json',
-    JSON.stringify(report.browser.websockets.map(w => ({ url: w.url, sent: w.sent.length, totalReceived: w.totalReceived, sample: w.received.slice(0, 3) })), null, 2),
-    '```',
-    '',
-    '## OpenAPI Arena / Ball / WS Paths',
-    '```json',
-    JSON.stringify(report.openapi_arena_matches.slice(0, 40), null, 2),
-    '```',
-    '',
-    '## Relay `/bsd/contract` Snapshot',
-    '```json',
-    JSON.stringify(report.relay_bsd_contract, null, 2).slice(0, 3500),
-    '```',
-  ]
-  writeFileSync('outbox/bsd-arena-3d-report.md', md.join('\n'))
-  console.log('Done. Wrote outbox/bsd-arena-3d-probe.json and outbox/bsd-arena-3d-report.md')
+  writeFileSync('outbox/bsd-arena-3d-deep.json', JSON.stringify(out, null, 2))
+  console.log('Done! Wrote outbox/bsd-arena-3d-deep.json')
 }
 
 main().catch(e => {
-  console.error('PROBE FAILED:', e)
+  console.error('DEEP PROBE FAILED:', e)
   process.exit(1)
 })
