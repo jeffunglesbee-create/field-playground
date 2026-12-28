@@ -1,4 +1,4 @@
-probe_at: 2026-12-21T19:35:35Z
+probe_at: 2026-12-28T20:26:16Z
 url: https://api.open-meteo.com/v1/forecast?latitude=42.3390&longitude=-83.0485&hourly=temperature_2m,precipitation_probability,wind_speed_10m,weather_code&forecast_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph
 
 === HEADERS (CORS is the point; no API key was sent) ===
@@ -30,9 +30,9 @@ top-level keys: elevation, generationtime_ms, hourly, hourly_units, latitude, lo
 hourly vars: precipitation_probability, temperature_2m, time, weather_code, wind_speed_10m
 units: {"time":"iso8601","temperature_2m":"°F","precipitation_probability":"%","wind_speed_10m":"mp/h","weather_code":"wmo code"}
 timezone: GMT | elevation: 177.0
-first 6 temps: [35.3,35.6,36.2,36.6,37.1,37.3]
-first 6 precip%: [7,3,2,1,0,0]
-first 6 wind: [1.4,2.7,2.9,7.4,8.7,8.5]
+first 6 temps: [37.7,37.9,37.0,36.9,36.0,35.5]
+first 6 precip%: [8,4,3,4,2,1]
+first 6 wind: [7.4,6.3,5.1,6.3,9.6,8.1]
 
 === RAW BODY (first 800 chars) ===
-{"latitude":42.351395,"longitude":-83.06135,"generationtime_ms":0.1920461654663086,"utc_offset_seconds":0,"timezone":"GMT","timezone_abbreviation":"GMT","elevation":177.0,"hourly_units":{"time":"iso8601","temperature_2m":"°F","precipitation_probability":"%","wind_speed_10m":"mp/h","weather_code":"wmo code"},"hourly":{"time":["2026-12-21T00:00","2026-12-21T01:00","2026-12-21T02:00","2026-12-21T03:00","2026-12-21T04:00","2026-12-21T05:00","2026-12-21T06:00","2026-12-21T07:00","2026-12-21T08:00","2026-12-21T09:00","2026-12-21T10:00","2026-12-21T11:00","2026-12-21T12:00","2026-12-21T13:00","2026-12-21T14:00","2026-12-21T15:00","2026-12-21T16:00","2026-12-21T17:00","2026-12-21T18:00","2026-12-21T19:00","2026-12-21T20:00","2026-12-21T21:00","2026-12-21T22:00","2026-12-21T23:00"],"temperature_2m
+{"latitude":42.351395,"longitude":-83.06135,"generationtime_ms":0.3218650817871094,"utc_offset_seconds":0,"timezone":"GMT","timezone_abbreviation":"GMT","elevation":177.0,"hourly_units":{"time":"iso8601","temperature_2m":"°F","precipitation_probability":"%","wind_speed_10m":"mp/h","weather_code":"wmo code"},"hourly":{"time":["2026-12-28T00:00","2026-12-28T01:00","2026-12-28T02:00","2026-12-28T03:00","2026-12-28T04:00","2026-12-28T05:00","2026-12-28T06:00","2026-12-28T07:00","2026-12-28T08:00","2026-12-28T09:00","2026-12-28T10:00","2026-12-28T11:00","2026-12-28T12:00","2026-12-28T13:00","2026-12-28T14:00","2026-12-28T15:00","2026-12-28T16:00","2026-12-28T17:00","2026-12-28T18:00","2026-12-28T19:00","2026-12-28T20:00","2026-12-28T21:00","2026-12-28T22:00","2026-12-28T23:00"],"temperature_2m

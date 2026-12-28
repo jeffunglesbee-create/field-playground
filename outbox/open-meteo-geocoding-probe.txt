@@ -1,4 +1,4 @@
-probe_at: 2026-12-21T19:35:35Z
+probe_at: 2026-12-28T20:26:16Z
 base: https://geocoding-api.open-meteo.com/v1/search
 
 Testing whether geocoding-by-name can replace this repo's hand-maintained
