@@ -1,0 +1,308 @@
+.root {
+  background: var(--field-surface);
+  border: 1px solid var(--field-border);
+  border-radius: var(--field-radius-lg);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.atlasCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--field-radius-md);
+  border: 1px solid var(--field-accent-border);
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.1), rgba(17, 17, 17, 0.92));
+}
+
+.atlasCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 72ch;
+}
+
+.eyebrow {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--field-text-secondary);
+}
+
+.atlasTitle {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--field-text-primary);
+}
+
+.atlasDesc {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--field-text-secondary);
+}
+
+.atlasDesc code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--field-accent);
+  background: rgba(56, 189, 248, 0.08);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+.atlasActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.primaryBtn,
+.secondaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--field-radius-md);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.primaryBtn {
+  background: var(--field-accent);
+  color: #06131f;
+  border: 1px solid var(--field-accent);
+}
+
+.primaryBtn:hover {
+  filter: brightness(1.08);
+}
+
+.secondaryBtn {
+  background: var(--field-surface-elevated);
+  color: var(--field-text-primary);
+  border: 1px solid var(--field-border-strong);
+}
+
+.secondaryBtn:hover {
+  border-color: var(--field-accent-border);
+  color: var(--field-accent);
+}
+
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.headingRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.count {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--field-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pill {
+  appearance: none;
+  border: 1px solid var(--field-border);
+  background: var(--field-bg);
+  color: var(--field-text-secondary);
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+
+.pill:hover {
+  color: var(--field-text-primary);
+  border-color: var(--field-border-strong);
+}
+
+.pillActive {
+  background: var(--field-accent);
+  border-color: var(--field-accent);
+  color: #06131f;
+  font-weight: 700;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 12px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--field-radius-md);
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  text-decoration: none;
+  color: inherit;
+  transition: background 0.14s, border-color 0.14s, transform 0.14s;
+}
+
+.card:hover {
+  background: var(--field-surface-elevated);
+  border-color: var(--field-border-strong);
+  transform: translateY(-1px);
+}
+
+.cardTop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: var(--field-radius-sm);
+  border: 1px solid transparent;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.badgeSport {
+  background: var(--field-accent-soft);
+  color: var(--field-accent);
+  border-color: var(--field-accent-border);
+}
+
+.badgeMeasured {
+  background: var(--field-ok-soft);
+  color: var(--field-ok);
+  border-color: var(--field-ok-border);
+}
+
+.badgeHybrid {
+  background: var(--field-warn-soft);
+  color: var(--field-warn);
+  border-color: var(--field-warn-border);
+}
+
+.badgeEarly {
+  background: rgba(154, 154, 154, 0.12);
+  color: var(--field-text-secondary);
+  border-color: rgba(154, 154, 154, 0.28);
+}
+
+.cardTitle {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--field-text-primary);
+}
+
+.cardDesc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--field-text-secondary);
+  flex: 1;
+}
+
+.cardMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--field-border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  color: var(--field-text-muted);
+}
+
+.openLink {
+  color: var(--field-accent);
+  font-weight: 600;
+}
+
+.archive {
+  border: 1px solid var(--field-border);
+  border-radius: var(--field-radius-md);
+  background: var(--field-bg);
+  padding: 10px 14px;
+}
+
+.archiveSummary {
+  cursor: pointer;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--field-text-secondary);
+  user-select: none;
+}
+
+.archive[open] .archiveSummary {
+  margin-bottom: 10px;
+  color: var(--field-text-primary);
+}
+
+.archiveGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.archiveRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--field-radius-sm);
+  border: 1px solid var(--field-border);
+  background: var(--field-surface);
+  text-decoration: none;
+  color: inherit;
+  font-size: 12px;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.archiveRow:hover {
+  background: var(--field-surface-elevated);
+  border-color: var(--field-border-strong);
+}
+
+.archiveTitle {
+  flex: 1;
+  min-width: 180px;
+  color: var(--field-text-primary);
+}
+
+.archiveEngine {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  color: var(--field-text-muted);
+}

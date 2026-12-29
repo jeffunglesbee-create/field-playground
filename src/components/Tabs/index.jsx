@@ -69,12 +69,16 @@ export function Tabs(props) {
   }
 
   return (
-    <div class={styles.tabBar} role="tablist" onKeyDown={handleKeyDown}>
+    <div
+      class={`${styles.tabBar} ${props.variant === 'top' ? styles.topBar : ''}`}
+      role="tablist"
+      onKeyDown={handleKeyDown}
+    >
       <For each={list()}>
         {tab => (
           <button
             id={tabId(props.id, tab.key)}
-            class={`${styles.tab} ${props.active() === tab.key ? styles.tabActive : ''}`}
+            class={`${styles.tab} ${props.variant === 'top' ? styles.topTab : ''} ${props.active() === tab.key ? styles.tabActive : ''}`}
             role="tab"
             aria-selected={props.active() === tab.key}
             aria-controls={props.hasPanel && props.active() === tab.key ? panelId(props.id, tab.key) : undefined}

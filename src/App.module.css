@@ -24,19 +24,27 @@
   position: sticky;
   top: 0;
   z-index: 5;
-  background: #0a0a0a;
-  padding: 8px 0;
-  border-bottom: 1px solid #1e1e1e;
+  background: rgba(10, 10, 10, 0.92);
+  backdrop-filter: blur(8px);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--field-border);
 }
 
-/* The active tab's own cards -- separate flex-wrap zone from .spine so
-   Tabs.module.css's small pill bar (.tabNav) doesn't have to participate
-   in card sizing. */
+/* Responsive CSS Grid replaces flat flex-wrap so cards keep consistent
+   widths and never stretch a lone trailing card across the entire row. */
 .tabbedContent {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
   gap: 16px;
-  align-items: flex-start;
+  align-items: start;
+}
+
+.prototypesHub {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  grid-column: 1 / -1;
+  min-width: 0;
 }
 
 .healthPanel,
@@ -120,6 +128,10 @@
   gap: 8px;
   flex: 1 1 320px;
   min-width: 280px;
+}
+
+.terrainFlight {
+  grid-column: 1 / -1;
 }
 
 /* Print/export view -- picks on top, games below, single column, no
