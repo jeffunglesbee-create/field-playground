@@ -406,12 +406,13 @@
         <input id="scrubber" type="range" min="0" max="1000" value="0" class="scrubber" />
       </div>
       
-      <select id="selSource">
+      <select id="selSource" style="max-width:175px;">
         <option value="relay" selected>Relay /nhl/* + ShiftCharts</option>
         <option value="ws">Relay WS + /nhl/*</option>
         <option value="direct">Direct api-web.nhle.com (CORS Test)</option>
       </select>
-      <select id="selGame"><option value="2026020576">Snapshot: PHI 4–1 BOS (2026020576)</option></select>
+      <input id="selDate" type="date" title="Slate date (ET)" aria-label="Slate date (ET)" style="background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:5px;padding:2px 4px;font:inherit;font-size:11px;width:108px;color-scheme:dark;" />
+      <select id="selGame" style="max-width:200px;"><option value="2026020576">Snapshot: PHI 4–1 BOS (2026020576)</option></select>
       <button id="btnLive" class="mode-btn is-active">LIVE: ON</button>
       <button id="btnPoll" class="mode-btn">↻</button>
       <div class="seg">
@@ -2486,10 +2487,30 @@
     } catch (_) { st.wsState = 'err'; updateBadges(); }
   }
 
-  async function fetchScoreboard() {
-    const today = new Date().toISOString().slice(0, 10);
+  function todayEt() {
     try {
-      const r = await fetch(RELAY_BASE + '/nhl/v1/score/' + today, { cache:'no-store' });
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/New_York',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+      }).formatToParts(new Date());
+      const get = (t) => parts.find(p => p.type === t)?.value || '';
+      return get('year') + '-' + get('month') + '-' + get('day');
+    } catch (_) {
+      return new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
+    }
+  }
+
+  async function fetchScoreboard(dateOverride) {
+    const selDate = document.getElementById('selDate');
+    const urlDate = new URLSearchParams(location.search).get('date');
+    const chosen = (dateOverride && /^\d{4}-\d{2}-\d{2}$/.test(dateOverride))
+      ? dateOverride
+      : ((selDate && /^\d{4}-\d{2}-\d{2}$/.test(selDate.value))
+          ? selDate.value
+          : ((urlDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)) ? urlDate : todayEt()));
+    if (selDate) selDate.value = chosen;
+    try {
+      const r = await fetch(RELAY_BASE + '/nhl/v1/score/' + chosen, { cache:'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
       const gs = (d.games || []).map(g => ({
@@ -2497,10 +2518,14 @@
         label: (g.awayTeam?.abbrev||'AWY') + ' ' + (g.awayTeam?.score??'-') + '–' + (g.homeTeam?.score??'-') + ' ' + (g.homeTeam?.abbrev||'HOM') + ' (' + (g.gameState||'') + ')',
       }));
       const sel = document.getElementById('selGame');
-      if (sel && gs.length) {
+      if (sel) {
         const keep = '<option value="2026020576">Snapshot: PHI 4–1 BOS (2026020576)</option>';
-        sel.innerHTML = keep + gs.map(x => '<option value="'+x.id+'">'+x.label+'</option>').join('');
-        if (gs.some(x => x.id === currentMeta.gameId)) sel.value = currentMeta.gameId;
+        if (gs.length) {
+          sel.innerHTML = keep + gs.map(x => '<option value="'+x.id+'">'+x.label+'</option>').join('');
+          if (gs.some(x => x.id === currentMeta.gameId)) sel.value = currentMeta.gameId;
+        } else {
+          sel.innerHTML = keep + '<option value="" disabled>No games on ' + chosen + ' (ET)</option>';
+        }
       }
     } catch (_) {
       const sel = document.getElementById('selGame');
@@ -2584,7 +2609,11 @@
     syncWs();
     pollRelay();
   });
+  document.getElementById('selDate')?.addEventListener('change', e => {
+    fetchScoreboard(e.target.value);
+  });
   document.getElementById('selGame').addEventListener('change', e => {
+    if (!e.target.value) return;
     currentMeta.gameId = e.target.value;
     st.shiftCount = null;
     syncWs();
