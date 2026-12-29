@@ -48,6 +48,30 @@ export async function fetchGioV1({ sport, date, event, baseUrl = DEFAULT_GIO_API
   return { data: validateGioV1(payload), requestUrl: url.toString(), receivedAt: new Date().toISOString(), httpStatus: response.status }
 }
 
+
+// Fetch FIELD's archive-backed editorial intelligence. The relay owns the
+// analysis, alternatives, claim receipts and editorial shaping; ATLAS only
+// validates and presents the returned contract.
+export async function fetchGioJournalism({ sport, date, event, baseUrl = DEFAULT_GIO_API_BASE, fetchImpl = fetch }) {
+  if (!sport || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date || '') || !event) {
+    throw new Error('Enter sport, date (YYYY-MM-DD), and event ID.')
+  }
+  const url = new URL(String(baseUrl).replace(/\\/+$/, '') + '/v2/gio/journalism')
+  url.searchParams.set('sport', sport)
+  url.searchParams.set('date', date)
+  url.searchParams.set('event', event)
+  const response = await fetchImpl(url.toString(), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12000) })
+  const raw = await response.text()
+  let payload
+  try { payload = JSON.parse(raw) } catch { throw new Error(`GIO journalism returned non-JSON content (HTTP ${response.status}).`) }
+  if (!response.ok) throw new Error(`GIO journalism request failed: ${payload?.error || payload?.message || `HTTP ${response.status}`}`)
+  if (!payload || payload.schema !== 'field.gio.journalism.v1') throw new Error(`Unsupported GIO journalism schema: ${payload?.schema ?? 'missing'}`)
+  if (!payload.brief || typeof payload.brief.text !== 'string' || !Array.isArray(payload.brief.clauses)) {
+    throw new Error('GIO journalism response is missing its brief or claim clauses.')
+  }
+  return { data: payload, requestUrl: url.toString(), receivedAt: new Date().toISOString(), httpStatus: response.status }
+}
+
 const read = (obj, path) => path.split('.').reduce((v, k) => v == null ? null : v[k], obj)
 const display = value => value == null || value === '' ? null : typeof value === 'object' ? JSON.stringify(value) : String(value)
 
