@@ -1,63 +1,59 @@
 # Experiment: GIO ATLAS
 
-## Question
-Can a complementary GIO investigative workspace make cross-sport, cross-team and cross-season relationships explorable while routing every investigation toward journalism?
+## Purpose
 
-## Scope
-A standalone SolidJS route at `/atlas` in field-playground. Includes investigation scoping, concept/entity graph, season archaeology, spatial preview, Blender scene-brief export, editorial brief generation and research trail.
+A separate investigative workspace at /atlas in field-playground. It makes FIELD's source-backed game facts and archive intelligence inspectable without replacing or modifying the main playground.
 
-## Explicit non-goals
-- No production integration or live GIO API calls.
-- No fabricated statistics or claims presented as real.
-- No direct modification of the main FIELD application surface.
-- No claim that the canvas preview is WebGPU or that JSON export is a Blender project.
+## Current architecture
 
-## Done condition
-A built and browser-exercised route that renders, supports the core interactions, exports a scene brief and creates a journalism brief. Any data-dependent claim remains explicitly illustrative until connected to validated GIO sources.
+- **Relay owns facts and archive journalism.** ATLAS is a read-only consumer of field.gio.v1 and field.gio.journalism.v1.
+- **Laboratory owns validation and analytical development.** Its GIO parity harness compares the laboratory assembler with the relay assembler against shared fixtures and route states. ATLAS must not fork those calculations.
+- **Clients consume shared outputs.** The page presents the relay's approved clauses, claim receipts, archive windows, alternatives, team callbacks, beat notebooks and R2 status. It does not synthesize those findings.
+- **Spatial work remains separate.** The current canvas scene is illustrative; GIO v1 is not a player-tracking feed. Measured spatial animation requires a separately validated event/tracking source and identity/timestamp joins.
 
-## Initial implementation
-SolidJS page and scoped visual system. Research fixtures are explicitly labeled illustrative. Spatial preview uses Canvas 2D with WebGPU capability detection; Blender integration is represented by an exportable scene contract.
+## Live read-only routes
 
-## Graduation
-Not graduating yet: the data/evidence contract and real GIO adapters remain unimplemented. This experiment is intentionally isolated in field-playground.
+- GET /v2/games?sport=...&date=... — slate selection.
+- GET /v2/gio?sport=...&date=...&event=... — canonical field.gio.v1 factual record.
+- GET /v2/gio/journalism?sport=...&date=...&event=... — archive-backed field.gio.journalism.v1 record. The relay requires a matching finalized archive row; pre-game and live games are not eligible.
 
-## Live GIO integration (2026-12-23)
+ATLAS validates both schemas, uses bounded requests, preserves relay error responses and displays source/provenance information. The browser does not write to the relay or archive.
 
-The ATLAS route now reads the existing production relay, without writes:
-- `GET https://field-relay-nba.jeffunglesbee.workers.dev/v2/games?sport=<sport>&date=<YYYY-MM-DD>` to load the day's slate.
-- `GET https://field-relay-nba.jeffunglesbee.workers.dev/v2/gio?sport=<sport>&date=<YYYY-MM-DD>&event=<id>` to read one canonical `field.gio.v1` record.
-- `src/gio-client.js` validates the schema and required identity fields, enforces a 12-second timeout, preserves relay errors and creates a source-bound evidence ledger from non-null values and GIO provenance.
-- The journalism handoff now uses a factual note with observed facts separated from interpretation. It explicitly refuses to imply causality or tactical conclusions from one record.
-- `/v2/games` slate discovery is read-only and auto-selects the first returned game; users can override the event ID or choose another game from the loaded slate.
+## Archive journalism contract
 
-### Integration boundaries
-- The GIO contract is pull-only and factual (ADR-002 / Rule F). ATLAS is a consumer; it does not duplicate feed ingestion, analytics or intelligence calculations.
-- GIO v1 is not a tracking feed. Player coordinates, trajectories, pressure maps and spatial animation remain illustrative until a separate tracking/event source is joined with validated identity and timestamps.
-- Step 2a's additional scoreboard/team/probable fields are treated as optional. The relay's 2026-12-23 step-2a record says deployment/live verification remains separate; ATLAS does not assume those fields exist.
-- Null/absent fields are omitted from the evidence ledger, never converted to zero or a negative claim.
-- Evidence is source-reported, not independently corroborated. Cross-sport comparisons must compare semantically valid measures and cannot equate raw scores or unlike statistics.
+The journalism page now displays the relay's own:
+- selected story shape and archive comparison window;
+- brief text and numeral-budget result;
+- clauses with role, claim kind and full receipt;
+- measured facts, source references, method, sample, date window, alternatives and limitations;
+- team callbacks and team beat threads;
+- player-memory count and R2 process status, without treating an empty array as proof of no player history.
 
-### Verification
-- `npm run test:gio`: unit tests for schema validation, invalid payloads, request construction, relay errors, evidence provenance and slate shape.
-- `npm run build`: Vite production build.
-- `node scripts/gio-live-smoke.mjs`: read-only live slate request; when the slate contains a game, fetches and validates the first GIO record.
-- GitHub Actions runs these checks on the prototype branch.
+The page deliberately shows a failed/not-finalized response as unavailable rather than substituting illustrative prose. It does not make client-side causal claims or independently recompute archive percentiles, rematch flips, expectation delivery or team threads.
 
+## Current maturity limits (checked 2026-12-29)
 
-## Multi-game comparison vertical slice (2026-12-23)
+- Pass 2 archive journalism is on the relay and its consumers. Team callbacks are present in the contract and are decoded by Tonight; the deployed-page rendering of a callback still needs a live dossier browser probe.
+- Player memory is not yet a usable live feature. The relay's actorMemory is currently empty and /v2/gio/player remains unrouted.
+- The BSD confirmed-lineup backfill is in progress. The latest recorded run (2026-12-28 21:02Z) reports 999 of 1,784 incident matches with lineups.json, 775 remaining. The player-memory reader is downstream of the completed capture/backfill and its route work.
+- Cross-provider player identity, spatial shot fingerprints and sport-specific intelligence remain distinct workstreams. Do not infer player identity from names alone or equate unlike metrics across sports.
 
-A new isolated branch, `gio-atlas-multigame`, adds the first real comparison workflow on top of the live GIO integration.
+## Existing comparison workspace
 
-- The existing session-scoped investigation set (maximum four records) now feeds a dedicated **Compare games** workspace.
-- `buildGioComparison` compares score margin and combined score only when both records share the same sport and league and all four score values are present and numeric.
-- Leader comparisons require the same named player, the same leader category, numeric display values, and the same sport/league.
-- Shared team names are surfaced as identity intersections; no provider ID is invented or inferred.
-- Cross-sport/cross-league numeric comparisons are withheld, and absent scores remain unknown rather than becoming zero.
-- Every comparison carries its basis and an explicit limitation when no semantically valid measure is available.
-- The UI reports the saved record count, all pair counts, comparable pair counts, shared team identities, metric deltas and comparison limitations.
+The four-record investigation set and Compare games panel remain a deliberately limited descriptive tool. It compares score and matching leader measures only within the same sport/league, and withholds missing or semantically incompatible values. It is not the FIELD intelligence engine; the relay and laboratory own that work.
 
-This is descriptive comparison only. It does not claim tactical causation, normalize unlike statistics, or persist the investigation beyond the browser session.
+## Verification
 
-### Verification added
+- npm run test:gio: GIO client contract, request, provenance, comparison and archive-journalism tests.
+- npm run build: production build.
+- node scripts/gio-live-smoke.mjs: read-only relay slate/GIO check.
+- node scripts/gio-atlas-browser-smoke.mjs: Chromium browser check for the ATLAS route.
+- The GitHub Actions workflow .github/workflows/gio-atlas-check.yml runs these checks for relevant pull requests.
 
-Unit tests cover same-league score and leader comparisons, shared-team detection, cross-sport withholding, missing-score handling and the single-record case. GitHub Actions browser/build verification is pending the pull request check.
+## Boundaries
+
+- No production relay or laboratory writes from ATLAS.
+- No client-side reimplementation of relay/laboratory analysis.
+- No invented player/provider IDs, no conversion of missing values to zero, and no inference from absent records.
+- No tactical/spatial claim from illustrative canvas positions.
+- /atlas stays separate from the playground's root page.
