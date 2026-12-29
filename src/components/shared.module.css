@@ -18,9 +18,27 @@
    specifically about text needing to stay readable against the
    background. */
 :root {
+  --field-bg: #0a0a0a;
+  --field-surface: #111111;
+  --field-surface-elevated: #171717;
+  --field-border: #222222;
+  --field-border-strong: #363636;
   --field-text-primary: #e8e8e8;
   --field-text-secondary: #9a9a9a;
   --field-text-muted: #707070;
+  --field-accent: #38bdf8;
+  --field-accent-soft: rgba(56, 189, 248, 0.12);
+  --field-accent-border: rgba(56, 189, 248, 0.35);
+  --field-ok: #34d399;
+  --field-ok-soft: rgba(52, 211, 153, 0.12);
+  --field-ok-border: rgba(52, 211, 153, 0.32);
+  --field-warn: #fbbf24;
+  --field-warn-soft: rgba(251, 191, 36, 0.12);
+  --field-warn-border: rgba(251, 191, 36, 0.32);
+  --field-danger: #f87171;
+  --field-radius-sm: 4px;
+  --field-radius-md: 8px;
+  --field-radius-lg: 12px;
 }
 
 /* ---- chip / pill primitive ----

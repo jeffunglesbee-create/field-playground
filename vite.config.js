@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { defineConfig } from 'vite'
 import solid from 'vite-plugin-solid'
 
@@ -381,6 +383,49 @@ function mockRelay() {
   }
 }
 
+const PROTOTYPES_DIR = path.resolve(process.cwd(), 'prototypes')
+const PROTOTYPE_MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.md': 'text/plain; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+}
+
+function prototypesMiddleware(req, res, next) {
+  const rawUrl = (req.url || '').split('?')[0]
+  if (!rawUrl.startsWith('/prototypes/') && rawUrl !== '/prototypes') return next()
+  const rel = decodeURIComponent(rawUrl === '/prototypes' || rawUrl === '/prototypes/' ? 'index.html' : rawUrl.slice('/prototypes/'.length))
+  const target = path.resolve(PROTOTYPES_DIR, rel)
+  if (target !== PROTOTYPES_DIR && !target.startsWith(PROTOTYPES_DIR + path.sep)) {
+    res.statusCode = 403
+    return res.end('Forbidden')
+  }
+  const filePath = fs.existsSync(target) && fs.statSync(target).isDirectory()
+    ? path.join(target, 'index.html')
+    : target
+  if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) return next()
+  const ext = path.extname(filePath).toLowerCase()
+  res.setHeader('Content-Type', PROTOTYPE_MIME[ext] ?? 'application/octet-stream')
+  fs.createReadStream(filePath).pipe(res)
+}
+
+function servePrototypes() {
+  return {
+    name: 'serve-prototypes',
+    configureServer(server) {
+      server.middlewares.use(prototypesMiddleware)
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(prototypesMiddleware)
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [solid(), mockRelay()],
+  plugins: [solid(), mockRelay(), servePrototypes()],
 })

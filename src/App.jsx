@@ -76,6 +76,7 @@ import { Newspaper } from './components/Newspaper'
 import { DeskModes } from './components/DeskModes'
 import { TonightsPick } from './components/TonightsPick'
 import { ToastLayer } from './components/Toast'
+import { PrototypesHub } from './components/PrototypesHub'
 import { Tabs, tabId, panelId } from './components/Tabs'
 import { refetchDesk, initUrlDateSync, initBroadcastDateSync, currentDate, deskStore } from './data/relay'
 import { StandingRoomLazy as StandingRoom } from './lazyModules'
@@ -110,14 +111,22 @@ const POLL_INTERVAL_MS = 15000
 const TOP_NAV_ID = 'app'
 
 const TOP_TABS = [
-  { key: 'games', label: 'Games', count: 15 },
+  { key: 'games', label: 'Games', count: 17 },
   { key: 'picks', label: 'Picks', count: 7 },
-  { key: 'stats', label: 'Stats', count: 7 },
-  { key: 'journalism', label: 'Journalism', count: 2 },
-  { key: 'social', label: 'Social', count: 3 },
-  { key: 'system', label: 'System', count: 2 },
-  { key: 'lab', label: 'Lab', count: 18 },
+  { key: 'stats', label: 'Stats', count: 8 },
+  { key: 'journalism', label: 'Journalism', count: 6 },
+  { key: 'social', label: 'Social', count: 7 },
+  { key: 'system', label: 'System', count: 3 },
+  { key: 'renders', label: 'Renders', count: 2 },
+  { key: 'lab', label: 'Lab', count: 24 },
 ]
+
+const VALID_TABS = new Set(TOP_TABS.map(t => t.key))
+
+function readTabFromUrl() {
+  const param = new URLSearchParams(window.location.search).get('tab')
+  return param && VALID_TABS.has(param) ? param : 'games'
+}
 
 function sectionFallback(err, reset) {
   return (
@@ -155,11 +164,27 @@ function SafeSection(props) {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = createSignal('games')
+  const [activeTab, setActiveTabState] = createSignal(readTabFromUrl())
+
+  function setActiveTab(key) {
+    setActiveTabState(key)
+    const url = new URL(window.location.href)
+    if (key === 'games') {
+      url.searchParams.delete('tab')
+    } else {
+      url.searchParams.set('tab', key)
+    }
+    window.history.replaceState(null, '', url)
+  }
 
   onMount(() => {
     const handle = setInterval(() => { refetchDesk() }, POLL_INTERVAL_MS)
-    onCleanup(() => clearInterval(handle))
+    const onPopState = () => setActiveTabState(readTabFromUrl())
+    window.addEventListener('popstate', onPopState)
+    onCleanup(() => {
+      clearInterval(handle)
+      window.removeEventListener('popstate', onPopState)
+    })
     initUrlDateSync()
     initBroadcastDateSync()
     initOutcomesSync()
@@ -199,7 +224,7 @@ export default function App() {
         </div>
 
         <nav class={styles.tabNav}>
-          <Tabs id={TOP_NAV_ID} tabs={TOP_TABS} active={activeTab} setActive={setActiveTab} hasPanel />
+          <Tabs id={TOP_NAV_ID} tabs={TOP_TABS} active={activeTab} setActive={setActiveTab} hasPanel variant="top" />
         </nav>
 
         {/* Unmounting an inactive tab's sections (rather than hiding them
@@ -401,12 +426,18 @@ export default function App() {
             </SafeSection>
           </Show>
 
-          <Show when={activeTab() === 'lab'}>
-            <SafeSection class={styles.fieldIdentity}>
-              <FieldIdentity />
+          <Show when={activeTab() === 'renders'}>
+            <SafeSection class={styles.prototypesHub}>
+              <PrototypesHub />
             </SafeSection>
             <SafeSection class={styles.terrainFlight}>
               <TerrainFlight />
+            </SafeSection>
+          </Show>
+
+          <Show when={activeTab() === 'lab'}>
+            <SafeSection class={styles.fieldIdentity}>
+              <FieldIdentity />
             </SafeSection>
             <SafeSection class={styles.anomalyWatch}>
               <AnomalyWatch />
