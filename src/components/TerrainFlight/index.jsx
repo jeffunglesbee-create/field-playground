@@ -1,6 +1,6 @@
 import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
 import { hallOfSurprisesCandidates, refetchHallOfSurprisesCandidates } from '../../data/relay'
-import { buildTerrainMesh, xToArcIndex, VERTEX_SPACING } from '../../data/terrainFlight'
+import { buildTerrainMesh, xToArcIndex, VERTEX_SPACING, HEIGHT_SCALE } from '../../data/terrainFlight'
 import { createCartoonSynth } from '../../data/cartoonSynth'
 import styles from './TerrainFlight.module.css'
 
@@ -15,10 +15,19 @@ const CDN_URL = 'https://esm.sh/three@0.169.0'
 const SKY_CDN_URL = 'https://esm.sh/three@0.169.0/examples/jsm/objects/Sky.js'
 const BASE_FLY_SPEED = 6 // world units / second
 const SPEED_OPTIONS = [0.5, 1, 2]
+const HOT_THRESHOLD = 60 // matches TheUnwatched / HallOfSurprises
 const LANDMARK_TRIGGER_RADIUS = VERTEX_SPACING * 3
 const LANDMARK_GESTURE = { peak: 'playTaDa', flip: 'playBoing', fizzle: 'playWahTrombone' }
 const GRASS_TILE_SIZE = 4
 const LANDMARK_COLOR = { peak: '#f87171', flip: '#fbbf24', fizzle: '#94a3b8' }
+const TERRAIN_WIDTH = 20
+
+const CAMERA_MODES = [
+  { key: 'chase', label: 'Chase', desc: 'Low ridge flythrough' },
+  { key: 'side', label: 'Side', desc: 'Elevation profile wall' },
+  { key: 'overhead', label: 'Overhead', desc: 'Top-down tactical sweep' },
+  { key: 'hero', label: 'Hero', desc: 'Low-angle 3/4 horizon shot' },
+]
 
 async function loadThree() {
   const mod = await import(/* @vite-ignore */ CDN_URL)
@@ -32,8 +41,7 @@ async function loadSky() {
 
 function buildTerrainGeometry(THREE, mesh) {
   const { heights, positions } = mesh
-  const width = 20
-  const geometry = new THREE.PlaneGeometry(mesh.pathLength, width, heights.length - 1, 1)
+  const geometry = new THREE.PlaneGeometry(mesh.pathLength, TERRAIN_WIDTH, heights.length - 1, 1)
   geometry.rotateX(-Math.PI / 2)
   const posAttr = geometry.attributes.position
   const half = mesh.pathLength / 2
@@ -49,10 +57,40 @@ function buildTerrainGeometry(THREE, mesh) {
   return { geometry, xOffset: -half }
 }
 
-function makeLabelSprite(THREE, text, color) {
+// Solid front/back elevation skirt dropping from the ridge edges down to y = 0,
+// giving the terrain real sculpted volume from Side, Hero, and Overhead views.
+function buildSkirtGeometry(THREE, mesh, xOffset, zPos, flipNormal) {
+  const { heights, positions } = mesh
+  const verts = []
+  const indices = []
+  for (let i = 0; i < heights.length; i++) {
+    const x = positions[i] + xOffset
+    const h = heights[i] ?? 0
+    verts.push(x, h, zPos)
+    verts.push(x, 0, zPos)
+  }
+  for (let i = 0; i < heights.length - 1; i++) {
+    const a = i * 2
+    const b = a + 1
+    const c = a + 2
+    const d = a + 3
+    if (flipNormal) {
+      indices.push(a, c, b, b, c, d)
+    } else {
+      indices.push(a, b, c, b, d, c)
+    }
+  }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  return geo
+}
+
+function makeLabelSprite(THREE, text, color, width = 512, height = 128, scaleW = 12, scaleH = 3) {
   const canvas = document.createElement('canvas')
-  canvas.width = 512
-  canvas.height = 128
+  canvas.width = width
+  canvas.height = height
   const ctx = canvas.getContext('2d')
   ctx.fillStyle = 'rgba(10, 14, 18, 0.88)'
   ctx.fillRect(0, 0, canvas.width, canvas.height)
@@ -67,8 +105,67 @@ function makeLabelSprite(THREE, text, color) {
   const texture = new THREE.CanvasTexture(canvas)
   const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false })
   const sprite = new THREE.Sprite(material)
-  sprite.scale.set(12, 3, 1)
+  sprite.scale.set(scaleW, scaleH, 1)
   return sprite
+}
+
+// Purely atmospheric distant mountain ridge silhouette behind the data terrain.
+function buildHorizonBackdrop(THREE) {
+  const group = new THREE.Group()
+  const layers = [
+    { z: -78, color: 0x0f172a, baseH: 8, amp: 14, freq: 0.045, phase: 0.4, opacity: 0.85 },
+    { z: -108, color: 0x0a101d, baseH: 14, amp: 22, freq: 0.032, phase: 1.9, opacity: 0.92 },
+  ]
+  for (const layer of layers) {
+    const verts = []
+    const indices = []
+    const steps = 64
+    const span = 320
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps
+      const x = -span / 2 + t * span
+      const ridge =
+        layer.baseH +
+        Math.abs(Math.sin(x * layer.freq + layer.phase)) * layer.amp * 0.7 +
+        Math.sin(x * layer.freq * 2.3 + layer.phase * 1.4) * layer.amp * 0.3
+      verts.push(x, ridge, layer.z)
+      verts.push(x, -4, layer.z)
+    }
+    for (let i = 0; i < steps; i++) {
+      const a = i * 2
+      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
+    }
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3))
+    geo.setIndex(indices)
+    const mat = new THREE.MeshBasicMaterial({
+      color: layer.color,
+      transparent: true,
+      opacity: layer.opacity,
+      side: THREE.DoubleSide,
+      fog: true,
+    })
+    group.add(new THREE.Mesh(geo, mat))
+  }
+
+  // Subtle high-altitude sky star/dust points for spatial depth in dark frames.
+  const starCount = 160
+  const starPos = new Float32Array(starCount * 3)
+  for (let i = 0; i < starCount; i++) {
+    // Deterministic pseudo-random distribution so frames are repeatable.
+    const s1 = Math.sin(i * 12.9898) * 43758.5453
+    const s2 = Math.sin(i * 78.233) * 43758.5453
+    const s3 = Math.sin(i * 39.425) * 43758.5453
+    starPos[i * 3] = ((s1 - Math.floor(s1)) - 0.5) * 260
+    starPos[i * 3 + 1] = 28 + (s2 - Math.floor(s2)) * 65
+    starPos[i * 3 + 2] = -60 - (s3 - Math.floor(s3)) * 90
+  }
+  const starGeo = new THREE.BufferGeometry()
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3))
+  const starMat = new THREE.PointsMaterial({ color: 0xcbd5e1, size: 0.7, transparent: true, opacity: 0.55, fog: false })
+  group.add(new THREE.Points(starGeo, starMat))
+
+  return group
 }
 
 function disposeMaterial(mat) {
@@ -118,6 +215,17 @@ export function TerrainFlight() {
   const [flightIndex, setFlightIndex] = createSignal(0)
   const [playing, setPlaying] = createSignal(true)
   const [speed, setSpeed] = createSignal(1)
+  const [cameraMode, setCameraMode] = createSignal('chase')
+
+  const arcStats = createMemo(() => {
+    const m = mesh()
+    if (!m) return null
+    const hotCount = m.arc.filter(v => v >= HOT_THRESHOLD).length
+    const hotPct = Math.round((hotCount / m.arc.length) * 100)
+    const maxVal = Math.max(...m.arc)
+    const minVal = Math.min(...m.arc)
+    return { hotCount, hotPct, maxVal, minVal }
+  })
 
   const currentDrama = createMemo(() => {
     const m = mesh()
@@ -126,9 +234,36 @@ export function TerrainFlight() {
     return m.arc[idx]
   })
 
+  const progressPct = createMemo(() => {
+    const m = mesh()
+    if (!m || m.arc.length <= 1) return 0
+    return Math.round((Math.round(flightIndex()) / (m.arc.length - 1)) * 100)
+  })
+
+  const sparkline = createMemo(() => {
+    const m = mesh()
+    if (!m || m.arc.length < 2) return null
+    const w = 600
+    const h = 56
+    const maxV = 100
+    const xStep = w / (m.arc.length - 1)
+    const pts = m.arc.map((v, i) => `${(i * xStep).toFixed(1)},${(h - (v / maxV) * (h - 6) - 3).toFixed(1)}`)
+    const linePath = `M ${pts.join(' L ')}`
+    const areaPath = `${linePath} L ${w},${h} L 0,${h} Z`
+    const thresholdY = h - (HOT_THRESHOLD / maxV) * (h - 6) - 3
+    const landmarkDots = m.landmarks.map(lm => ({
+      ...lm,
+      cx: lm.index * xStep,
+      cy: h - (m.arc[lm.index] / maxV) * (h - 6) - 3,
+    }))
+    const playheadX = Math.max(0, Math.min(w, flightIndex() * xStep))
+    return { w, h, linePath, areaPath, thresholdY, landmarkDots, playheadX }
+  })
+
   let THREE_REF = null
   let renderer, scene, camera, animationId, resizeObserver
   let worldGroup = null
+  let beaconDot = null
   let sharedTextures = null
   let synthApi = null
   let audioCtx = null
@@ -143,6 +278,8 @@ export function TerrainFlight() {
   let yaw = 0, pitch = -0.1
   let dragging = false
   let lastX = 0, lastY = 0
+  const currentCamPos = { x: 0, y: 12, z: 18 }
+  const currentLookAt = { x: 0, y: 8, z: 0 }
 
   function onPointerDown(e) {
     dragging = true
@@ -177,6 +314,11 @@ export function TerrainFlight() {
     }
   }
 
+  function resetView() {
+    yaw = 0
+    pitch = cameraMode() === 'chase' ? -0.1 : 0
+  }
+
   function seekToIndex(idx) {
     if (!activeMesh) return
     const clamped = Math.max(0, Math.min(activeMesh.arc.length - 1, idx))
@@ -187,9 +329,17 @@ export function TerrainFlight() {
 
   function replay() {
     seekToIndex(0)
-    yaw = 0
-    pitch = -0.1
+    resetView()
     setPlaying(true)
+  }
+
+  function onSparklineClick(e) {
+    const m = mesh()
+    if (!m) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
+    setPlaying(false)
+    seekToIndex(Math.round(frac * (m.arc.length - 1)))
   }
 
   function buildWorldForMesh(THREE, m) {
@@ -207,8 +357,14 @@ export function TerrainFlight() {
     flownX = xOffset
     setFlightIndex(0)
 
+    // Subtle spatial reference grid floor beneath the sculpted drama ridge.
+    const gridSize = Math.max(120, Math.ceil(m.pathLength / 20) * 20 + 60)
+    const grid = new THREE.GridHelper(gridSize, Math.round(gridSize / 10), 0x1e293b, 0x131c2a)
+    grid.position.y = -0.2
+    worldGroup.add(grid)
+
     const repeatX = Math.max(1, Math.round(m.pathLength / GRASS_TILE_SIZE))
-    const repeatY = Math.max(1, Math.round(20 / GRASS_TILE_SIZE))
+    const repeatY = Math.max(1, Math.round(TERRAIN_WIDTH / GRASS_TILE_SIZE))
     if (sharedTextures) {
       for (const tex of [sharedTextures.colorMap, sharedTextures.normalMap, sharedTextures.roughnessMap]) {
         if (!tex) continue
@@ -229,17 +385,73 @@ export function TerrainFlight() {
     terrain.receiveShadow = true
     worldGroup.add(terrain)
 
+    // Sculpted side skirts so Side/Hero/Overhead angles show true height from baseline 0.
+    const skirtMat = new THREE.MeshStandardMaterial({
+      color: 0x0f1b24,
+      roughness: 0.9,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.88,
+    })
+    worldGroup.add(new THREE.Mesh(buildSkirtGeometry(THREE, m, xOffset, TERRAIN_WIDTH / 2, false), skirtMat))
+    worldGroup.add(new THREE.Mesh(buildSkirtGeometry(THREE, m, xOffset, -TERRAIN_WIDTH / 2, true), skirtMat))
+
     const wire = new THREE.Mesh(
       geometry.clone(),
-      new THREE.MeshBasicMaterial({ color: 0x223038, wireframe: true, transparent: true, opacity: 0.08 }),
+      new THREE.MeshBasicMaterial({ color: 0x223038, wireframe: true, transparent: true, opacity: 0.09 }),
     )
     worldGroup.add(wire)
 
     // Crisp ridge crest line tracing the exact unsmoothed drama_arc heights.
-    const crestPoints = m.positions.map((px, i) => new THREE.Vector3(px + xOffset, (m.heights[i] ?? 0) + 0.15, 0))
+    const crestPoints = m.positions.map((px, i) => new THREE.Vector3(px + xOffset, (m.heights[i] ?? 0) + 0.18, 0))
     const crestGeo = new THREE.BufferGeometry().setFromPoints(crestPoints)
-    const crestMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 })
+    const crestMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92 })
     worldGroup.add(new THREE.Line(crestGeo, crestMat))
+
+    // Live camera-position beacon gliding directly along the crest line.
+    beaconDot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.55, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
+    )
+    beaconDot.position.set(xOffset, (m.heights[0] ?? 0) + 0.45, 0)
+    worldGroup.add(beaconDot)
+
+    // Hot-threshold reference plane (drama = 60 -> matches TheUnwatched / HallOfSurprises).
+    const hotY = HOT_THRESHOLD * HEIGHT_SCALE
+    const hotPlaneGeo = new THREE.PlaneGeometry(m.pathLength + 8, TERRAIN_WIDTH + 4)
+    hotPlaneGeo.rotateX(-Math.PI / 2)
+    const hotPlane = new THREE.Mesh(
+      hotPlaneGeo,
+      new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false }),
+    )
+    hotPlane.position.set(0, hotY, 0)
+    worldGroup.add(hotPlane)
+
+    const hotLineGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(xOffset - 4, hotY, TERRAIN_WIDTH / 2 + 0.2),
+      new THREE.Vector3(xOffset + m.pathLength + 4, hotY, TERRAIN_WIDTH / 2 + 0.2),
+    ])
+    worldGroup.add(new THREE.Line(hotLineGeo, new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.55 })))
+
+    const hotLabel = makeLabelSprite(THREE, 'HOT · 60', '#fbbf24', 256, 72, 7.5, 2.1)
+    hotLabel.position.set(xOffset - 4.5, hotY + 1.2, TERRAIN_WIDTH / 2 + 0.5)
+    worldGroup.add(hotLabel)
+
+    // Start & Final milestone gates.
+    for (const gate of [
+      { x: xOffset, h: m.heights[0] ?? 0, text: 'START · 0', color: '#38bdf8' },
+      { x: xOffset + m.pathLength, h: m.heights[m.heights.length - 1] ?? 0, text: `FINAL · ${m.arc.length - 1}`, color: '#34d399' },
+    ]) {
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.1, 0.1, Math.max(4, gate.h + 4), 8),
+        new THREE.MeshBasicMaterial({ color: gate.color, transparent: true, opacity: 0.45 }),
+      )
+      pole.position.set(gate.x, Math.max(4, gate.h + 4) / 2, 0)
+      worldGroup.add(pole)
+      const gateLabel = makeLabelSprite(THREE, gate.text, gate.color, 300, 76, 8, 2)
+      gateLabel.position.set(gate.x, Math.max(4, gate.h + 4) + 1.2, 0)
+      worldGroup.add(gateLabel)
+    }
 
     landmarkMeshes = []
     for (const lm of m.landmarks) {
@@ -247,35 +459,36 @@ export function TerrainFlight() {
       const color = LANDMARK_COLOR[lm.kind] ?? '#e8e8e8'
       const wx = lm.x + xOffset
 
-      // Vertical beacon stem anchored directly to the terrain vertex.
-      const stemGeo = new THREE.CylinderGeometry(0.08, 0.08, 2.2, 8)
-      const stemMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.75 })
+      const stemGeo = new THREE.CylinderGeometry(0.09, 0.09, 2.6, 8)
+      const stemMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8 })
       const stem = new THREE.Mesh(stemGeo, stemMat)
-      stem.position.set(wx, height + 1.1, 0)
+      stem.position.set(wx, height + 1.3, 0)
       worldGroup.add(stem)
 
       const marker = new THREE.Mesh(
-        new THREE.SphereGeometry(0.78, 16, 16),
-        new THREE.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.15, emissive: color, emissiveIntensity: 0.45 }),
+        new THREE.SphereGeometry(0.82, 16, 16),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.28, metalness: 0.2, emissive: color, emissiveIntensity: 0.5 }),
       )
       marker.castShadow = true
-      marker.position.set(wx, height + 2.3, 0)
+      marker.position.set(wx, height + 2.7, 0)
       worldGroup.add(marker)
 
       const label = makeLabelSprite(THREE, lm.label, color)
-      label.position.set(wx, height + 5.2, 0)
+      label.position.set(wx, height + 5.7, 0)
       worldGroup.add(label)
       landmarkMeshes.push({ ...lm, worldX: wx })
     }
 
     scene.add(worldGroup)
-    if (camera) {
-      const startHeight = (m.heights[0] ?? 0) + 6
-      camera.position.set(xOffset - 4, startHeight, 12)
-    }
+    const startH = (m.heights[0] ?? 0) + 6
+    currentCamPos.x = xOffset - 6
+    currentCamPos.y = startH + 2
+    currentCamPos.z = 14
+    currentLookAt.x = xOffset + 10
+    currentLookAt.y = startH - 1
+    currentLookAt.z = 0
   }
 
-  // Rebuild terrain whenever the user selects a different archived game.
   createEffect(() => {
     const m = mesh()
     if (!ready() || !THREE_REF || !m) return
@@ -352,7 +565,7 @@ export function TerrainFlight() {
     }
 
     scene = new THREE.Scene()
-    scene.fog = new THREE.Fog(0x0a0e12, 24, 130)
+    scene.fog = new THREE.FogExp2(0x0a0e12, 0.0068)
 
     const texLoader = new THREE.TextureLoader()
     const colorMap = texLoader.load('/textures/terrain-grass/color.jpg')
@@ -361,33 +574,44 @@ export function TerrainFlight() {
     if ('colorSpace' in colorMap) colorMap.colorSpace = THREE.SRGBColorSpace
     sharedTextures = { colorMap, normalMap, roughnessMap }
 
-    scene.add(new THREE.AmbientLight(0x8899aa, 0.65))
-    const sun = new THREE.DirectionalLight(0xffffff, 1.25)
-    sun.position.set(10, 30, 10)
+    scene.add(new THREE.HemisphereLight(0x94a3b8, 0x0f172a, 0.7))
+    const sun = new THREE.DirectionalLight(0xfff1d6, 1.35)
+    sun.position.set(20, 38, 18)
     sun.castShadow = true
     sun.shadow.mapSize.set(1024, 1024)
     sun.shadow.camera.near = 1
-    sun.shadow.camera.far = 150
+    sun.shadow.camera.far = 160
     scene.add(sun)
+
+    // Atmospheric distant mountain silhouettes + subtle sky stars.
+    scene.add(buildHorizonBackdrop(THREE))
 
     if (Sky) {
       const sky = new Sky()
       sky.scale.setScalar(450000)
       scene.add(sky)
       const sun2 = new THREE.Vector3()
-      const phi = THREE.MathUtils.degToRad(88)
-      const theta = THREE.MathUtils.degToRad(180)
+      const phi = THREE.MathUtils.degToRad(87)
+      const theta = THREE.MathUtils.degToRad(185)
       sun2.setFromSphericalCoords(1, phi, theta)
       sky.material.uniforms.sunPosition.value.copy(sun2)
       sky.material.uniforms.turbidity.value = 8
-      sky.material.uniforms.rayleigh.value = 2
-      sky.material.uniforms.mieCoefficient.value = 0.006
-      sky.material.uniforms.mieDirectionalG.value = 0.8
+      sky.material.uniforms.rayleigh.value = 2.2
+      sky.material.uniforms.mieCoefficient.value = 0.007
+      sky.material.uniforms.mieDirectionalG.value = 0.82
     } else {
-      scene.background = new THREE.Color(0x0a0e12)
+      scene.background = new THREE.Color(0x080c12)
     }
 
-    camera = new THREE.PerspectiveCamera(65, Math.max(1, canvasRef.clientWidth) / Math.max(1, canvasRef.clientHeight), 0.1, 300)
+    // Subtle glowing sun disc on the far horizon matching the golden-hour sky.
+    const sunDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(7, 32),
+      new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.75, fog: false }),
+    )
+    sunDisc.position.set(-18, 22, -135)
+    scene.add(sunDisc)
+
+    camera = new THREE.PerspectiveCamera(60, Math.max(1, canvasRef.clientWidth) / Math.max(1, canvasRef.clientHeight), 0.1, 400)
     buildWorldForMesh(THREE, m)
 
     renderer = new THREE.WebGLRenderer({ canvas: canvasRef, antialias: true, preserveDrawingBuffer: true })
@@ -396,7 +620,7 @@ export function TerrainFlight() {
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFSoftShadowMap
     renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1.0
+    renderer.toneMappingExposure = 1.05
     if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace
 
     resizeObserver = new ResizeObserver(() => {
@@ -427,11 +651,61 @@ export function TerrainFlight() {
         }
         const arcIndex = Math.max(0, Math.min(activeMesh.arc.length - 1, xToArcIndex(flownX - activeXOffset)))
         setFlightIndex(arcIndex)
+        const ridgeY = activeMesh.heights[Math.round(arcIndex)] ?? 0
 
-        camera.position.x = flownX
-        camera.position.y = (activeMesh.heights[Math.round(arcIndex)] ?? 0) + 6
-        const dir = new THREE.Vector3(Math.sin(yaw), pitch, -Math.cos(yaw))
-        camera.lookAt(camera.position.clone().add(dir))
+        if (beaconDot) {
+          beaconDot.position.set(flownX, ridgeY + 0.55, 0)
+        }
+
+        const mode = cameraMode()
+        let targetX = flownX
+        let targetY = ridgeY + 6
+        let targetZ = 14
+        let lookX = flownX + 12
+        let lookY = ridgeY + 1
+        let lookZ = 0
+
+        if (mode === 'chase') {
+          targetX = flownX - 10 + Math.sin(yaw) * 8
+          targetY = ridgeY + 7.5 + pitch * -4
+          targetZ = 12 + Math.cos(yaw) * 4
+          lookX = flownX + 14
+          lookY = ridgeY + 1.5
+          lookZ = 0
+        } else if (mode === 'side') {
+          const spanDist = Math.max(46, Math.min(92, activeMesh.pathLength * 0.72))
+          targetX = flownX * 0.35 + Math.sin(yaw) * 20
+          targetY = 18 + pitch * -8
+          targetZ = spanDist
+          lookX = flownX * 0.35
+          lookY = 12
+          lookZ = 0
+        } else if (mode === 'overhead') {
+          targetX = flownX + Math.sin(yaw) * 16
+          targetY = 58 + pitch * -14
+          targetZ = 18
+          lookX = flownX + 4
+          lookY = 6
+          lookZ = 0
+        } else if (mode === 'hero') {
+          targetX = flownX - 18 + Math.sin(yaw) * 14
+          targetY = Math.max(6, ridgeY * 0.55 + 6) + pitch * -5
+          targetZ = 28
+          lookX = flownX + 12
+          lookY = Math.max(10, ridgeY + 4)
+          lookZ = 0
+        }
+
+        const lerp = 1 - Math.exp(-5.5 * dt)
+        currentCamPos.x += (targetX - currentCamPos.x) * lerp
+        currentCamPos.y += (targetY - currentCamPos.y) * lerp
+        currentCamPos.z += (targetZ - currentCamPos.z) * lerp
+        currentLookAt.x += (lookX - currentLookAt.x) * lerp
+        currentLookAt.y += (lookY - currentLookAt.y) * lerp
+        currentLookAt.z += (lookZ - currentLookAt.z) * lerp
+
+        camera.position.set(currentCamPos.x, currentCamPos.y, currentCamPos.z)
+        camera.lookAt(currentLookAt.x, currentLookAt.y, currentLookAt.z)
 
         if (panner) {
           panner.positionX.value = camera.position.x
@@ -463,7 +737,9 @@ export function TerrainFlight() {
       <header class={styles.header}>
         <div class={styles.titleGroup}>
           <span class={styles.label}>Terrain Flight · 3D Drama Arc</span>
-          <span class={styles.subtitle}>Archived only (RUWT / ADR-002) · unsmoothed vertex heights</span>
+          <span class={styles.subtitle}>
+            Archived only (RUWT / ADR-002) · unsmoothed vertex heights · HOT threshold = {HOT_THRESHOLD}
+          </span>
         </div>
         <div class={styles.headerActions}>
           <Show when={usableMeshes().length > 1}>
@@ -494,6 +770,38 @@ export function TerrainFlight() {
         </div>
       </header>
 
+      <Show when={mesh() && arcStats()}>
+        <div class={styles.contextStrip}>
+          <div class={styles.ctxChip}>
+            <span class={styles.ctxKey}>Matchup</span>
+            <span class={styles.ctxVal}>
+              {mesh().game.sport ? `${mesh().game.sport} · ` : ''}
+              {mesh().game.date ?? 'archived'}
+            </span>
+          </div>
+          <div class={styles.ctxChip}>
+            <span class={styles.ctxKey}>Peak</span>
+            <span class={`${styles.ctxVal} ${styles.ctxPeak}`}>{arcStats().maxVal}</span>
+          </div>
+          <div class={styles.ctxChip}>
+            <span class={styles.ctxKey}>Early / Late Max</span>
+            <span class={styles.ctxVal}>
+              {mesh().earlyPeak ?? '—'} / {mesh().lateMax ?? '—'}
+            </span>
+          </div>
+          <div class={styles.ctxChip}>
+            <span class={styles.ctxKey}>Hot Zone (≥{HOT_THRESHOLD})</span>
+            <span class={`${styles.ctxVal} ${styles.ctxHot}`}>
+              {arcStats().hotPct}% ({arcStats().hotCount}/{mesh().arc.length})
+            </span>
+          </div>
+          <div class={styles.ctxChip}>
+            <span class={styles.ctxKey}>Progress</span>
+            <span class={styles.ctxVal}>{progressPct()}%</span>
+          </div>
+        </div>
+      </Show>
+
       <Show when={loadError()}>
         <p class={styles.error}>{loadError()}</p>
       </Show>
@@ -507,14 +815,96 @@ export function TerrainFlight() {
                 {mesh().game.away} @ {mesh().game.home} · {mesh().game.away_score}–{mesh().game.home_score}
               </span>
               <span class={styles.hudStats}>
-                drama {currentDrama() ?? '—'} · idx {Math.round(flightIndex())}/{mesh().arc.length - 1}
+                drama {currentDrama() ?? '—'} · idx {Math.round(flightIndex())}/{mesh().arc.length - 1} · {progressPct()}%
               </span>
+              <span class={styles.hudHint}>
+                Drag canvas to orbit · {CAMERA_MODES.find(c => c.key === cameraMode())?.desc}
+              </span>
+            </div>
+
+            <div class={styles.camOverlay} role="group" aria-label="Camera angles">
+              <For each={CAMERA_MODES}>
+                {mode => (
+                  <button
+                    type="button"
+                    class={`${styles.camBtn} ${cameraMode() === mode.key ? styles.camActive : ''}`}
+                    aria-pressed={cameraMode() === mode.key}
+                    onClick={() => {
+                      setCameraMode(mode.key)
+                      yaw = 0
+                      pitch = mode.key === 'chase' ? -0.1 : 0
+                    }}
+                  >
+                    {mode.label}
+                  </button>
+                )}
+              </For>
+              <button type="button" class={styles.camBtn} onClick={resetView} title="Reset orbit angle">
+                Reset
+              </button>
             </div>
           </Show>
           <Show when={!ready()}>
             <p class={styles.loading}>Loading real 3D renderer…</p>
           </Show>
         </div>
+
+        <Show when={sparkline()}>
+          <div class={styles.sparkWrap}>
+            <svg
+              class={styles.sparkSvg}
+              viewBox={`0 0 ${sparkline().w} ${sparkline().h}`}
+              preserveAspectRatio="none"
+              role="img"
+              aria-label="Interactive drama arc mini-map — click to jump"
+              onClick={onSparklineClick}
+            >
+              <defs>
+                <linearGradient id="tfAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="rgba(56,189,248,0.35)" />
+                  <stop offset="100%" stop-color="rgba(56,189,248,0.02)" />
+                </linearGradient>
+              </defs>
+              <line
+                x1="0"
+                y1={sparkline().thresholdY}
+                x2={sparkline().w}
+                y2={sparkline().thresholdY}
+                stroke="#fbbf24"
+                stroke-opacity="0.5"
+                stroke-dasharray="5 5"
+                stroke-width="1"
+              />
+              <path d={sparkline().areaPath} fill="url(#tfAreaGrad)" />
+              <path d={sparkline().linePath} fill="none" stroke="#38bdf8" stroke-width="1.8" />
+              <For each={sparkline().landmarkDots}>
+                {lm => (
+                  <circle
+                    cx={lm.cx}
+                    cy={lm.cy}
+                    r="3.2"
+                    fill={LANDMARK_COLOR[lm.kind] ?? '#e8e8e8'}
+                    stroke="#0a0e12"
+                    stroke-width="1"
+                  />
+                )}
+              </For>
+              <line
+                x1={sparkline().playheadX}
+                y1="0"
+                x2={sparkline().playheadX}
+                y2={sparkline().h}
+                stroke="#f8fafc"
+                stroke-width="1.5"
+              />
+            </svg>
+            <div class={styles.sparkMeta}>
+              <span>START · 0</span>
+              <span class={styles.sparkHot}>— HOT threshold ({HOT_THRESHOLD}) — click curve to jump</span>
+              <span>FINAL · {mesh().arc.length - 1}</span>
+            </div>
+          </div>
+        </Show>
 
         <Show when={mesh()}>
           <div class={styles.controls}>
