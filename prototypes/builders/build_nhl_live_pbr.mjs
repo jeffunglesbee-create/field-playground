@@ -199,10 +199,37 @@ function buildNhlLivePbr() {
 
   let currentMeta = DATA.meta;
   let shotObjs = DATA.shots.map(compileShot);
-  const st = { mode:'story', idx:0, t:0, phase:0, prevShot:null, switchAge:10, lastFlip:false, source:'relay', status:'SNAPSHOT · PHI 4–1 BOS', pollCount:0, shiftCount:null, wsState:'off', ws:null, live:true, timer:null };
+  const st = { mode:'story', idx:0, t:0, phase:0, prevShot:null, switchAge:10, lastFlip:false, source:'relay', status:'SNAPSHOT · PHI 4–1 BOS', pollCount:0, shiftCount:null, wsState:'off', ws:null, live:true, timer:null, sprites:new Map(), spriteRev:0, rosterById:{}, homeId:null };
   ui.camMode = 'zone';
-  const NHL_COL = { BOS:'#f5b814', PHI:'#f05a1e', TBL:'#002868', FLA:'#c8102e', NYR:'#0038a8', NYI:'#f47d30', TOR:'#00205b', MTL:'#af1e2d', CAR:'#cc0000', NJD:'#ce1126', PIT:'#fcb514', WSH:'#c8102e', DET:'#ce1126', BUF:'#003087', LAK:'#a2aaad', VGK:'#b4975a', SJS:'#006d75', CGY:'#d2001c', VAN:'#00205b', WPG:'#041e42', MIN:'#154734', NSH:'#ffb81c', CBJ:'#002654', UTA:'#69b3e7' };
+  const NHL_COL = { BOS:'#f5b814', PHI:'#f05a1e', TBL:'#002868', FLA:'#c8102e', NYR:'#0038a8', NYI:'#f47d30', TOR:'#00205b', MTL:'#af1e2d', CAR:'#cc0000', NJD:'#ce1126', PIT:'#fcb514', WSH:'#c8102e', DET:'#ce1126', BUF:'#003087', LAK:'#a2aaad', VGK:'#b4975a', SJS:'#006d75', CGY:'#d2001c', VAN:'#00205b', WPG:'#041e42', MIN:'#154734', NSH:'#ffb81c', CBJ:'#002654', UTA:'#69b3e7', EDM:'#ff4c00', COL:'#6f263d', DAL:'#006847', CHI:'#cf0a2c', STL:'#002f87', OTT:'#c52032', ANA:'#f47a38', SEA:'#99d9d9' };
   const teamCss = (abbr, fb) => NHL_COL[abbr] || fb || '#94a3b8';
+  const hexRgb = (hex, fb) => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+    if (!m) return fb || [0.6, 0.65, 0.72];
+    const n = parseInt(m[1], 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  };
+  const makeKit = (abbr, fb, isGk, lightHelmet) => {
+    const c = hexRgb(teamCss(abbr, fb), fb ? hexRgb(fb) : [0.22, 0.52, 0.88]);
+    if (isGk) return { jersey: lightHelmet ? [0.95,0.96,0.98] : [0.14,0.16,0.20], accent: c, pants:[0.10,0.11,0.14], socks:[0.95,0.96,0.98], shoe:[0.95,0.96,0.98], helmetCol:c, longPants:true, chestPad:true };
+    return { jersey: c, accent:[0.08,0.09,0.12], pants:[0.08,0.09,0.12], socks:c, shoe:[0.10,0.12,0.16], helmetCol: lightHelmet ? [0.95,0.96,0.98] : [0.09,0.10,0.12], longPants:true };
+  };
+  function spriteProxyUrl(raw) {
+    if (!raw) return null;
+    try {
+      const p = raw.startsWith('http') ? new URL(raw).pathname : (raw.startsWith('/') ? raw : '/' + raw);
+      if (!/^\\/sprites\\/\\d{8}\\/\\d{10}\\/ev\\d+\\.json$/.test(p)) return null;
+      return RELAY_BASE + '/nhl-sprites' + p;
+    } catch (_) { return null; }
+  }
+  function countReadySprites(pool) {
+    let n = 0;
+    for (const s of (pool || [])) {
+      const u = s.ev && s.ev.spriteUrl;
+      if (u && st.sprites.get(u)?.state === 'ready') n++;
+    }
+    return n;
+  }
 
   function getPool() {
     if (st.mode === 'goals') { const g = shotObjs.filter(s=>s.ev.o==='goal'); return g.length ? g : shotObjs; }
@@ -307,6 +334,78 @@ function buildNhlLivePbr() {
     } catch (_) { st.shiftCount = null; }
   }
 
+  async function fetchOneSprite(url) {
+    const prev = st.sprites.get(url);
+    if (prev && (prev.state === 'ready' || prev.state === 'loading')) return;
+    if (prev && prev.state === 'pending' && Date.now() < (prev.nextTryAt || 0)) return;
+    st.sprites.set(url, { state: 'loading', tries: (prev?.tries || 0) + 1 });
+    try {
+      const r = await fetch(url, { cache: 'default' });
+      if (r.status === 404) {
+        st.sprites.set(url, { state: 'pending', tries: (prev?.tries || 0) + 1, nextTryAt: Date.now() + 15000 });
+        return;
+      }
+      if (!r.ok) {
+        st.sprites.set(url, { state: 'err', status: r.status, nextTryAt: Date.now() + 30000 });
+        return;
+      }
+      const raw = await r.json();
+      if (!Array.isArray(raw) || raw.length < 2) {
+        st.sprites.set(url, { state: 'err', status: 'empty' });
+        return;
+      }
+      const frames = [];
+      const trailPts = [];
+      for (let i = 0; i < raw.length; i++) {
+        const fr = raw[i];
+        const oi = fr && fr.onIce;
+        if (!oi) continue;
+        const pk = oi['1'] || oi[1];
+        const puckFt = pk && Number.isFinite(+pk.x) && Number.isFinite(+pk.y)
+          ? [(+pk.x - 1200) / 12, (510 - +pk.y) / 12]
+          : null;
+        if (puckFt && (i === 0 || i === raw.length - 1 || i % 2 === 0)) {
+          trailPts.push([puckFt[0] * S, 0.10, puckFt[1] * S]);
+        }
+        const actors = {};
+        for (const k of Object.keys(oi)) {
+          if (k === '1') continue;
+          const a = oi[k];
+          if (!a || !Number.isFinite(+a.x) || !Number.isFinite(+a.y)) continue;
+          const info = st.rosterById[a.playerId] || null;
+          actors[k] = {
+            x: (+a.x - 1200) / 12,
+            y: (510 - +a.y) / 12,
+            h: (a.teamId != null && st.homeId != null) ? (a.teamId === st.homeId) : Boolean(info?.isHome),
+            g: info?.pos === 'G',
+            num: a.sweaterNumber || info?.num || '',
+            last: info?.last || '',
+          };
+        }
+        frames.push({ t: (+fr.timeStamp || i) / 10, puck: puckFt, actors });
+      }
+      const trailTube = trailPts.length >= 2 ? makeTube(trailPts, 0.085, 6) : null;
+      st.sprites.set(url, { state: 'ready', frames, trailTube, frameCount: frames.length });
+      st.spriteRev++;
+      st.ggSig = '';
+    } catch (_) {
+      st.sprites.set(url, { state: 'pending', tries: (prev?.tries || 0) + 1, nextTryAt: Date.now() + 20000 });
+    }
+  }
+
+  function fetchSpritesForGoals(shots) {
+    const urls = [...new Set(shots.map(s => s.spriteUrl).filter(Boolean))];
+    let i = 0;
+    const worker = async () => {
+      while (i < urls.length) {
+        const u = urls[i++];
+        await fetchOneSprite(u);
+      }
+    };
+    const n = Math.min(4, urls.length);
+    for (let k = 0; k < n; k++) worker();
+  }
+
   async function pollRelay() {
     if (st.source === 'direct') {
       try {
@@ -324,13 +423,21 @@ function buildNhlLivePbr() {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
       const rm = {};
-      for (const p of (d.rosterSpots||[])) rm[p.playerId] = (p.firstName?.default?.[0]||'') + '. ' + (p.lastName?.default||'') + (p.sweaterNumber ? ' #'+p.sweaterNumber : '');
+      const rInfo = {};
       const hid = d.homeTeam?.id;
+      st.homeId = hid ?? null;
+      for (const p of (d.rosterSpots||[])) {
+        const last = p.lastName?.default || '';
+        const num = p.sweaterNumber ?? '';
+        rm[p.playerId] = (p.firstName?.default?.[0]||'') + '. ' + last + (num ? ' #'+num : '');
+        rInfo[p.playerId] = { last, num, pos: p.positionCode || '', isHome: p.teamId === hid };
+      }
+      st.rosterById = rInfo;
       const mapped = (d.plays||[]).filter(p=>['goal','shot-on-goal','missed-shot'].includes(p.typeDescKey) && Number.isFinite(p.details?.xCoord) && Number.isFinite(p.details?.yCoord)).map((p,i)=>{
         const dt = p.details;
         const as = [dt.assist1PlayerId, dt.assist2PlayerId].filter(Boolean).map(id=>rm[id]).filter(Boolean);
         return {
-          id: 'live'+i, l:'P'+p.periodDescriptor.number+' '+p.timeInPeriod,
+          id: 'live'+(p.eventId ?? i), l:'P'+p.periodDescriptor.number+' '+p.timeInPeriod,
           o: p.typeDescKey==='goal'?'goal':p.typeDescKey==='shot-on-goal'?'saved':'miss',
           h: dt.eventOwnerTeamId===hid, x:+dt.xCoord, y:+dt.yCoord,
           st: dt.shotType||'wrist',
@@ -339,6 +446,7 @@ function buildNhlLivePbr() {
           ast: as.join(', '),
           gt: dt.scoringPlayerTotal || 0,
           r: Boolean(p.pptReplayUrl),
+          spriteUrl: spriteProxyUrl(p.pptReplayUrl),
         };
       });
       if (mapped.length) {
@@ -354,6 +462,7 @@ function buildNhlLivePbr() {
         ledObj.texA = ledTex;
         if (oldLed) gl.deleteTexture(oldLed);
         shotObjs = mapped.map(compileShot);
+        fetchSpritesForGoals(mapped);
         st.pollCount++;
         st.status = 'LIVE RELAY 200 · POLL #' + st.pollCount;
       }
@@ -366,7 +475,7 @@ function buildNhlLivePbr() {
   function schedulePoll() {
     if (st.timer) { clearTimeout(st.timer); st.timer = null; }
     if (!st.live) return;
-    st.timer = setTimeout(async () => { await pollRelay(); schedulePoll(); }, 20000);
+    st.timer = setTimeout(async () => { await pollRelay(); schedulePoll(); }, 12000);
   }
 
   document.getElementById('selSource').addEventListener('change', e => {
@@ -435,6 +544,7 @@ function buildNhlLivePbr() {
   let lastNow = performance.now(), fpsA = 0, fpsC = 0;
   window.__FIELD_PBR = {
     getState: () => ({ sport:'nhl_live_relay', source:st.source, mode:st.mode, idx:st.idx, shots:shotObjs.length, camMode:ui.camMode }),
+    getSpriteStats: () => ({ ready: countReadySprites(shotObjs), cached: st.sprites.size, rev: st.spriteRev }),
     setRenderMode, setCam: setCamBtn,
     setSource: (src) => { st.source = src; document.getElementById('selSource').value = src; updateBadges(); },
     setMode: (m) => { st.mode = m; st.idx = 0; ui.camSnap = true; document.querySelectorAll('.mode-btn').forEach(x=>x.classList.toggle('is-active', x.dataset.mode===m)); },
@@ -448,7 +558,10 @@ function buildNhlLivePbr() {
 
     const pool = getPool();
     if (st.idx >= pool.length) st.idx = 0;
-    const dur = 3.2;
+    const cur = pool[st.idx];
+    const activeSpr = (st.mode !== 'all' && cur?.ev?.spriteUrl) ? st.sprites.get(cur.ev.spriteUrl) : null;
+    const is10hz = Boolean(activeSpr && activeSpr.state === 'ready' && activeSpr.frames.length >= 2);
+    const dur = is10hz ? 6.2 : 3.2;
     if (ui.playing) {
       st.t += dt; st.phase += dt; st.switchAge += dt;
       if (st.t >= dur) {
@@ -464,12 +577,11 @@ function buildNhlLivePbr() {
     const opaque = [...staticList];
     const trans = [...glassPanels];
     const labels = [];
-    const cur = pool[st.idx];
     const enterT = easeOutCubic(st.t / 0.42);
     const exitT = st.t > dur - 0.50 ? 1 - easeInOutCubic((st.t - (dur - 0.50)) / 0.50) : 1;
     const vis = Math.min(enterT, Math.max(0.24, exitT));
-    const u = clamp01((st.t - 0.18) / 1.45);
-    const puck = evalArc(cur.ev, u);
+    const u = clamp01((st.t - 0.18) / (is10hz ? (dur - 0.6) : 1.45));
+    let puck = evalArc(cur.ev, u);
 
     if (st.mode === 'all') {
       pushPbrPlayer(opaque, { ...BOS_GK, x: 26.2, y:0, z:0, yaw:-Math.PI*0.5, crouch:0.26, leanX:0.24, armLX:0.65, armLZ:0.42, armRX:0.65, armRZ:-0.42, skin:[0.80,0.62,0.48] });
@@ -478,15 +590,93 @@ function buildNhlLivePbr() {
         opaque.push({ mesh:discMesh, m:M4.trs(M4.create(), sh.fromNorm[0], 0.03, sh.fromNorm[1], 0,0,0, sh.ev.o==='goal'?0.8:0.45, 1, sh.ev.o==='goal'?0.8:0.45), albedo:sh.col, emissive:sh.col.map(v=>v*0.9), rough:0.2 });
         if (sh.ev.o === 'goal') labels.push({ x:sh.fromNorm[0], y:2.0, z:sh.fromNorm[1], text:sh.ev.l+' '+sh.ev.a+' · GOAL'+(sh.ev.r?' (PPT)':''), cls:'gold' });
       }
-      calloutPill.innerHTML = '<strong>All ' + shotObjs.length + ' NHL Shots (Normalized)</strong><span class="muted"> · PHI 4–1 BOS</span>';
-      hudPrimary.textContent = 'PHI 4–1 BOS · ALL ' + shotObjs.length + ' OFFICIAL api-web.nhle.com SHOTS (VIA RELAY /nhl/*)';
+      calloutPill.innerHTML = '<strong>All ' + shotObjs.length + ' NHL Shots (Normalized)</strong><span class="muted"> · ' + currentMeta.away.abbr + ' ' + currentMeta.away.score + '–' + currentMeta.home.score + ' ' + currentMeta.home.abbr + '</span>';
+      hudPrimary.textContent = currentMeta.away.abbr + ' ' + currentMeta.away.score + '–' + currentMeta.home.score + ' ' + currentMeta.home.abbr + ' · ALL ' + shotObjs.length + ' OFFICIAL api-web.nhle.com SHOTS (VIA RELAY /nhl/*)';
       hudSecondary.textContent = 'Gold: Goal (pptReplayUrl flagged) · Cyan: Saved · Rose: Missed · Exact 200×85ft rink coords';
       bannerTop.style.opacity = '0';
       setPlayTransition(0, 0, '', '', '', 0);
+    } else if (is10hz) {
+      const frs = activeSpr.frames;
+      const fPos = u * (frs.length - 1);
+      const i0 = Math.floor(fPos);
+      const i1 = Math.min(frs.length - 1, i0 + 1);
+      const ft = fPos - i0;
+      const f0 = frs[i0], f1 = frs[i1];
+      if (f0.puck) {
+        const p1 = f1.puck || f0.puck;
+        puck = [(f0.puck[0] + (p1[0] - f0.puck[0]) * ft) * S, 0.08, (f0.puck[1] + (p1[1] - f0.puck[1]) * ft) * S];
+      }
+      const homeKit = currentMeta.home.abbr === 'BOS' ? BOS_KIT : (currentMeta.home.abbr === 'PHI' ? PHI_KIT : makeKit(currentMeta.home.abbr, currentMeta.home.color, false, false));
+      const awayKit = currentMeta.away.abbr === 'PHI' ? PHI_KIT : (currentMeta.away.abbr === 'BOS' ? BOS_KIT : makeKit(currentMeta.away.abbr, currentMeta.away.color, false, true));
+      const homeGk  = currentMeta.home.abbr === 'BOS' ? BOS_GK  : (currentMeta.home.abbr === 'PHI' ? PHI_GK  : makeKit(currentMeta.home.abbr, currentMeta.home.color, true, true));
+      const awayGk  = currentMeta.away.abbr === 'PHI' ? PHI_GK  : (currentMeta.away.abbr === 'BOS' ? BOS_GK  : makeKit(currentMeta.away.abbr, currentMeta.away.color, true, false));
+      let idxA = 0;
+      for (const k of Object.keys(f0.actors)) {
+        const a0 = f0.actors[k];
+        const a1 = f1.actors[k] || a0;
+        const x = (a0.x + (a1.x - a0.x) * ft) * S;
+        const z = (a0.y + (a1.y - a0.y) * ft) * S;
+        const dx = (a1.x - a0.x) * S;
+        const dz = (a1.y - a0.y) * S;
+        const spd = Math.hypot(dx, dz) / 0.1;
+        const yaw = spd > 0.35 ? Math.atan2(dx, dz) : Math.atan2(puck[0] - x, puck[2] - z);
+        const kit = a0.g ? (a0.h ? homeGk : awayGk) : (a0.h ? homeKit : awayKit);
+        const strideAmp = a0.g ? 0.08 : Math.min(0.48, spd * 0.06);
+        const sp = Math.sin(st.phase * (4.5 + Math.min(5, spd * 0.6)) + idxA * 1.3) * strideAmp;
+        pushPbrPlayer(opaque, {
+          ...kit, x, y: 0, z, yaw,
+          crouch: a0.g ? 0.38 : 0.22, leanX: a0.g ? 0.26 : Math.min(0.32, 0.14 + spd * 0.02),
+          legL: sp, legR: -sp, kneeL: a0.g ? 0.55 : 0.38, kneeR: a0.g ? 0.55 : 0.38,
+          armLX: a0.g ? 0.78 : (0.45 - sp), armLZ: a0.g ? 0.48 : 0.26,
+          armRX: a0.g ? 0.78 : (0.45 + sp), armRZ: a0.g ? -0.48 : -0.26,
+          skin: [0.80, 0.61, 0.48],
+        });
+        if (!a0.g && a0.last && cur.ev.a && cur.ev.a.includes(a0.last)) {
+          labels.push({ x, y: 2.28, z, text: cur.ev.l + ' ' + cur.ev.a + ' · 10 Hz', cls: 'gold' });
+        } else if (a0.g && a0.h !== cur.ev.h) {
+          labels.push({ x, y: 2.2, z, text: cur.ev.g || (a0.last ? a0.last + ' #' + a0.num : 'GK'), cls: 'cyan' });
+        }
+        idxA++;
+      }
+      const ggP = window.__FIELD_GG ? window.__FIELD_GG.getPrefs() : { trail: true, pressure: false };
+      if (ggP.pressure) {
+        const upTo = Math.min(pool.length - 1, st.idx);
+        for (let pi = 0; pi <= upTo; pi++) {
+          const ps = pool[pi];
+          const isSlot = Math.abs(ps.ev.x) >= 60 && Math.abs(ps.ev.y) <= 18;
+          const pCol = ps.ev.h ? [0.90, 0.58, 0.04] : [0.90, 0.25, 0.06];
+          const pRad = isSlot ? 3.0 : 1.9;
+          trans.push({ mesh:discMesh, m:M4.trs(M4.create(), ps.from[0], 0.025, ps.from[1], 0,0,0, pRad, 1, pRad), albedo:pCol, emissive:pCol.map(v=>v*0.18), rough:0.6, alpha:isSlot?0.30:0.16, additive:false });
+        }
+      }
+      if (ggP.trail && activeSpr.trailTube) {
+        trans.push({ mesh: activeSpr.trailTube, albedo: [0.20, 0.92, 0.65], emissive: [0.24, 1.35, 0.90], rough: 0.2, alpha: 0.78 * vis, additive: true });
+      }
+      opaque.push({ mesh:discMesh, m:M4.trs(M4.create(), puck[0], 0.03, puck[2], 0,0,0, 0.55,1,0.55), albedo:[0.20,0.92,0.65], emissive:[0.18,0.85,0.58], rough:0.2 });
+      opaque.push({ mesh:puckMesh, m:M4.trs(M4.create(), puck[0], puck[1], puck[2], 0,0,0, 1.35,1.35,1.35), albedo:[0.06,0.06,0.08], emissive:[0.20,0.92,0.65], rough:0.2, castShadow:true });
+      const astTxt = cur.ev.ast ? (' · Ast: ' + cur.ev.ast) : '';
+      const gtTxt = cur.ev.gt ? (' (' + cur.ev.gt + 'G)') : '';
+      calloutPill.innerHTML = '<strong>' + cur.ev.l + ' · ' + cur.ev.a + gtTxt + '</strong><span class="muted"> · 10 Hz MEASURED (' + activeSpr.frameCount + 'fr)' + astTxt + '</span>';
+      hudPrimary.textContent = cur.ev.l + ' · ' + currentMeta.away.abbr + ' ' + currentMeta.away.score + '–' + currentMeta.home.score + ' ' + currentMeta.home.abbr + ' · ' + currentMeta.venue + ' · Shot ' + (st.idx+1) + '/' + pool.length;
+      hudSecondary.textContent = '10 Hz MEASURED (' + activeSpr.frameCount + ' frames via /nhl-sprites/*) · GOAL vs ' + (cur.ev.g||'GK') + astTxt;
+      if (u > 0.65 && exitT > 0.5) {
+        bannerPill.textContent = 'GOAL 10Hz ' + cur.ev.l + ' · ' + cur.ev.a.toUpperCase() + gtTxt + astTxt;
+        bannerTop.style.opacity = '1';
+      } else bannerTop.style.opacity = '0';
+      const flipWin = st.lastFlip ? 0.72 : 0.36;
+      const transEnv = st.switchAge < flipWin ? Math.sin(clamp01(st.switchAge / flipWin) * Math.PI) : 0;
+      setPlayTransition(
+        st.lastFlip ? 0.48 * transEnv : 0,
+        st.lastFlip ? transEnv : 0,
+        '10 HZ REPLAY · ' + cur.ev.l,
+        cur.ev.a + gtTxt,
+        activeSpr.frameCount + ' tracked frames vs ' + (cur.ev.g||'GK'),
+        st.t / dur
+      );
     } else {
-      const attKit = cur.ev.h ? BOS_KIT : PHI_KIT;
-      const defKit = cur.ev.h ? PHI_KIT : BOS_KIT;
-      const gkKit  = cur.ev.h ? PHI_GK  : BOS_GK;
+      const attKit = cur.ev.h ? (currentMeta.home.abbr === 'BOS' ? BOS_KIT : makeKit(currentMeta.home.abbr, currentMeta.home.color, false, false)) : (currentMeta.away.abbr === 'PHI' ? PHI_KIT : makeKit(currentMeta.away.abbr, currentMeta.away.color, false, true));
+      const defKit = cur.ev.h ? (currentMeta.away.abbr === 'PHI' ? PHI_KIT : makeKit(currentMeta.away.abbr, currentMeta.away.color, false, true)) : (currentMeta.home.abbr === 'BOS' ? BOS_KIT : makeKit(currentMeta.home.abbr, currentMeta.home.color, false, false));
+      const gkKit  = cur.ev.h ? (currentMeta.away.abbr === 'PHI' ? PHI_GK  : makeKit(currentMeta.away.abbr, currentMeta.away.color, true, false)) : (currentMeta.home.abbr === 'BOS' ? BOS_GK  : makeKit(currentMeta.home.abbr, currentMeta.home.color, true, true));
       const gs = cur.ev.x >= 0 ? 1 : -1;
       const sx = cur.from[0], sz = cur.from[1];
       const shotYaw = Math.atan2(gs*89*S - sx, -sz);
@@ -587,7 +777,7 @@ function buildNhlLivePbr() {
     projectLabels(labels);
     if (window.__FIELD_GG) {
       const isSnap = String(st.status || '').includes('SNAPSHOT');
-      const sig = pool.length + ':' + (pool[0]?.ev?.id || '') + ':' + currentMeta.home.abbr + ':' + currentMeta.away.abbr + ':' + String(st.shiftCount ?? '') + ':' + (isSnap ? 'snap' : 'live');
+      const sig = pool.length + ':' + (pool[0]?.ev?.id || '') + ':' + currentMeta.home.abbr + ':' + currentMeta.away.abbr + ':' + String(st.shiftCount ?? '') + ':' + (isSnap ? 'snap' : 'live') + ':' + st.spriteRev;
       if (sig !== st.ggSig) { st.ggSig = sig; syncNhlGameGraph(pool); }
       window.__FIELD_GG.updatePlayhead(st.idx, st.t / dur);
     }
@@ -596,26 +786,30 @@ function buildNhlLivePbr() {
 
   function syncNhlGameGraph(pool) {
     if (!window.__FIELD_GG || !pool || !pool.length) return;
-    let hCum = 0, aCum = 0;
+    let hCum = 0, aCum = 0, goalCnt = 0, readyCnt = 0;
     const pts = pool.map((s) => {
       const ev = s.ev;
       const isSlot = Math.abs(ev.x) >= 60 && Math.abs(ev.y) <= 18;
       const w = ev.o === 'goal' ? 2.2 : (isSlot ? 1.4 : (ev.o === 'saved' ? 0.9 : 0.55));
       if (ev.h) hCum += w; else aCum += w;
       const kind = ev.o === 'goal' ? 'goal' : (isSlot ? 'slot' : (ev.o === 'saved' ? 'save' : 'shot'));
+      const has10hz = Boolean(ev.spriteUrl && st.sprites.get(ev.spriteUrl)?.state === 'ready');
+      if (ev.o === 'goal') goalCnt++;
+      if (has10hz) readyCnt++;
       return {
-        homeCum: hCum, awayCum: aCum, kind, isHome: ev.h,
+        homeCum: hCum, awayCum: aCum, kind, isHome: ev.h, has10hz,
         label: ev.l,
-        tip: ev.l + ' · ' + ev.a + (ev.gt ? ' (' + ev.gt + 'G)' : '') + ' · ' + ev.o.toUpperCase() + (isSlot ? ' [SLOT]' : '') + ' vs ' + (ev.g || 'GK'),
+        tip: ev.l + ' · ' + ev.a + (ev.gt ? ' (' + ev.gt + 'G)' : '') + ' · ' + ev.o.toUpperCase() + (isSlot ? ' [SLOT]' : '') + (has10hz ? ' · 10 Hz READY' : '') + ' vs ' + (ev.g || 'GK'),
       };
     });
     const isSnap = String(st.status || '').includes('SNAPSHOT');
     const shiftChip = st.shiftCount !== null ? (' · SHIFTS ' + st.shiftCount) : '';
+    const sprChip = readyCnt > 0 ? (' · 10Hz ' + readyCnt + '/' + Math.max(1, goalCnt)) : '';
     window.__FIELD_GG.setSeries({
       points: pts,
       homeStroke: '#f5b814', homeFill: 'rgba(245,184,20,0.24)',
       awayStroke: '#f97316', awayFill: 'rgba(249,115,22,0.24)',
-      provHtml: '<span class="gg-chip">' + (isSnap ? 'SPATIAL: SNAPSHOT (/nhl/*)' : 'SPATIAL: RELAY /nhl/*') + shiftChip + ' · ODDS: BSD SPK (schema)</span>',
+      provHtml: '<span class="gg-chip">' + (isSnap ? 'SPATIAL: SNAPSHOT (/nhl/*)' : 'SPATIAL: RELAY /nhl/*') + shiftChip + sprChip + ' · ODDS: BSD SPK (schema)</span>',
       onJump: (i) => {
         const p = getPool();
         const prev = p[st.idx] || null;

@@ -1623,6 +1623,10 @@ export function buildBroadcastPbrHtml({
           g.strokeStyle = 'rgba(250,204,21,0.75)'; g.lineWidth = 1.5;
           g.beginPath(); g.moveTo(x, 4); g.lineTo(x, cssH - 4); g.stroke();
           g.fillStyle = '#facc15'; g.beginPath(); g.arc(x, pt.isHome ? 7 : cssH - 7, 3.6, 0, Math.PI * 2); g.fill();
+          if (pt.has10hz) {
+            g.strokeStyle = '#34d399'; g.lineWidth = 1.7;
+            g.beginPath(); g.arc(x, pt.isHome ? 7 : cssH - 7, 6.2, 0, Math.PI * 2); g.stroke();
+          }
         } else if (pt.kind === 'woodwork' || pt.kind === 'divergence') {
           g.fillStyle = pt.kind === 'divergence' ? '#c084fc' : '#fb7185';
           const cy = mid;
