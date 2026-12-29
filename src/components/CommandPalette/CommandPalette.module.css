@@ -1,7 +1,8 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -11,10 +12,10 @@
 
 .palette {
   width: min(560px, 92vw);
-  background: #151515;
-  border: 1px solid #2a2a2a;
-  border-radius: 10px;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+  background: var(--field-surface-elevated);
+  border: 1px solid var(--field-border-strong);
+  border-radius: var(--field-radius-lg);
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.65);
   overflow: hidden;
 }
 
