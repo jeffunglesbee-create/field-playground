@@ -62,7 +62,7 @@ export default function GioAtlas() {
     try {
       const result=await fetchGioSlate({sport:gioSport(),date:gioDate()})
       setGioGames(result.games)
-      if(result.games.length){const first=result.games[0];setGioEvent(String(first.espnEventId||first.nhleGameId||first.id||''));addLog('Loaded '+result.games.length+' games from FIELD relay slate')}
+      if(result.games.length){setGioEvent('');addLog('Loaded '+result.games.length+' games from FIELD relay slate · choose an event ID')}
       else addLog('Relay returned an empty slate for '+gioSport()+' · '+gioDate())
     } catch(error){setGioError(error?.message||'Slate request failed');addLog('GIO slate read failed: '+(error?.message||'unknown error'))}
     finally{setGioSlateBusy(false)}
@@ -147,8 +147,7 @@ export default function GioAtlas() {
         <div class={styles.gioForm}>
           <label>SPORT<select value={gioSport()} onChange={e=>setGioSport(e.currentTarget.value)}>{['nba','nhl','mlb','wnba','epl','mls','ucl','europa','conference','uclqual','europaqual','conferencequal','eflchamp','eflone','efltwo','eflcup','efltrophy','facup','laliga','seriea','bundesliga','ligue1','wc26','pga','afl','aflw','atp','wta','nfl','cfb','cbb'].map(x=><option value={x}>{x.toUpperCase()}</option>)}</select></label>
           <label>GAME DATE<input type="date" value={gioDate()} onInput={e=>setGioDate(e.currentTarget.value)}/></label>
-          <label>EVENT ID<input value={gioEvent()} onInput={e=>setGioEvent(e.currentTarget.value)} placeholder="ESPN event / slate ID / NHL game ID"/></label>
-          <label>SELECT FROM LOADED SLATE<select value={gioEvent()} onChange={e=>setGioEvent(e.currentTarget.value)}><option value="">Choose a game</option><For each={gioGames()}>{g=>{const id=String(g.espnEventId||g.nhleGameId||g.id||'');return <option value={id}>{g.away||g.awayTeam||'Away'} at {g.home||g.homeTeam||'Home'} · {g.score||g.status||id}</option>}}</For></select></label>
+          <label>EVENT ID · SELECT A GAME<select aria-label="Event ID" value={gioEvent()} onChange={e=>setGioEvent(e.currentTarget.value)} disabled={!gioGames().length}><option value="">{gioGames().length?'Choose an event ID':'Load relay slate first'}</option><For each={gioGames()}>{g=>{const id=String(g.espnEventId||g.nhleGameId||g.id||'');return <option value={id}>{id} · {g.away||g.awayTeam||'Away'} at {g.home||g.homeTeam||'Home'} · {g.score||g.status||'status unavailable'}</option>}}</For></select></label>
           <button class={styles.secondary} disabled={gioSlateBusy()} onClick={loadGioSlate}>{gioSlateBusy()?'Loading slate…':'Load relay slate'}</button>
           <button class={styles.primary} disabled={gioBusy()} onClick={loadGio}>{gioBusy()?'Reading relay…':'Fetch GIO ↗'}</button>
         </div>
