@@ -392,7 +392,7 @@ export const [relayHealth, { refetch: refetchRelayHealth }] = createResource(fet
 // currentDate's "what date is the live app currently showing."
 export const [archiveDate, setArchiveDate] = createSignal(todayStr())
 
-async function fetchArchiveQuery(date) {
+export async function fetchArchiveQuery(date) {
   const res = await fetch(`${RELAY_BASE}/archive/query?date=${date}`)
   if (!res.ok) throw new Error(`archive/query fetch failed: ${res.status}`)
   return res.json()

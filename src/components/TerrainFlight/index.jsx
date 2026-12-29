@@ -1,7 +1,8 @@
-import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
-import { hallOfSurprisesCandidates, refetchHallOfSurprisesCandidates } from '../../data/relay'
+import { For, Show, createEffect, createMemo, createResource, createSignal, onCleanup, onMount } from 'solid-js'
+import { hallOfSurprisesCandidates, refetchHallOfSurprisesCandidates, fetchArchiveQuery } from '../../data/relay'
 import { buildTerrainMesh, xToArcIndex, VERTEX_SPACING, HEIGHT_SCALE } from '../../data/terrainFlight'
 import { createCartoonSynth } from '../../data/cartoonSynth'
+import { renderTerrainFallbackFrame } from './fallbackRenderer'
 import styles from './TerrainFlight.module.css'
 
 // Terrain Flight -- a real, navigable 3D flythrough of an archived
@@ -13,6 +14,7 @@ import styles from './TerrainFlight.module.css'
 // never point at a live game.
 const CDN_URL = 'https://esm.sh/three@0.169.0'
 const SKY_CDN_URL = 'https://esm.sh/three@0.169.0/examples/jsm/objects/Sky.js'
+const CDN_TIMEOUT_MS = 5000
 const BASE_FLY_SPEED = 6 // world units / second
 const SPEED_OPTIONS = [0.5, 1, 2]
 const HOT_THRESHOLD = 60 // matches TheUnwatched / HallOfSurprises
@@ -29,13 +31,22 @@ const CAMERA_MODES = [
   { key: 'hero', label: 'Hero', desc: 'Low-angle 3/4 horizon shot' },
 ]
 
+function withTimeout(promise, ms, label) {
+  let timer
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms)
+    }),
+  ]).finally(() => clearTimeout(timer))
+}
+
 async function loadThree() {
-  const mod = await import(/* @vite-ignore */ CDN_URL)
-  return mod
+  return withTimeout(import(/* @vite-ignore */ CDN_URL), CDN_TIMEOUT_MS, 'Three.js CDN load')
 }
 
 async function loadSky() {
-  const mod = await import(/* @vite-ignore */ SKY_CDN_URL)
+  const mod = await withTimeout(import(/* @vite-ignore */ SKY_CDN_URL), CDN_TIMEOUT_MS, 'Sky CDN load')
   return mod.Sky
 }
 
@@ -57,8 +68,6 @@ function buildTerrainGeometry(THREE, mesh) {
   return { geometry, xOffset: -half }
 }
 
-// Solid front/back elevation skirt dropping from the ridge edges down to y = 0,
-// giving the terrain real sculpted volume from Side, Hero, and Overhead views.
 function buildSkirtGeometry(THREE, mesh, xOffset, zPos, flipNormal) {
   const { heights, positions } = mesh
   const verts = []
@@ -74,11 +83,8 @@ function buildSkirtGeometry(THREE, mesh, xOffset, zPos, flipNormal) {
     const b = a + 1
     const c = a + 2
     const d = a + 3
-    if (flipNormal) {
-      indices.push(a, c, b, b, c, d)
-    } else {
-      indices.push(a, b, c, b, d, c)
-    }
+    if (flipNormal) indices.push(a, c, b, b, c, d)
+    else indices.push(a, b, c, b, d, c)
   }
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3))
@@ -109,7 +115,6 @@ function makeLabelSprite(THREE, text, color, width = 512, height = 128, scaleW =
   return sprite
 }
 
-// Purely atmospheric distant mountain ridge silhouette behind the data terrain.
 function buildHorizonBackdrop(THREE) {
   const group = new THREE.Group()
   const layers = [
@@ -148,11 +153,9 @@ function buildHorizonBackdrop(THREE) {
     group.add(new THREE.Mesh(geo, mat))
   }
 
-  // Subtle high-altitude sky star/dust points for spatial depth in dark frames.
   const starCount = 160
   const starPos = new Float32Array(starCount * 3)
   for (let i = 0; i < starCount; i++) {
-    // Deterministic pseudo-random distribution so frames are repeatable.
     const s1 = Math.sin(i * 12.9898) * 43758.5453
     const s2 = Math.sin(i * 78.233) * 43758.5453
     const s3 = Math.sin(i * 39.425) * 43758.5453
@@ -184,6 +187,67 @@ function disposeObjectTree(obj) {
   })
 }
 
+function matchRecapForGame(archiveData, game) {
+  const results = archiveData?.results
+  if (!Array.isArray(results) || !game) return null
+  const byId = results.find(r => r.game_id && game.id && String(game.id).includes(String(r.game_id)))
+  if (byId && byId.brief_text) return byId
+
+  const awayToken = String(game.away || '').toLowerCase().split(/\s+/).pop()
+  const homeToken = String(game.home || '').toLowerCase().split(/\s+/).pop()
+  if (awayToken && homeToken) {
+    const byTeams = results.find(r => {
+      const txt = String(r.brief_text || '').toLowerCase()
+      return txt.includes(awayToken) && txt.includes(homeToken) && r.brief_type !== 'slate'
+    })
+    if (byTeams && byTeams.brief_text) return byTeams
+  }
+  return null
+}
+
+function describeMoment(mesh, index) {
+  if (!mesh || !mesh.arc.length) return null
+  const maxIdx = mesh.arc.length - 1
+  const i = Math.max(0, Math.min(maxIdx, Math.round(index)))
+  const val = mesh.arc[i]
+  const pct = maxIdx > 0 ? Math.round((i / maxIdx) * 100) : 0
+  const phase =
+    pct < 15 ? 'Opening stretch' :
+    pct < 40 ? 'Early game' :
+    pct < 70 ? 'Midgame' :
+    pct < 90 ? 'Late game' :
+    'Final stretch'
+
+  const lookback = Math.max(0, i - Math.max(5, Math.round(mesh.arc.length * 0.03)))
+  const delta = val - mesh.arc[lookback]
+  const trend =
+    delta >= 8 ? `surging (+${delta} pts)` :
+    delta >= 3 ? `rising (+${delta} pts)` :
+    delta <= -8 ? `cooling (${delta} pts)` :
+    delta <= -3 ? `dipping (${delta} pts)` :
+    'holding steady'
+
+  const zone =
+    val >= HOT_THRESHOLD ? `above HOT threshold (${HOT_THRESHOLD})` :
+    val >= HOT_THRESHOLD - 10 ? `approaching HOT threshold (${HOT_THRESHOLD})` :
+    `below HOT threshold (${HOT_THRESHOLD})`
+
+  const nearRadius = Math.max(4, Math.round(mesh.arc.length * 0.025))
+  const nearLandmark = mesh.landmarks.find(lm => Math.abs(lm.index - i) <= nearRadius) ?? null
+
+  return {
+    phase,
+    pct,
+    val,
+    trend,
+    zone,
+    nearLandmark,
+    summary: nearLandmark
+      ? `${phase} (${pct}%) — ${nearLandmark.label}. Drama is ${val}, ${trend}, ${zone}.`
+      : `${phase} (${pct}%) — Drama is ${val}, ${trend}, ${zone}.`,
+  }
+}
+
 export function TerrainFlight() {
   let canvasRef
   let canvasWrapRef
@@ -208,8 +272,26 @@ export function TerrainFlight() {
     return list.find(m => m.game.id === id) ?? list[0]
   })
 
+  // Fetch archived brief/recap data for the selected game's date (honest real relay data).
+  const gameDate = createMemo(() => mesh()?.game?.date ?? null)
+  const [dateArchive] = createResource(gameDate, async date => {
+    if (!date) return null
+    try {
+      return await fetchArchiveQuery(date)
+    } catch {
+      return null
+    }
+  })
+
+  const matchedRecap = createMemo(() => {
+    if (dateArchive.loading || dateArchive.error) return null
+    return matchRecapForGame(dateArchive(), mesh()?.game)
+  })
+
   const [loadError, setLoadError] = createSignal(null)
   const [ready, setReady] = createSignal(false)
+  const [renderBackend, setRenderBackend] = createSignal(null) // 'webgl' | 'canvas2d'
+  const [fallbackReason, setFallbackReason] = createSignal(null)
   const [tiltEnabled, setTiltEnabled] = createSignal(false)
   const [tiltAvailable, setTiltAvailable] = createSignal(typeof window !== 'undefined' && 'DeviceOrientationEvent' in window)
   const [flightIndex, setFlightIndex] = createSignal(0)
@@ -233,6 +315,8 @@ export function TerrainFlight() {
     const idx = Math.max(0, Math.min(m.arc.length - 1, Math.round(flightIndex())))
     return m.arc[idx]
   })
+
+  const moment = createMemo(() => describeMoment(mesh(), flightIndex()))
 
   const progressPct = createMemo(() => {
     const m = mesh()
@@ -261,7 +345,7 @@ export function TerrainFlight() {
   })
 
   let THREE_REF = null
-  let renderer, scene, camera, animationId, resizeObserver
+  let renderer, scene, camera, animationId, resizeObserver, ctx2d
   let worldGroup = null
   let beaconDot = null
   let sharedTextures = null
@@ -342,22 +426,66 @@ export function TerrainFlight() {
     seekToIndex(Math.round(frac * (m.arc.length - 1)))
   }
 
+  function computeCameraTarget(mode, m, ridgeY) {
+    if (mode === 'side') {
+      const spanDist = Math.max(46, Math.min(92, m.pathLength * 0.72))
+      return {
+        tx: flownX * 0.35 + Math.sin(yaw) * 20,
+        ty: 18 + pitch * -8,
+        tz: spanDist,
+        lx: flownX * 0.35,
+        ly: 12,
+        lz: 0,
+      }
+    }
+    if (mode === 'overhead') {
+      return {
+        tx: flownX + Math.sin(yaw) * 16,
+        ty: 58 + pitch * -14,
+        tz: 18,
+        lx: flownX + 4,
+        ly: 6,
+        lz: 0,
+      }
+    }
+    if (mode === 'hero') {
+      return {
+        tx: flownX - 18 + Math.sin(yaw) * 14,
+        ty: Math.max(6, ridgeY * 0.55 + 6) + pitch * -5,
+        tz: 28,
+        lx: flownX + 12,
+        ly: Math.max(10, ridgeY + 4),
+        lz: 0,
+      }
+    }
+    return {
+      tx: flownX - 10 + Math.sin(yaw) * 8,
+      ty: ridgeY + 7.5 + pitch * -4,
+      tz: 12 + Math.cos(yaw) * 4,
+      lx: flownX + 14,
+      ly: ridgeY + 1.5,
+      lz: 0,
+    }
+  }
+
   function buildWorldForMesh(THREE, m) {
-    if (!scene) return
+    activeMesh = m
+    activeXOffset = -m.pathLength / 2
+    flownX = activeXOffset
+    setFlightIndex(0)
+    crossedLandmarks.clear()
+
+    if (!scene || !THREE) return
     if (worldGroup) {
       scene.remove(worldGroup)
       disposeObjectTree(worldGroup)
     }
     worldGroup = new THREE.Group()
-    crossedLandmarks.clear()
 
     const { geometry, xOffset } = buildTerrainGeometry(THREE, m)
-    activeMesh = m
     activeXOffset = xOffset
     flownX = xOffset
-    setFlightIndex(0)
 
-    // Subtle spatial reference grid floor beneath the sculpted drama ridge.
     const gridSize = Math.max(120, Math.ceil(m.pathLength / 20) * 20 + 60)
     const grid = new THREE.GridHelper(gridSize, Math.round(gridSize / 10), 0x1e293b, 0x131c2a)
     grid.position.y = -0.2
@@ -385,7 +513,6 @@ export function TerrainFlight() {
     terrain.receiveShadow = true
     worldGroup.add(terrain)
 
-    // Sculpted side skirts so Side/Hero/Overhead angles show true height from baseline 0.
     const skirtMat = new THREE.MeshStandardMaterial({
       color: 0x0f1b24,
       roughness: 0.9,
@@ -402,13 +529,11 @@ export function TerrainFlight() {
     )
     worldGroup.add(wire)
 
-    // Crisp ridge crest line tracing the exact unsmoothed drama_arc heights.
     const crestPoints = m.positions.map((px, i) => new THREE.Vector3(px + xOffset, (m.heights[i] ?? 0) + 0.18, 0))
     const crestGeo = new THREE.BufferGeometry().setFromPoints(crestPoints)
     const crestMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92 })
     worldGroup.add(new THREE.Line(crestGeo, crestMat))
 
-    // Live camera-position beacon gliding directly along the crest line.
     beaconDot = new THREE.Mesh(
       new THREE.SphereGeometry(0.55, 16, 16),
       new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
@@ -416,7 +541,6 @@ export function TerrainFlight() {
     beaconDot.position.set(xOffset, (m.heights[0] ?? 0) + 0.45, 0)
     worldGroup.add(beaconDot)
 
-    // Hot-threshold reference plane (drama = 60 -> matches TheUnwatched / HallOfSurprises).
     const hotY = HOT_THRESHOLD * HEIGHT_SCALE
     const hotPlaneGeo = new THREE.PlaneGeometry(m.pathLength + 8, TERRAIN_WIDTH + 4)
     hotPlaneGeo.rotateX(-Math.PI / 2)
@@ -437,7 +561,6 @@ export function TerrainFlight() {
     hotLabel.position.set(xOffset - 4.5, hotY + 1.2, TERRAIN_WIDTH / 2 + 0.5)
     worldGroup.add(hotLabel)
 
-    // Start & Final milestone gates.
     for (const gate of [
       { x: xOffset, h: m.heights[0] ?? 0, text: 'START · 0', color: '#38bdf8' },
       { x: xOffset + m.pathLength, h: m.heights[m.heights.length - 1] ?? 0, text: `FINAL · ${m.arc.length - 1}`, color: '#34d399' },
@@ -459,9 +582,10 @@ export function TerrainFlight() {
       const color = LANDMARK_COLOR[lm.kind] ?? '#e8e8e8'
       const wx = lm.x + xOffset
 
-      const stemGeo = new THREE.CylinderGeometry(0.09, 0.09, 2.6, 8)
-      const stemMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8 })
-      const stem = new THREE.Mesh(stemGeo, stemMat)
+      const stem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.09, 0.09, 2.6, 8),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8 }),
+      )
       stem.position.set(wx, height + 1.3, 0)
       worldGroup.add(stem)
 
@@ -491,10 +615,133 @@ export function TerrainFlight() {
 
   createEffect(() => {
     const m = mesh()
-    if (!ready() || !THREE_REF || !m) return
+    if (!ready() || !m) return
     if (activeMesh && activeMesh.game.id === m.game.id) return
     buildWorldForMesh(THREE_REF, m)
+    const startH = (m.heights[0] ?? 0) + 6
+    currentCamPos.x = activeXOffset - 6
+    currentCamPos.y = startH + 2
+    currentCamPos.z = 14
+    currentLookAt.x = activeXOffset + 10
+    currentLookAt.y = startH - 1
+    currentLookAt.z = 0
   })
+
+  function initAudioNonBlocking() {
+    createCartoonSynth({ volume: 0.5 })
+      .then(api => {
+        if (disposed) {
+          api?.dispose?.()
+          return
+        }
+        synthApi = api
+        audioCtx = api.getAudioContext ? api.getAudioContext() : new (window.AudioContext || window.webkitAudioContext)()
+        if (audioCtx && audioCtx.createPanner) {
+          panner = audioCtx.createPanner()
+          panner.panningModel = 'HRTF'
+          panner.distanceModel = 'inverse'
+          panner.refDistance = 4
+          panner.connect(audioCtx.destination)
+        }
+      })
+      .catch(() => {
+        synthApi = null
+      })
+  }
+
+  function startAnimationLoop(modeBackend) {
+    let lastT = performance.now()
+    function frame(t) {
+      if (disposed) return
+      const dt = Math.min(0.1, (t - lastT) / 1000)
+      lastT = t
+
+      if (activeMesh) {
+        if (playing()) {
+          const maxWorldX = activeXOffset + activeMesh.pathLength
+          flownX = Math.min(flownX + BASE_FLY_SPEED * speed() * dt, maxWorldX)
+          if (flownX >= maxWorldX) setPlaying(false)
+        }
+        const arcIndex = Math.max(0, Math.min(activeMesh.arc.length - 1, xToArcIndex(flownX - activeXOffset)))
+        setFlightIndex(arcIndex)
+        const ridgeY = activeMesh.heights[Math.round(arcIndex)] ?? 0
+
+        const { tx, ty, tz, lx, ly, lz } = computeCameraTarget(cameraMode(), activeMesh, ridgeY)
+        const lerp = 1 - Math.exp(-5.5 * dt)
+        currentCamPos.x += (tx - currentCamPos.x) * lerp
+        currentCamPos.y += (ty - currentCamPos.y) * lerp
+        currentCamPos.z += (tz - currentCamPos.z) * lerp
+        currentLookAt.x += (lx - currentLookAt.x) * lerp
+        currentLookAt.y += (ly - currentLookAt.y) * lerp
+        currentLookAt.z += (lz - currentLookAt.z) * lerp
+
+        if (modeBackend === 'webgl' && renderer && scene && camera) {
+          if (beaconDot) beaconDot.position.set(flownX, ridgeY + 0.55, 0)
+          camera.position.set(currentCamPos.x, currentCamPos.y, currentCamPos.z)
+          camera.lookAt(currentLookAt.x, currentLookAt.y, currentLookAt.z)
+          renderer.render(scene, camera)
+        } else if (ctx2d && canvasRef) {
+          renderTerrainFallbackFrame(ctx2d, canvasRef.width, canvasRef.height, {
+            mesh: activeMesh,
+            flownX,
+            camPos: currentCamPos,
+            lookAt: currentLookAt,
+          })
+        }
+
+        if (panner) {
+          panner.positionX.value = currentCamPos.x
+          panner.positionY.value = currentCamPos.y
+          panner.positionZ.value = currentCamPos.z
+        }
+
+        if (playing()) {
+          for (const lm of activeMesh.landmarks) {
+            const worldX = lm.x + activeXOffset
+            if (Math.abs(flownX - worldX) < LANDMARK_TRIGGER_RADIUS && !crossedLandmarks.has(lm.index)) {
+              crossedLandmarks.add(lm.index)
+              const gesture = LANDMARK_GESTURE[lm.kind]
+              if (gesture && synthApi?.[gesture]) synthApi[gesture]()
+            }
+          }
+        }
+      }
+
+      animationId = requestAnimationFrame(frame)
+    }
+    animationId = requestAnimationFrame(frame)
+  }
+
+  function startFallback(m, reason) {
+    setFallbackReason(reason)
+    setRenderBackend('canvas2d')
+    ctx2d = canvasRef.getContext('2d')
+    const syncSize = () => {
+      if (!canvasWrapRef || !canvasRef) return
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      canvasRef.width = Math.max(1, Math.round(canvasWrapRef.clientWidth * dpr))
+      canvasRef.height = Math.max(1, Math.round(canvasWrapRef.clientHeight * dpr))
+    }
+    syncSize()
+    resizeObserver = new ResizeObserver(syncSize)
+    if (canvasWrapRef) resizeObserver.observe(canvasWrapRef)
+
+    buildWorldForMesh(null, m)
+    const startH = (m.heights[0] ?? 0) + 6
+    currentCamPos.x = activeXOffset - 6
+    currentCamPos.y = startH + 2
+    currentCamPos.z = 14
+    currentLookAt.x = activeXOffset + 10
+    currentLookAt.y = startH - 1
+    currentLookAt.z = 0
+
+    canvasRef.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointermove', onPointerMove)
+    startAnimationLoop('canvas2d')
+    setReady(true)
+    initAudioNonBlocking()
+  }
 
   onCleanup(() => {
     disposed = true
@@ -514,24 +761,7 @@ export function TerrainFlight() {
   })
 
   onMount(async () => {
-    let THREE
-    try {
-      THREE = await loadThree()
-      THREE_REF = THREE
-    } catch (e) {
-      setLoadError('Unable to load the real 3D renderer from esm.sh: ' + String(e?.message ?? e))
-      return
-    }
-    if (disposed) return
-
-    let Sky = null
-    try {
-      Sky = await loadSky()
-    } catch {
-      Sky = null
-    }
-    if (disposed) return
-
+    // Wait for real archived games first (bounded by the resource itself).
     while (hallOfSurprisesCandidates.loading) {
       await new Promise(r => setTimeout(r, 50))
       if (disposed) return
@@ -549,194 +779,123 @@ export function TerrainFlight() {
       return
     }
 
+    // Attempt full Three.js WebGL2 renderer with timeout; degrade gracefully to
+    // the built-in Canvas 2D 3D projection renderer if CDN or WebGL fails.
     try {
-      synthApi = await createCartoonSynth({ volume: 0.5 })
-      audioCtx = synthApi.getAudioContext ? synthApi.getAudioContext() : new (window.AudioContext || window.webkitAudioContext)()
-    } catch {
-      synthApi = null
-    }
-
-    if (audioCtx && audioCtx.createPanner) {
-      panner = audioCtx.createPanner()
-      panner.panningModel = 'HRTF'
-      panner.distanceModel = 'inverse'
-      panner.refDistance = 4
-      panner.connect(audioCtx.destination)
-    }
-
-    scene = new THREE.Scene()
-    scene.fog = new THREE.FogExp2(0x0a0e12, 0.0068)
-
-    const texLoader = new THREE.TextureLoader()
-    const colorMap = texLoader.load('/textures/terrain-grass/color.jpg')
-    const normalMap = texLoader.load('/textures/terrain-grass/normal.jpg')
-    const roughnessMap = texLoader.load('/textures/terrain-grass/roughness.jpg')
-    if ('colorSpace' in colorMap) colorMap.colorSpace = THREE.SRGBColorSpace
-    sharedTextures = { colorMap, normalMap, roughnessMap }
-
-    scene.add(new THREE.HemisphereLight(0x94a3b8, 0x0f172a, 0.7))
-    const sun = new THREE.DirectionalLight(0xfff1d6, 1.35)
-    sun.position.set(20, 38, 18)
-    sun.castShadow = true
-    sun.shadow.mapSize.set(1024, 1024)
-    sun.shadow.camera.near = 1
-    sun.shadow.camera.far = 160
-    scene.add(sun)
-
-    // Atmospheric distant mountain silhouettes + subtle sky stars.
-    scene.add(buildHorizonBackdrop(THREE))
-
-    if (Sky) {
-      const sky = new Sky()
-      sky.scale.setScalar(450000)
-      scene.add(sky)
-      const sun2 = new THREE.Vector3()
-      const phi = THREE.MathUtils.degToRad(87)
-      const theta = THREE.MathUtils.degToRad(185)
-      sun2.setFromSphericalCoords(1, phi, theta)
-      sky.material.uniforms.sunPosition.value.copy(sun2)
-      sky.material.uniforms.turbidity.value = 8
-      sky.material.uniforms.rayleigh.value = 2.2
-      sky.material.uniforms.mieCoefficient.value = 0.007
-      sky.material.uniforms.mieDirectionalG.value = 0.82
-    } else {
-      scene.background = new THREE.Color(0x080c12)
-    }
-
-    // Subtle glowing sun disc on the far horizon matching the golden-hour sky.
-    const sunDisc = new THREE.Mesh(
-      new THREE.CircleGeometry(7, 32),
-      new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.75, fog: false }),
-    )
-    sunDisc.position.set(-18, 22, -135)
-    scene.add(sunDisc)
-
-    camera = new THREE.PerspectiveCamera(60, Math.max(1, canvasRef.clientWidth) / Math.max(1, canvasRef.clientHeight), 0.1, 400)
-    buildWorldForMesh(THREE, m)
-
-    renderer = new THREE.WebGLRenderer({ canvas: canvasRef, antialias: true, preserveDrawingBuffer: true })
-    renderer.setSize(canvasRef.clientWidth, canvasRef.clientHeight, false)
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap
-    renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1.05
-    if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace
-
-    resizeObserver = new ResizeObserver(() => {
-      if (!canvasWrapRef || !renderer || !camera) return
-      const w = Math.max(1, canvasWrapRef.clientWidth)
-      const h = Math.max(1, canvasWrapRef.clientHeight)
-      camera.aspect = w / h
-      camera.updateProjectionMatrix()
-      renderer.setSize(w, h, false)
-    })
-    if (canvasWrapRef) resizeObserver.observe(canvasWrapRef)
-
-    canvasRef.addEventListener('pointerdown', onPointerDown)
-    window.addEventListener('pointerup', onPointerUp)
-    window.addEventListener('pointermove', onPointerMove)
-
-    let lastT = performance.now()
-    function frame(t) {
+      const THREE = await loadThree()
       if (disposed) return
-      const dt = Math.min(0.1, (t - lastT) / 1000)
-      lastT = t
+      THREE_REF = THREE
 
-      if (activeMesh) {
-        if (playing()) {
-          const maxWorldX = activeXOffset + activeMesh.pathLength
-          flownX = Math.min(flownX + BASE_FLY_SPEED * speed() * dt, maxWorldX)
-          if (flownX >= maxWorldX) setPlaying(false)
-        }
-        const arcIndex = Math.max(0, Math.min(activeMesh.arc.length - 1, xToArcIndex(flownX - activeXOffset)))
-        setFlightIndex(arcIndex)
-        const ridgeY = activeMesh.heights[Math.round(arcIndex)] ?? 0
+      let Sky = null
+      try {
+        Sky = await loadSky()
+      } catch {
+        Sky = null
+      }
+      if (disposed) return
 
-        if (beaconDot) {
-          beaconDot.position.set(flownX, ridgeY + 0.55, 0)
-        }
+      scene = new THREE.Scene()
+      scene.fog = new THREE.FogExp2(0x0a0e12, 0.0068)
 
-        const mode = cameraMode()
-        let targetX = flownX
-        let targetY = ridgeY + 6
-        let targetZ = 14
-        let lookX = flownX + 12
-        let lookY = ridgeY + 1
-        let lookZ = 0
+      const texLoader = new THREE.TextureLoader()
+      const colorMap = texLoader.load('/textures/terrain-grass/color.jpg')
+      const normalMap = texLoader.load('/textures/terrain-grass/normal.jpg')
+      const roughnessMap = texLoader.load('/textures/terrain-grass/roughness.jpg')
+      if ('colorSpace' in colorMap) colorMap.colorSpace = THREE.SRGBColorSpace
+      sharedTextures = { colorMap, normalMap, roughnessMap }
 
-        if (mode === 'chase') {
-          targetX = flownX - 10 + Math.sin(yaw) * 8
-          targetY = ridgeY + 7.5 + pitch * -4
-          targetZ = 12 + Math.cos(yaw) * 4
-          lookX = flownX + 14
-          lookY = ridgeY + 1.5
-          lookZ = 0
-        } else if (mode === 'side') {
-          const spanDist = Math.max(46, Math.min(92, activeMesh.pathLength * 0.72))
-          targetX = flownX * 0.35 + Math.sin(yaw) * 20
-          targetY = 18 + pitch * -8
-          targetZ = spanDist
-          lookX = flownX * 0.35
-          lookY = 12
-          lookZ = 0
-        } else if (mode === 'overhead') {
-          targetX = flownX + Math.sin(yaw) * 16
-          targetY = 58 + pitch * -14
-          targetZ = 18
-          lookX = flownX + 4
-          lookY = 6
-          lookZ = 0
-        } else if (mode === 'hero') {
-          targetX = flownX - 18 + Math.sin(yaw) * 14
-          targetY = Math.max(6, ridgeY * 0.55 + 6) + pitch * -5
-          targetZ = 28
-          lookX = flownX + 12
-          lookY = Math.max(10, ridgeY + 4)
-          lookZ = 0
-        }
+      scene.add(new THREE.HemisphereLight(0x94a3b8, 0x0f172a, 0.7))
+      const sun = new THREE.DirectionalLight(0xfff1d6, 1.35)
+      sun.position.set(20, 38, 18)
+      sun.castShadow = true
+      sun.shadow.mapSize.set(1024, 1024)
+      sun.shadow.camera.near = 1
+      sun.shadow.camera.far = 160
+      scene.add(sun)
 
-        const lerp = 1 - Math.exp(-5.5 * dt)
-        currentCamPos.x += (targetX - currentCamPos.x) * lerp
-        currentCamPos.y += (targetY - currentCamPos.y) * lerp
-        currentCamPos.z += (targetZ - currentCamPos.z) * lerp
-        currentLookAt.x += (lookX - currentLookAt.x) * lerp
-        currentLookAt.y += (lookY - currentLookAt.y) * lerp
-        currentLookAt.z += (lookZ - currentLookAt.z) * lerp
+      scene.add(buildHorizonBackdrop(THREE))
 
-        camera.position.set(currentCamPos.x, currentCamPos.y, currentCamPos.z)
-        camera.lookAt(currentLookAt.x, currentLookAt.y, currentLookAt.z)
-
-        if (panner) {
-          panner.positionX.value = camera.position.x
-          panner.positionY.value = camera.position.y
-          panner.positionZ.value = camera.position.z
-        }
-
-        if (playing()) {
-          for (const lm of landmarkMeshes) {
-            const dist = Math.abs(flownX - lm.worldX)
-            if (dist < LANDMARK_TRIGGER_RADIUS && !crossedLandmarks.has(lm.index)) {
-              crossedLandmarks.add(lm.index)
-              const gesture = LANDMARK_GESTURE[lm.kind]
-              if (gesture && synthApi?.[gesture]) synthApi[gesture]()
-            }
-          }
-        }
+      if (Sky) {
+        const sky = new Sky()
+        sky.scale.setScalar(450000)
+        scene.add(sky)
+        const sun2 = new THREE.Vector3()
+        const phi = THREE.MathUtils.degToRad(87)
+        const theta = THREE.MathUtils.degToRad(185)
+        sun2.setFromSphericalCoords(1, phi, theta)
+        sky.material.uniforms.sunPosition.value.copy(sun2)
+        sky.material.uniforms.turbidity.value = 8
+        sky.material.uniforms.rayleigh.value = 2.2
+        sky.material.uniforms.mieCoefficient.value = 0.007
+        sky.material.uniforms.mieDirectionalG.value = 0.82
+      } else {
+        scene.background = new THREE.Color(0x080c12)
       }
 
-      renderer.render(scene, camera)
-      animationId = requestAnimationFrame(frame)
+      const sunDisc = new THREE.Mesh(
+        new THREE.CircleGeometry(7, 32),
+        new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.75, fog: false }),
+      )
+      sunDisc.position.set(-18, 22, -135)
+      scene.add(sunDisc)
+
+      const w = Math.max(1, canvasRef.clientWidth)
+      const h = Math.max(1, canvasRef.clientHeight)
+      camera = new THREE.PerspectiveCamera(60, w / h, 0.1, 400)
+      buildWorldForMesh(THREE, m)
+
+      renderer = new THREE.WebGLRenderer({ canvas: canvasRef, antialias: true, preserveDrawingBuffer: true })
+      renderer.setSize(w, h, false)
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+      renderer.shadowMap.enabled = true
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap
+      renderer.toneMapping = THREE.ACESFilmicToneMapping
+      renderer.toneMappingExposure = 1.05
+      if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace
+
+      resizeObserver = new ResizeObserver(() => {
+        if (!canvasWrapRef || !renderer || !camera) return
+        const nw = Math.max(1, canvasWrapRef.clientWidth)
+        const nh = Math.max(1, canvasWrapRef.clientHeight)
+        camera.aspect = nw / nh
+        camera.updateProjectionMatrix()
+        renderer.setSize(nw, nh, false)
+      })
+      if (canvasWrapRef) resizeObserver.observe(canvasWrapRef)
+
+      canvasRef.addEventListener('pointerdown', onPointerDown)
+      window.addEventListener('pointerup', onPointerUp)
+      window.addEventListener('pointermove', onPointerMove)
+
+      setRenderBackend('webgl')
+      startAnimationLoop('webgl')
+      setReady(true)
+      initAudioNonBlocking()
+    } catch (e) {
+      if (disposed) return
+      renderer?.dispose?.()
+      renderer = null
+      scene = null
+      THREE_REF = null
+      startFallback(m, String(e?.message ?? e))
     }
-    animationId = requestAnimationFrame(frame)
-    setReady(true)
   })
 
   return (
     <div class={styles.root}>
       <header class={styles.header}>
         <div class={styles.titleGroup}>
-          <span class={styles.label}>Terrain Flight · 3D Drama Arc</span>
+          <div class={styles.titleRow}>
+            <span class={styles.label}>Terrain Flight · 3D Drama Arc</span>
+            <Show when={renderBackend()}>
+              <span
+                class={`${styles.backendBadge} ${renderBackend() === 'webgl' ? styles.backendWebgl : styles.backendFallback}`}
+                title={fallbackReason() ?? 'Three.js WebGL2 renderer'}
+              >
+                {renderBackend() === 'webgl' ? 'WebGL 3D' : 'Canvas 3D fallback'}
+              </span>
+            </Show>
+          </div>
           <span class={styles.subtitle}>
             Archived only (RUWT / ADR-002) · unsmoothed vertex heights · HOT threshold = {HOT_THRESHOLD}
           </span>
@@ -845,9 +1004,44 @@ export function TerrainFlight() {
             </div>
           </Show>
           <Show when={!ready()}>
-            <p class={styles.loading}>Loading real 3D renderer…</p>
+            <p class={styles.loading}>Loading 3D terrain renderer…</p>
           </Show>
         </div>
+
+        <Show when={moment() && mesh()}>
+          <div class={styles.storyBox}>
+            <div class={styles.storyMoment}>
+              <span class={styles.storyTag}>NOW IN GAME</span>
+              <p class={styles.storyText}>{moment().summary}</p>
+            </div>
+            <div class={styles.storyRecap}>
+              <div class={styles.recapHeader}>
+                <span class={styles.storyTag}>ARCHIVED RECAP</span>
+                <Show when={matchedRecap()}>
+                  <span class={styles.recapSource}>
+                    Relay archive · {matchedRecap().brief_type} · {matchedRecap().date}
+                  </span>
+                </Show>
+              </div>
+              <Show
+                when={!dateArchive.loading}
+                fallback={<p class={styles.recapMuted}>Checking relay archive for {mesh().game.date}…</p>}
+              >
+                <Show
+                  when={matchedRecap()}
+                  fallback={
+                    <p class={styles.recapMuted}>
+                      No archived game recap is stored for {mesh().game.away} @ {mesh().game.home} ({mesh().game.date}).
+                      The relay leaderboard provides numeric <code>drama_arc</code> samples only — no play-by-play text is fabricated.
+                    </p>
+                  }
+                >
+                  <p class={styles.recapBody}>{matchedRecap().brief_text}</p>
+                </Show>
+              </Show>
+            </div>
+          </div>
+        </Show>
 
         <Show when={sparkline()}>
           <div class={styles.sparkWrap}>
