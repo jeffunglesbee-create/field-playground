@@ -24,6 +24,13 @@ try {
   const slate = await slateResponse.json()
   console.log(`ATLAS browser loaded /atlas; relay slate HTTP 200; ${slate.games?.length ?? 0} games`)
   if (Array.isArray(slate.games) && slate.games.length) {
+    const eventSelect = page.getByRole('combobox', { name: /Event ID/ })
+    await eventSelect.waitFor({ state: 'visible' })
+    const options = await eventSelect.locator('option').count()
+    if (options < 2) throw new Error('Relay slate loaded but no selectable event IDs were rendered.')
+    await eventSelect.selectOption({ index: 1 })
+    const selectedEvent = await eventSelect.inputValue()
+    if (!selectedEvent) throw new Error('Selecting a slate event did not set an event ID.')
     const gioResponsePromise = page.waitForResponse(r => r.url().includes('/v2/gio?') && r.status() === 200, { timeout: 30000 })
     await page.getByRole('button', { name: /Fetch GIO/ }).click()
     const gioResponse = await gioResponsePromise
@@ -37,7 +44,7 @@ try {
   }
   await page.getByRole('button', { name: /Journalism/ }).click()
   await page.getByRole('heading', { name: /Inspect the evidence behind the story/ }).waitFor()
-  await page.getByRole('button', { name: /Load archive intelligence/ }).waitFor()
+  await page.getByRole('button', { name: /Fetch archive intelligence|Load archive intelligence/ }).waitFor()
   console.log('ATLAS browser rendered the relay-owned archive journalism workspace')
   if (errors.length) throw new Error('Browser runtime errors: ' + errors.join('; '))
   console.log('ATLAS browser smoke PASS')
