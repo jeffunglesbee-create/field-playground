@@ -161,7 +161,7 @@ export async function createCartoonSynth({ volume = 0.6 } = {}) {
   return {
     playBoing, playWahTrombone, playXyloRun, playDing, playSuspense, playTaDa,
     playWalkOff, playPhotoFinish, playMilestone,
-    setVolume, dispose,
+    setVolume, setMasterVol: setVolume, dispose,
   }
 }
 
