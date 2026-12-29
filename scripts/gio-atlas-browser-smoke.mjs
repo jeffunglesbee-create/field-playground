@@ -35,7 +35,7 @@ try {
   } else {
     console.log('No games on the returned slate; UI connection verified, record render skipped.')
   }
-  await page.getByRole('button', { name: /^Journalism$/ }).click()
+  await page.getByRole('button', { name: /Journalism/ }).click()
   await page.getByRole('heading', { name: /Inspect the evidence behind the story/ }).waitFor()
   await page.getByRole('button', { name: /Load archive intelligence/ }).waitFor()
   console.log('ATLAS browser rendered the relay-owned archive journalism workspace')
