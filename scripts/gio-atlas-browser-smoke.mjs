@@ -23,6 +23,13 @@ try {
   const slateResponse = await slateResponsePromise
   const slate = await slateResponse.json()
   console.log(`ATLAS browser loaded /atlas; relay slate HTTP 200; ${slate.games?.length ?? 0} games`)
+  const eventSelect = page.getByLabel('SELECT EVENT')
+  const eventOptionCount = await eventSelect.locator('option').count()
+  if (eventOptionCount < 2) throw new Error('Loaded slate did not populate selectable event options.')
+  if (eventOptionCount > 2) await eventSelect.selectOption({ index: 2 })
+  const selectedEvent = await eventSelect.inputValue()
+  if (!selectedEvent) throw new Error('Selecting an event did not set the event ID.')
+  console.log(`ATLAS event selector exposes ${eventOptionCount - 1} selectable games; selected ${selectedEvent}`)
   if (Array.isArray(slate.games) && slate.games.length) {
     const gioResponsePromise = page.waitForResponse(r => r.url().includes('/v2/gio?') && r.status() === 200, { timeout: 30000 })
     await page.getByRole('button', { name: /Fetch GIO/ }).click()
@@ -37,8 +44,10 @@ try {
   }
   await page.getByRole('button', { name: /Journalism/ }).click()
   await page.getByRole('heading', { name: /Inspect the evidence behind the story/ }).waitFor()
-  await page.getByRole('button', { name: /Load archive intelligence/ }).waitFor()
-  console.log('ATLAS browser rendered the relay-owned archive journalism workspace')
+  const archiveLoad = page.getByRole('button', { name: /Load archive intelligence/ })
+  await archiveLoad.waitFor()
+  if (!(await archiveLoad.isEnabled())) throw new Error('Archive intelligence load button is unexpectedly disabled for the selected event.')
+  console.log('ATLAS browser rendered the relay-owned archive journalism workspace with an enabled load action')
   if (errors.length) throw new Error('Browser runtime errors: ' + errors.join('; '))
   console.log('ATLAS browser smoke PASS')
 } finally {
