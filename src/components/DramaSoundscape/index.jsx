@@ -2,7 +2,7 @@ import { For, Show, createSignal, createMemo, createEffect, onCleanup } from 'so
 import { createStore } from 'solid-js/store'
 import { deskStore } from '../../data/relay'
 import { CUES, CUE_META, detectCueTransitions } from '../../data/dramaCueEngine'
-import { createCartoonSynth, CUE_TO_GESTURE } from '../../data/cartoonSynth'
+import { createCartoonSynth, CUE_TO_GESTURE, SOUND_PACKS, SOUND_PACK_META, loadSavedSoundPack, saveSoundPack } from '../../data/cartoonSynth'
 import styles from './DramaSoundscape.module.css'
 
 // DramaSoundscape — live cartoon-SFX surface reacting to real game
@@ -38,6 +38,7 @@ export function DramaSoundscape() {
   const [enabled, setEnabled] = createSignal(false)
   const [muted, setMuted] = createSignal(false)
   const [volume, setVolume] = createSignal(0.6)
+  const [pack, setPack] = createSignal(loadSavedSoundPack())
   const [loading, setLoading] = createSignal(false)
   const [loadError, setLoadError] = createSignal(null)
   const [log, setLog] = createSignal([]) // [{id, label, icon, color, score, t}]
@@ -68,7 +69,7 @@ export function DramaSoundscape() {
     setLoading(true)
     setLoadError(null)
     try {
-      const api = await createCartoonSynth({ volume: volume() })
+      const api = await createCartoonSynth({ volume: volume(), pack: pack() })
       setSynth(api)
       setEnabled(true)
       setMuted(false)
@@ -77,6 +78,12 @@ export function DramaSoundscape() {
     } finally {
       setLoading(false)
     }
+  }
+
+  function handlePackChange(nextPack) {
+    setPack(nextPack)
+    saveSoundPack(nextPack)
+    synth()?.setPack?.(nextPack)
   }
 
   function fireSound(fnName, padKey) {
@@ -173,6 +180,21 @@ export function DramaSoundscape() {
           <button type="button" class={styles.muteBtn} onClick={toggleMute}>
             {muted() ? '🔇 Unmute' : '🔉 Mute'}
           </button>
+          <div class={styles.packGroup} role="group" aria-label="Sound pack">
+            <For each={SOUND_PACKS}>
+              {p => (
+                <button
+                  type="button"
+                  class={`${styles.packBtn} ${pack() === p ? styles.packActive : ''}`}
+                  aria-pressed={pack() === p}
+                  title={SOUND_PACK_META[p].desc}
+                  onClick={() => handlePackChange(p)}
+                >
+                  {SOUND_PACK_META[p].label}
+                </button>
+              )}
+            </For>
+          </div>
           <label class={styles.volWrap}>
             <span class={styles.volText}>Vol</span>
             <input
