@@ -53,10 +53,10 @@ export async function fetchGioV1({ sport, date, event, baseUrl = DEFAULT_GIO_API
 // analysis, alternatives, claim receipts and editorial shaping; ATLAS only
 // validates and presents the returned contract.
 export async function fetchGioJournalism({ sport, date, event, baseUrl = DEFAULT_GIO_API_BASE, fetchImpl = fetch }) {
-  if (!sport || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date || '') || !event) {
+  if (!sport || !/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !event) {
     throw new Error('Enter sport, date (YYYY-MM-DD), and event ID.')
   }
-  const url = new URL(String(baseUrl).replace(/\\/+$/, '') + '/v2/gio/journalism')
+  const url = new URL(String(baseUrl).replace(/\/+$/, '') + '/v2/gio/journalism')
   url.searchParams.set('sport', sport)
   url.searchParams.set('date', date)
   url.searchParams.set('event', event)
