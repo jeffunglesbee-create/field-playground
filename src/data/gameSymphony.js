@@ -64,11 +64,22 @@ function buildRawStates(plays) {
     const homeScore = p?.result?.homeScore
     const awayScore = p?.result?.awayScore
     const inning = p?.about?.inning
+    const halfInning = p?.about?.halfInning
     const startTime = p?.about?.startTime
     if (homeScore == null || awayScore == null || inning == null || !startTime) continue
     const ts = Date.parse(startTime)
     if (!Number.isFinite(ts)) continue
-    states.push({ home_score: homeScore, away_score: awayScore, status: 'live', went_to_ot: inning > 9, ts })
+    states.push({
+      home_score: homeScore,
+      away_score: awayScore,
+      status: 'live',
+      went_to_ot: inning > 9,
+      ts,
+      inning,
+      half: halfInning === 'top' ? 'Top' : halfInning === 'bottom' ? 'Bot' : '',
+      event: p?.result?.event ?? '',
+      desc: p?.result?.description ?? '',
+    })
   }
   return states
 }
@@ -126,8 +137,26 @@ export async function buildGameSymphony(date, home, away) {
     const state = withBookends[e.index]
     const realElapsedMs = state.ts - gameStartTs
     const compressedOffsetMs = Math.round((realElapsedMs / realDurationMs) * REPLAY_DURATION_MS)
-    return { cue: e.cue, compressedOffsetMs, realElapsedMs, score: `${state.away_score}-${state.home_score}` }
+    return {
+      cue: e.cue,
+      compressedOffsetMs,
+      realElapsedMs,
+      score: `${state.away_score}-${state.home_score}`,
+      inning: state.inning ?? null,
+      half: state.half ?? '',
+      event: state.event ?? '',
+      desc: state.desc ?? '',
+      status: state.status ?? 'live',
+    }
   })
 
-  return { error: null, gamePk, plays: plays.length, states: withBookends.length, cues, replayDurationMs: REPLAY_DURATION_MS }
+  return {
+    error: null,
+    gamePk,
+    plays: plays.length,
+    states: withBookends.length,
+    realDurationMs,
+    cues,
+    replayDurationMs: REPLAY_DURATION_MS,
+  }
 }
