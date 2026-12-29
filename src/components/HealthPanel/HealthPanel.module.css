@@ -1,7 +1,7 @@
 .root {
-  background: #111;
-  border: 1px solid #222;
-  border-radius: 8px;
+  background: var(--field-surface);
+  border: 1px solid var(--field-border);
+  border-radius: var(--field-radius-lg);
   padding: 14px 16px;
 }
 
@@ -25,14 +25,14 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  border-radius: 3px;
+  border-radius: var(--field-radius-sm);
   padding: 2px 7px;
   margin-left: auto;
 }
 
-.overall_pass     { background: #1a2e1a; color: #4c8; }
-.overall_fail     { background: #2a1a1a; color: #e66; }
-.overall_checking { background: #1a1a1a; color: var(--field-text-muted); }
+.overall_pass     { background: var(--field-ok-soft); color: var(--field-ok); border: 1px solid var(--field-ok-border); }
+.overall_fail     { background: rgba(248, 113, 113, 0.14); color: var(--field-danger); border: 1px solid rgba(248, 113, 113, 0.32); }
+.overall_checking { background: var(--field-surface-elevated); color: var(--field-text-muted); border: 1px solid var(--field-border); }
 
 .note {
   font-size: 11px;

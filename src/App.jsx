@@ -44,7 +44,7 @@ import { PollDeltaFeed } from './components/PollDeltaFeed'
 import { ReplayDemo } from './components/ReplayDemo'
 import { LatencyHistogram } from './components/LatencyHistogram'
 import { HealthPanel } from './components/HealthPanel'
-import { CommandPalette } from './components/CommandPalette'
+import { CommandPalette, openCommandPalette } from './components/CommandPalette'
 import { Presence } from './components/Presence'
 import { ScoreFeed } from './components/ScoreFeed'
 import { ReactivePerfPanel } from './components/ReactivePerfPanel'
@@ -225,6 +225,15 @@ export default function App() {
 
         <nav class={styles.tabNav}>
           <Tabs id={TOP_NAV_ID} tabs={TOP_TABS} active={activeTab} setActive={setActiveTab} hasPanel variant="top" />
+          <button
+            type="button"
+            class={styles.cmdBtn}
+            onClick={openCommandPalette}
+            aria-label="Open command palette"
+          >
+            <span>Jump</span>
+            <kbd class={styles.cmdKbd}>⌘K</kbd>
+          </button>
         </nav>
 
         {/* Unmounting an inactive tab's sections (rather than hiding them
@@ -515,7 +524,7 @@ export default function App() {
           <ToastLayer />
         </ErrorBoundary>
         <ErrorBoundary fallback={sectionFallback}>
-          <CommandPalette />
+          <CommandPalette tabs={TOP_TABS} onSelectTab={setActiveTab} />
         </ErrorBoundary>
       </div>
     </ErrorBoundary>

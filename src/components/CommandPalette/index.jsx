@@ -46,83 +46,118 @@ function sportsInSlate() {
 }
 
 const HINTS = [
+  'tab <name> / games / renders / journalism / stats / picks / social / system / lab',
+  'atlas (open GIO ATLAS) · gallery (open 3D review gallery)',
   'go to YYYY-MM-DD / today / yesterday / tomorrow',
-  'watch <team>',
-  'unwatch <team>',
-  'filter <sport>',
-  'clear filter',
-  'live only',
-  'all games',
+  'watch <team> · unwatch <team>',
+  'filter <sport> · clear filter',
+  'live only · all games',
 ]
+
+const [externalOpen, setExternalOpen] = createSignal(false)
+
+export function openCommandPalette() {
+  setExternalOpen(true)
+}
 
 // Each builder tries to match the raw input; first match wins. Returns
 // {label, run} where run is null (not runnable) when the command's shape
 // is right but the target (a team, a sport) doesn't resolve to anything
 // on today's slate -- Enter shows why instead of silently doing nothing.
-const BUILDERS = [
-  input => {
-    const m = input.match(/^go to (\d{4}-\d{2}-\d{2})$/i)
-    return m ? { label: `Go to ${m[1]}`, run: () => setCurrentDate(m[1]) } : null
-  },
-  input => {
-    const m = input.match(/^go to (today|yesterday|tomorrow)$/i)
-    if (!m) return null
-    const offset = { today: 0, yesterday: -1, tomorrow: 1 }[m[1].toLowerCase()]
-    const target = offset === 0 ? todayStr() : shiftDate(todayStr(), offset)
-    return { label: `Go to ${m[1].toLowerCase()} (${target})`, run: () => setCurrentDate(target) }
-  },
-  input => {
-    const m = input.match(/^unwatch (.+)$/i)
-    if (!m) return null
-    const game = findGameByFragment(m[1])
-    return game
-      ? { label: `Unwatch ${game.away} @ ${game.home}`, run: () => setWatched(game.id, false) }
-      : { label: `No game matches "${m[1]}"`, run: null }
-  },
-  input => {
-    const m = input.match(/^watch (.+)$/i)
-    if (!m) return null
-    const game = findGameByFragment(m[1])
-    return game
-      ? {
-          label: `Watch ${game.away} @ ${game.home}`,
-          run: () => { setWatched(game.id, true); setHighlightedGameId(game.id) },
-        }
-      : { label: `No game matches "${m[1]}"`, run: null }
-  },
-  input => {
-    if (!/^(clear filter|show all)$/i.test(input)) return null
-    return { label: 'Clear sport filter', run: () => { for (const s of sportsInSlate()) setCollapsed(s, false) } }
-  },
-  input => {
-    const m = input.match(/^filter (\w+)$/i)
-    if (!m) return null
-    const sports = sportsInSlate()
-    const target = sports.find(s => s.toLowerCase() === m[1].toLowerCase())
-    return target
-      ? { label: `Filter to ${target} only`, run: () => { for (const s of sports) setCollapsed(s, s !== target) } }
-      : { label: `No sport "${m[1]}" on today's slate`, run: null }
-  },
-  input => (/^live only$/i.test(input) ? { label: 'Show live games only', run: () => setLiveOnly(true) } : null),
-  input => (/^all games$/i.test(input) ? { label: 'Show all games', run: () => setLiveOnly(false) } : null),
-]
+function buildCommands(input, tabs, onSelectTab) {
+  const tabList = tabs ?? []
+  const tabMatch = input.match(/^(?:tab|open|view)\s+([a-z]+)$/i) ?? input.match(/^([a-z]+)$/i)
+  if (tabMatch && onSelectTab) {
+    const query = tabMatch[1].toLowerCase()
+    if (query === 'atlas' || query === 'gio') {
+      return { label: 'Open GIO ATLAS (/atlas)', run: () => { window.location.href = '/atlas' } }
+    }
+    if (query === 'gallery' || query === 'prototypes') {
+      return { label: 'Open 3D Review Gallery (/prototypes/index.html)', run: () => { window.open('/prototypes/index.html', '_blank', 'noreferrer') } }
+    }
+    const found = tabList.find(t => t.key.toLowerCase() === query || t.label.toLowerCase() === query)
+    if (found) {
+      return { label: `Switch to ${found.label} tab`, run: () => onSelectTab(found.key) }
+    }
+    if (input.toLowerCase().startsWith('tab ')) {
+      return { label: `No tab matches "${tabMatch[1]}"`, run: null }
+    }
+  }
 
-function matchCommand(input) {
-  const trimmed = input.trim()
-  if (!trimmed) return null
-  for (const build of BUILDERS) {
-    const result = build(trimmed)
+  const builders = [
+    s => {
+      const m = s.match(/^go to (\d{4}-\d{2}-\d{2})$/i)
+      return m ? { label: `Go to ${m[1]}`, run: () => setCurrentDate(m[1]) } : null
+    },
+    s => {
+      const m = s.match(/^go to (today|yesterday|tomorrow)$/i)
+      if (!m) return null
+      const offset = { today: 0, yesterday: -1, tomorrow: 1 }[m[1].toLowerCase()]
+      const target = offset === 0 ? todayStr() : shiftDate(todayStr(), offset)
+      return { label: `Go to ${m[1].toLowerCase()} (${target})`, run: () => setCurrentDate(target) }
+    },
+    s => {
+      const m = s.match(/^unwatch (.+)$/i)
+      if (!m) return null
+      const game = findGameByFragment(m[1])
+      return game
+        ? { label: `Unwatch ${game.away} @ ${game.home}`, run: () => setWatched(game.id, false) }
+        : { label: `No game matches "${m[1]}"`, run: null }
+    },
+    s => {
+      const m = s.match(/^watch (.+)$/i)
+      if (!m) return null
+      const game = findGameByFragment(m[1])
+      return game
+        ? {
+            label: `Watch ${game.away} @ ${game.home}`,
+            run: () => { setWatched(game.id, true); setHighlightedGameId(game.id) },
+          }
+        : { label: `No game matches "${m[1]}"`, run: null }
+    },
+    s => {
+      if (!/^(clear filter|show all)$/i.test(s)) return null
+      return { label: 'Clear sport filter', run: () => { for (const sp of sportsInSlate()) setCollapsed(sp, false) } }
+    },
+    s => {
+      const m = s.match(/^filter (\w+)$/i)
+      if (!m) return null
+      const sports = sportsInSlate()
+      const target = sports.find(sp => sp.toLowerCase() === m[1].toLowerCase())
+      return target
+        ? { label: `Filter to ${target} only`, run: () => { for (const sp of sports) setCollapsed(sp, sp !== target) } }
+        : { label: `No sport "${m[1]}" on today's slate`, run: null }
+    },
+    s => (/^live only$/i.test(s) ? { label: 'Show live games only', run: () => setLiveOnly(true) } : null),
+    s => (/^all games$/i.test(s) ? { label: 'Show all games', run: () => setLiveOnly(false) } : null),
+  ]
+
+  for (const build of builders) {
+    const result = build(input)
     if (result) return result
   }
   return null
 }
 
-export function CommandPalette() {
+function matchCommand(input, tabs, onSelectTab) {
+  const trimmed = input.trim()
+  if (!trimmed) return null
+  return buildCommands(trimmed, tabs, onSelectTab)
+}
+
+export function CommandPalette(props) {
   const [open, setOpen] = createSignal(false)
   const [input, setInput] = createSignal('')
   const [ranLabel, setRanLabel] = createSignal(null)
 
-  const match = createMemo(() => matchCommand(input()))
+  const match = createMemo(() => matchCommand(input(), props.tabs, props.onSelectTab))
+
+  createEffect(() => {
+    if (externalOpen()) {
+      setOpen(true)
+      setExternalOpen(false)
+    }
+  })
 
   function close() {
     setOpen(false)
