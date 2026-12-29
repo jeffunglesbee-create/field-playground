@@ -90,6 +90,7 @@ function buildNflLivePbr() {
   const fieldMesh = makePlane(130, 64);
   const boxMesh = makeBox(1,1,1);
   const postMesh = makeCylinder(0.16, 0.16, 1, 10);
+  const discMesh = makeCylinder(1.0, 1.0, 0.08, 20);
   const ballMesh = makeSphere(0.32, 10, 12);
   const TOWERS = [[-52, 34, -36], [52, 34, -36], [-52, 34, 36], [52, 34, 36]];
 
@@ -321,13 +322,21 @@ function buildNflLivePbr() {
     setPlayTransition(0, nflEnv * 0.82, 'DRIVE #' + cur.dr.i + ' · ' + cur.dr.tm, cur.dr.res, cur.dr.desc || (cur.dr.yds + ' yds'), st.t / dur);
 
     // Draw cleanly separated Z-lane drive ribbons + passArcs + end-cap pylons (Build-Up reveals progressively)
+    const ggP = window.__FIELD_GG ? window.__FIELD_GG.getPrefs() : { trail: true, pressure: false };
     const maxDi = st.mode === 'buildup' ? cur.di : (driveObjs.length - 1);
     for (const d of driveObjs) {
       if (st.mode === 'buildup' && d.di > maxDi) continue;
       const isActive = d.di === cur.di;
-      trans.push({ mesh:d.tube, albedo:d.col, emissive:d.col.map(v=>v*(isActive?1.5:0.55)), rough:0.22, alpha:(st.mode!=='single'||isActive)?(isActive?0.94:0.52):0.18, additive:true });
-      if (isActive && d.passArcs) {
-        for (const pa of d.passArcs) trans.push({ mesh:pa.tube, albedo:[0.85,0.95,1.0], emissive:pa.col.map(v=>v*1.15), rough:0.2, alpha:0.78, additive:true });
+      if (ggP.trail) {
+        trans.push({ mesh:d.tube, albedo:d.col, emissive:d.col.map(v=>v*(isActive?1.5:0.55)), rough:0.22, alpha:(st.mode!=='single'||isActive)?(isActive?0.94:0.52):0.18, additive:true });
+        if (isActive && d.passArcs) {
+          for (const pa of d.passArcs) trans.push({ mesh:pa.tube, albedo:[0.85,0.95,1.0], emissive:pa.col.map(v=>v*1.15), rough:0.2, alpha:0.78, additive:true });
+        }
+      }
+      if (ggP.pressure && d.di <= cur.di) {
+        const isScore = d.dr.res === 'TD' || d.dr.res === 'FG';
+        const pRad = isScore ? 5.2 : 3.4;
+        trans.push({ mesh:discMesh, m:M4.trs(M4.create(), d.xEnd, 0.05, d.zLane, 0,0,0, pRad, 1, pRad), albedo:d.col, emissive:d.col.map(v=>v*0.20), rough:0.5, alpha:isScore?0.32:0.18, additive:false });
       }
       opaque.push({ mesh:boxMesh, m:M4.trs(M4.create(), (d.xStart+d.xEnd)*0.5, 0.06, d.zLane, 0,0,0, Math.max(1,Math.abs(d.xEnd-d.xStart)), 0.12, 1.35), albedo:d.col.map(v=>v*0.42), emissive:d.col.map(v=>v*(isActive?0.35:0.08)), rough:0.6 });
       opaque.push({ mesh:boxMesh, m:M4.trs(M4.create(), d.xEnd, 0.85, d.zLane, 0,0,0, 0.55, 1.7, 0.55), albedo:d.rail, emissive:d.rail.map(v=>v*0.9), rough:0.2 });
@@ -388,10 +397,60 @@ function buildNflLivePbr() {
       focusDist:st.mode==='all'?null:Math.hypot(ui.camEye[0]-bp[0], ui.camEye[1]-1.5, ui.camEye[2]-cur.zLane),
     });
     projectLabels(labels);
+    if (window.__FIELD_GG) {
+      const sig = driveObjs.length + ':' + (driveObjs[0]?.dr?.i || '') + ':' + currentMeta.home.abbr + ':' + currentMeta.away.abbr + ':' + st.actual;
+      if (sig !== st.ggSig) { st.ggSig = sig; syncNflGameGraph(); }
+      window.__FIELD_GG.updatePlayhead(st.idx, st.t / dur);
+    }
     requestAnimationFrame(tick);
   }
+
+  function syncNflGameGraph() {
+    if (!window.__FIELD_GG || !driveObjs.length) return;
+    let hCum = 0, aCum = 0;
+    const pts = driveObjs.map((d) => {
+      const dr = d.dr;
+      const isHome = !d.isCin;
+      const w = Math.max(4, dr.yds || 0) + (dr.res === 'TD' ? 28 : (dr.res === 'FG' ? 12 : 0));
+      if (isHome) hCum += w; else aCum += w;
+      const kind = dr.res === 'TD' ? 'goal' : (dr.res === 'FG' ? 'slot' : ((dr.res === 'INT' || dr.res === 'FUM' || dr.res === 'TO') ? 'woodwork' : 'shot'));
+      return {
+        homeCum: hCum, awayCum: aCum, kind, isHome,
+        label: '#' + dr.i + ' ' + dr.tm,
+        tip: 'Drive #' + dr.i + ' · ' + dr.tm + ' · ' + dr.res + ' (' + (dr.yds || 0) + ' yds)' + (dr.desc ? (' · ' + dr.desc) : ''),
+      };
+    });
+    const isLive = st.actual && st.actual !== 'snapshot';
+    window.__FIELD_GG.setSeries({
+      points: pts,
+      homeStroke: '#38bdf8', homeFill: 'rgba(56,189,248,0.22)',
+      awayStroke: '#fb4f14', awayFill: 'rgba(251,79,20,0.22)',
+      provHtml: '<span class="gg-chip">' + (isLive ? ('SPATIAL: ' + st.actual.toUpperCase()) : 'SPATIAL: SNAPSHOT') + ' · TRACKING: PBP DRIVES</span>',
+      onJump: (i) => {
+        st.idx = Math.max(0, Math.min(driveObjs.length - 1, i));
+        st.t = 0; st.switchAge = 0;
+      },
+      statsAt: (idx) => {
+        const up = Math.min(driveObjs.length - 1, Math.max(0, idx));
+        let hY = 0, aY = 0, hTd = 0, aTd = 0, hFg = 0, aFg = 0;
+        for (let i = 0; i <= up; i++) {
+          const d = driveObjs[i], dr = d.dr;
+          if (!d.isCin) { hY += Math.max(0, dr.yds || 0); if (dr.res === 'TD') hTd++; else if (dr.res === 'FG') hFg++; }
+          else          { aY += Math.max(0, dr.yds || 0); if (dr.res === 'TD') aTd++; else if (dr.res === 'FG') aFg++; }
+        }
+        return {
+          leftHtml:
+            '<span><strong style="color:#38bdf8">' + currentMeta.home.abbr + '</strong> ' + hY + ' yds · ' + hTd + ' TD · ' + hFg + ' FG</span>' +
+            '<span><strong style="color:#fb4f14">' + currentMeta.away.abbr + '</strong> ' + aY + ' yds · ' + aTd + ' TD · ' + aFg + ' FG</span>' +
+            '<span class="gg-chip">DRIVE ' + (up + 1) + '/' + driveObjs.length + '</span>',
+        };
+      },
+    });
+  }
+
   updateBadges();
   setCamBtn('skycam');
+  window.__FIELD_GG?.onViewChange((v) => setCamBtn(v === '2d' ? 'top' : 'skycam'));
   requestAnimationFrame(tick);
   (async () => { await fetchScoreboard(); await pollLive(); schedulePoll(); })();
   `;
@@ -438,6 +497,7 @@ function buildNflLivePbr() {
     defaultBloom: 56,
     defaultDof: 44,
     enableRelayContext: true,
+    enableGameGraph: true,
     dataJson: JSON.stringify(data),
     sceneScript,
   });

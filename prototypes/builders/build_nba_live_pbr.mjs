@@ -119,6 +119,7 @@ function buildNbaLivePbr() {
   const netMesh = makeCylinder(0.75, 0.44, 1.45, 16, true);
   const ballMesh = makeSphere(0.42, 14, 18);
   const ringMesh = makeCylinder(1.2, 1.2, 0.08, 20);
+  const discMesh = makeCylinder(1.0, 1.0, 0.05, 20);
   const TOWERS = [[-26, 40, -18], [26, 40, -18], [-26, 40, 18], [26, 40, 18]];
 
   const staticList = [
@@ -432,12 +433,25 @@ function buildNbaLivePbr() {
       setPlayTransition(0, 0, '', '', '', 0);
     } else {
       emitNbaPlayers(opaque, cur, u, st.prevShot, glide);
-      if (st.prevShot && st.switchAge < 0.85) {
-        const gf = (1 - easeInOutCubic(st.switchAge / 0.85));
-        trans.push({ mesh:st.prevShot.tube, albedo:st.prevShot.col, emissive:st.prevShot.col.map(v=>v*0.9), rough:0.2, alpha:0.42 * gf, additive:true });
+      const ggP = window.__FIELD_GG ? window.__FIELD_GG.getPrefs() : { trail: true, pressure: false };
+      if (ggP.pressure) {
+        const upTo = Math.min(shotObjs.length - 1, st.idx);
+        for (let pi = 0; pi <= upTo; pi++) {
+          const ps = shotObjs[pi];
+          const isThree = ps.ev.v >= 3;
+          const pCol = ps.ev.m ? [0.12, 0.85, 0.45] : [0.94, 0.28, 0.38];
+          const pRad = ps.ev.m ? (isThree ? 3.8 : 2.9) : 2.2;
+          trans.push({ mesh:discMesh, m:M4.trs(M4.create(), ps.from[0], 0.04, ps.from[1], 0,0,0, pRad, 1, pRad), albedo:pCol, emissive:pCol.map(v=>v*0.22), rough:0.5, alpha:ps.ev.m?0.30:0.18, additive:false });
+        }
+      }
+      if (ggP.trail) {
+        if (st.prevShot && st.switchAge < 0.85) {
+          const gf = (1 - easeInOutCubic(st.switchAge / 0.85));
+          trans.push({ mesh:st.prevShot.tube, albedo:st.prevShot.col, emissive:st.prevShot.col.map(v=>v*0.9), rough:0.2, alpha:0.42 * gf, additive:true });
+        }
+        trans.push({ mesh:cur.tube, albedo:cur.col, emissive:cur.col.map(v=>v*1.7*vis), rough:0.2, alpha:0.86*vis, additive:true });
       }
       const rScale = 0.45 + 0.85 * enterT;
-      trans.push({ mesh:cur.tube, albedo:cur.col, emissive:cur.col.map(v=>v*1.7*vis), rough:0.2, alpha:0.86*vis, additive:true });
       opaque.push({ mesh:ringMesh, m:M4.trs(M4.create(), cur.from[0], 0.05, cur.from[1], 0,0,0, rScale,1,rScale), albedo:cur.col, emissive:cur.col.map(v=>v*1.1*vis), rough:0.2 });
       opaque.push({ mesh:ballMesh, m:M4.trs(M4.create(), ball[0], ball[1], ball[2], 0,0,0, 1.2,1.2,1.2), albedo:[0.95,0.42,0.10], emissive:cur.col.map(v=>v*0.35), rough:0.3, castShadow:true });
       const nbaActor = cur.ev.a || 'Shooter';
@@ -471,10 +485,58 @@ function buildNbaLivePbr() {
       focusDist:st.mode!=='story'?null:Math.hypot(ui.camEye[0]-cur.from[0], ui.camEye[1]-5, ui.camEye[2]-cur.from[1]),
     });
     projectLabels(labels);
+    if (window.__FIELD_GG) {
+      const sig = shotObjs.length + ':' + (shotObjs[0]?.ev?.id || '') + ':' + currentMeta.home.abbr + ':' + currentMeta.away.abbr + ':' + st.actual;
+      if (sig !== st.ggSig) { st.ggSig = sig; syncNbaGameGraph(); }
+      window.__FIELD_GG.updatePlayhead(st.idx, st.t / dur);
+    }
     requestAnimationFrame(tick);
   }
+
+  function syncNbaGameGraph() {
+    if (!window.__FIELD_GG || !shotObjs.length) return;
+    let hCum = 0, aCum = 0;
+    const pts = shotObjs.map((s) => {
+      const ev = s.ev;
+      const w = ev.m ? (ev.v >= 3 ? 3 : 2) : 0.35;
+      if (ev.h) hCum += w; else aCum += w;
+      const kind = ev.m ? (ev.v >= 3 ? 'goal' : 'slot') : 'shot';
+      return {
+        homeCum: hCum, awayCum: aCum, kind, isHome: ev.h,
+        label: ev.l,
+        tip: ev.l + ' · ' + (ev.a || 'Shooter') + ' · ' + (ev.m ? ('MAKE ' + ev.v + 'PT') : 'MISS') + (ev.ast ? (' · Ast: ' + ev.ast) : ''),
+      };
+    });
+    const isLive = st.actual && st.actual !== 'snapshot';
+    window.__FIELD_GG.setSeries({
+      points: pts,
+      homeStroke: '#38bdf8', homeFill: 'rgba(56,189,248,0.22)',
+      awayStroke: '#f5be18', awayFill: 'rgba(245,190,24,0.22)',
+      provHtml: '<span class="gg-chip">' + (isLive ? ('SPATIAL: ' + st.actual.toUpperCase()) : 'SPATIAL: SNAPSHOT') + ' · COORDS: SHOT CHART</span>',
+      onJump: (i) => advanceNbaShot(Math.max(0, Math.min(shotObjs.length - 1, i)), true),
+      statsAt: (idx) => {
+        const up = Math.min(shotObjs.length - 1, Math.max(0, idx));
+        let hP = 0, aP = 0, hM = 0, aM = 0, hA = 0, aA = 0, h3 = 0, a3 = 0;
+        for (let i = 0; i <= up; i++) {
+          const ev = shotObjs[i].ev;
+          if (ev.h) { hA++; if (ev.m) { hM++; hP += ev.v || 2; if (ev.v >= 3) h3++; } }
+          else      { aA++; if (ev.m) { aM++; aP += ev.v || 2; if (ev.v >= 3) a3++; } }
+        }
+        const hPct = hA ? Math.round((hM / hA) * 100) : 0;
+        const aPct = aA ? Math.round((aM / aA) * 100) : 0;
+        return {
+          leftHtml:
+            '<span><strong style="color:#38bdf8">' + currentMeta.home.abbr + '</strong> ' + hP + 'p · ' + hM + '/' + hA + ' FG (' + h3 + ' 3P)</span>' +
+            '<span><strong style="color:#f5be18">' + currentMeta.away.abbr + '</strong> ' + aP + 'p · ' + aM + '/' + aA + ' FG (' + a3 + ' 3P)</span>' +
+            '<span class="gg-chip">FG% ' + hPct + '/' + aPct + '%</span>',
+        };
+      },
+    });
+  }
+
   updateBadges();
   setCamBtn('court');
+  window.__FIELD_GG?.onViewChange((v) => setCamBtn(v === '2d' ? 'top' : 'court'));
   requestAnimationFrame(tick);
   (async () => { await fetchScoreboard(); await pollLive(); schedulePoll(); })();
   `;
@@ -509,6 +571,7 @@ function buildNbaLivePbr() {
     defaultBloom: 56,
     defaultDof: 44,
     enableRelayContext: true,
+    enableGameGraph: true,
     dataJson: JSON.stringify(data),
     sceneScript,
   });

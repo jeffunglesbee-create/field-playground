@@ -120,6 +120,7 @@ function buildMlbLivePbr() {
   staticList.push(sbObj);
 
   const ringMesh = makeCylinder(0.42, 0.42, 0.08, 24, true);
+  const discMesh = makeCylinder(1.0, 1.0, 0.06, 20);
   const TOWERS = [[-65,42,40],[65,42,40],[-78,46,118],[78,46,118]];
   for (const [tx,ty,tz] of TOWERS) {
     staticList.push({ mesh:postMesh, m:M4.trs(M4.create(), tx, ty*0.5, tz, 0,0,0, 14, ty, 14), albedo:[0.18,0.21,0.26], rough:0.45, metal:0.7 });
@@ -364,11 +365,17 @@ function buildMlbLivePbr() {
     );
     emitPlayers(opaque, u, isHit);
 
+    const ggP = window.__FIELD_GG ? window.__FIELD_GG.getPrefs() : { trail: true, pressure: false };
     let ball = [0, 1.5, 18];
     if (isHit) {
       hitObjs.forEach((ho, i) => {
         const act = i === st.idx;
-        trans.push({ mesh:ho.tube, albedo:ho.col, emissive:ho.col.map(v=>v*(act?1.7:0.45)), rough:0.2, alpha:act?0.92:0.30, additive:true });
+        if (ggP.trail) trans.push({ mesh:ho.tube, albedo:ho.col, emissive:ho.col.map(v=>v*(act?1.7:0.45)), rough:0.2, alpha:act?0.92:0.30, additive:true });
+        if (ggP.pressure && i <= st.idx) {
+          const isHr = /home/i.test(ho.h.ev || '');
+          const pRad = isHr ? 6.5 : 4.2;
+          trans.push({ mesh:discMesh, m:M4.trs(M4.create(), ho.tx, 0.08, ho.tz, 0,0,0, pRad, 1, pRad), albedo:ho.col, emissive:ho.col.map(v=>v*0.22), rough:0.5, alpha:isHr?0.34:0.20, additive:false });
+        }
       });
       const cur = hitObjs[st.idx];
       ball = cur.pts[Math.min(cur.pts.length-1, Math.floor(u*(cur.pts.length-1)))];
@@ -382,9 +389,15 @@ function buildMlbLivePbr() {
       if (cur.h.dist>=400 && u>0.6) { bannerPill.textContent = cur.h.b.toUpperCase() + ' · ' + cur.h.dist + ' FT ' + cur.h.ev.toUpperCase() + ' · ' + cur.h.mph + ' MPH!'; bannerTop.style.opacity='1'; } else bannerTop.style.opacity='0';
     } else {
       pitchObjs.forEach((po, i) => {
+        if (ggP.pressure && i <= st.idx) {
+          const endP = po.pts[po.pts.length - 1];
+          const isStr = /strike|swing|foul|out/i.test(po.p.res || '');
+          const pCol = isStr ? [0.22, 0.85, 1.0] : [0.96, 0.45, 0.35];
+          trans.push({ mesh:discMesh, m:M4.trs(M4.create(), endP[0], endP[1], endP[2], Math.PI/2,0,0, 0.14, 1, 0.14), albedo:pCol, emissive:pCol.map(v=>v*0.35), rough:0.4, alpha:0.36, additive:false });
+        }
         if (isSeq && i !== st.idx) return;
         const act = i === st.idx;
-        trans.push({ mesh:po.tube, albedo:po.col, emissive:po.col.map(v=>v*(act?1.75:0.42)), rough:0.2, alpha:act?0.92:0.32, additive:true });
+        if (ggP.trail) trans.push({ mesh:po.tube, albedo:po.col, emissive:po.col.map(v=>v*(act?1.75:0.42)), rough:0.2, alpha:act?0.92:0.32, additive:true });
       });
       const cur = pitchObjs[st.idx];
       ball = cur.pts[Math.min(cur.pts.length-1, Math.floor(u*(cur.pts.length-1)))];
@@ -407,10 +420,100 @@ function buildMlbLivePbr() {
       focusDist:ui.camMode==='ump'?18:null,
     });
     projectLabels(labels);
+    if (window.__FIELD_GG) {
+      const isSnap = String(st.status || '').includes('SNAPSHOT');
+      const sig = st.mode + ':' + pitchObjs.length + ':' + hitObjs.length + ':' + currentMeta.gamePk + ':' + (isSnap ? 'snap' : 'live');
+      if (sig !== st.ggSig) { st.ggSig = sig; syncMlbGameGraph(); }
+      window.__FIELD_GG.updatePlayhead(st.idx, st.t / dur);
+    }
     requestAnimationFrame(tick);
   }
+
+  function syncMlbGameGraph() {
+    if (!window.__FIELD_GG) return;
+    const isHit = st.mode === 'hits';
+    const isSnap = String(st.status || '').includes('SNAPSHOT');
+    const provHtml = '<span class="gg-chip">' + (isSnap ? ('SPATIAL: SNAPSHOT (' + currentMeta.gamePk + ')') : 'SPATIAL: statsapi v1.1') + ' · STATCAST: 9-PARAM</span>';
+    if (isHit && hitObjs.length) {
+      let hCum = 0, aCum = 0;
+      const pts = hitObjs.map((ho, i) => {
+        const h = ho.h;
+        const isHr = /home/i.test(h.ev || '');
+        const isHitEv = isHr || /single|double|triple/i.test(h.ev || '');
+        const w = (h.mph || 85) / 40;
+        if (isHitEv) hCum += w; else aCum += w;
+        return {
+          homeCum: hCum, awayCum: aCum, kind: isHr ? 'goal' : (isHitEv ? 'slot' : 'shot'), isHome: isHitEv,
+          label: '#' + (i + 1),
+          tip: (h.b || 'Batter') + ' · ' + h.ev + ' · ' + h.dist + ' ft (' + h.mph + ' mph, LA ' + h.la + '°)',
+        };
+      });
+      window.__FIELD_GG.setSeries({
+        points: pts,
+        homeStroke: '#facc15', homeFill: 'rgba(250,204,21,0.22)',
+        awayStroke: '#94a3b8', awayFill: 'rgba(148,163,184,0.22)',
+        provHtml,
+        onJump: (i) => { st.idx = Math.max(0, Math.min(hitObjs.length - 1, i)); st.t = 0; st.switchAge = 0; },
+        statsAt: (idx) => {
+          const up = Math.min(hitObjs.length - 1, Math.max(0, idx));
+          let hr = 0, maxD = 0, maxEv = 0;
+          for (let i = 0; i <= up; i++) {
+            const h = hitObjs[i].h;
+            if (/home/i.test(h.ev || '')) hr++;
+            if ((h.dist || 0) > maxD) maxD = h.dist || 0;
+            if ((h.mph || 0) > maxEv) maxEv = h.mph || 0;
+          }
+          return {
+            leftHtml:
+              '<span><strong style="color:#facc15">' + hr + ' HR</strong> · ' + (up + 1) + ' BIP</span>' +
+              '<span>MAX ' + maxD + ' ft · ' + maxEv + ' mph EV</span>',
+          };
+        },
+      });
+    } else if (pitchObjs.length) {
+      let sCum = 0, bCum = 0;
+      const pts = pitchObjs.map((po, i) => {
+        const p = po.p;
+        const isWhf = /swinging|strikeout|whiff/i.test(p.res || '');
+        const isStr = isWhf || /called|foul|strike|out/i.test(p.res || '');
+        const w = (p.mph || 90) / 80;
+        if (isStr) sCum += w; else bCum += w;
+        return {
+          homeCum: sCum, awayCum: bCum, kind: isWhf ? 'goal' : (isStr ? 'save' : 'shot'), isHome: isStr,
+          label: 'P' + (i + 1),
+          tip: 'P' + (i + 1) + ' · ' + p.ty + ' ' + p.mph + ' mph · ' + p.res + ' (y0=' + Number(p.y0).toFixed(2) + 'ft)',
+        };
+      });
+      window.__FIELD_GG.setSeries({
+        points: pts,
+        homeStroke: '#38bdf8', homeFill: 'rgba(56,189,248,0.22)',
+        awayStroke: '#fb7185', awayFill: 'rgba(251,113,133,0.22)',
+        provHtml,
+        onJump: (i) => { st.idx = Math.max(0, Math.min(pitchObjs.length - 1, i)); st.t = 0; st.switchAge = 0; },
+        statsAt: (idx) => {
+          const up = Math.min(pitchObjs.length - 1, Math.max(0, idx));
+          let str = 0, csw = 0, ball = 0, sumV = 0;
+          for (let i = 0; i <= up; i++) {
+            const p = pitchObjs[i].p;
+            sumV += (+p.mph || 0);
+            if (/swinging|called|strikeout/i.test(p.res || '')) csw++;
+            if (/strike|swing|foul|out/i.test(p.res || '')) str++; else ball++;
+          }
+          const avgV = (sumV / Math.max(1, up + 1)).toFixed(1);
+          return {
+            leftHtml:
+              '<span><strong style="color:#38bdf8">STR ' + str + '</strong> (CSW ' + csw + ')</span>' +
+              '<span><strong style="color:#fb7185">BALL ' + ball + '</strong></span>' +
+              '<span class="gg-chip">AVG ' + avgV + ' mph</span>',
+          };
+        },
+      });
+    }
+  }
+
   updateBadges();
   setCamBtn('ump');
+  window.__FIELD_GG?.onViewChange((v) => setCamBtn(v === '2d' ? 'top' : 'ump'));
   requestAnimationFrame(tick);
   (async () => { await fetchSchedule(); await pollLive(); schedulePoll(); })();
   `;
@@ -445,6 +548,7 @@ function buildMlbLivePbr() {
     defaultBloom: 58,
     defaultDof: 44,
     enableRelayContext: true,
+    enableGameGraph: true,
     dataJson: JSON.stringify(data),
     sceneScript,
   });
