@@ -22,6 +22,35 @@
   gap: 2px;
 }
 
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.backendBadge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: var(--field-radius-sm);
+}
+
+.backendWebgl {
+  background: var(--field-ok-soft);
+  color: var(--field-ok);
+  border: 1px solid var(--field-ok-border);
+}
+
+.backendFallback {
+  background: var(--field-warn-soft);
+  color: var(--field-warn);
+  border: 1px solid var(--field-warn-border);
+}
+
 .label {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
@@ -220,6 +249,76 @@
   align-items: center;
   justify-content: center;
   margin: 0;
+}
+
+.storyBox {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.storyMoment,
+.storyRecap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: var(--field-radius-md);
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+}
+
+.storyMoment {
+  border-color: var(--field-accent-border);
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(10, 10, 10, 0.95));
+}
+
+.recapHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.storyTag {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--field-accent);
+}
+
+.recapSource {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  color: var(--field-text-muted);
+}
+
+.storyText {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--field-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.recapBody {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--field-text-secondary);
+}
+
+.recapMuted {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--field-text-muted);
+}
+
+.recapMuted code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  color: var(--field-text-secondary);
 }
 
 .sparkWrap {
