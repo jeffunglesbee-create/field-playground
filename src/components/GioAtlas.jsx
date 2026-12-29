@@ -147,8 +147,7 @@ export default function GioAtlas() {
         <div class={styles.gioForm}>
           <label>SPORT<select value={gioSport()} onChange={e=>setGioSport(e.currentTarget.value)}>{['nba','nhl','mlb','wnba','epl','mls','ucl','europa','conference','uclqual','europaqual','conferencequal','eflchamp','eflone','efltwo','eflcup','efltrophy','facup','laliga','seriea','bundesliga','ligue1','wc26','pga','afl','aflw','atp','wta','nfl','cfb','cbb'].map(x=><option value={x}>{x.toUpperCase()}</option>)}</select></label>
           <label>GAME DATE<input type="date" value={gioDate()} onInput={e=>setGioDate(e.currentTarget.value)}/></label>
-          <label>EVENT ID<input value={gioEvent()} onInput={e=>setGioEvent(e.currentTarget.value)} placeholder="ESPN event / slate ID / NHL game ID"/></label>
-          <label>SELECT FROM LOADED SLATE<select value={gioEvent()} onChange={e=>setGioEvent(e.currentTarget.value)}><option value="">Choose a game</option><For each={gioGames()}>{g=>{const id=String(g.espnEventId||g.nhleGameId||g.id||'');return <option value={id}>{g.away||g.awayTeam||'Away'} at {g.home||g.homeTeam||'Home'} · {g.score||g.status||id}</option>}}</For></select></label>
+          <label>SELECT EVENT<select aria-label="SELECT EVENT" value={gioEvent()} disabled={!gioGames().length} onChange={e=>setGioEvent(e.currentTarget.value)}><option value="">Choose a game from the loaded slate</option><For each={gioGames()}>{g=>{const id=String(g.espnEventId||g.nhleGameId||g.id||'');return <option value={id}>{g.away||g.awayTeam||'Away'} at {g.home||g.homeTeam||'Home'} · {g.score||g.status||id}</option>}}</For></select></label>
           <button class={styles.secondary} disabled={gioSlateBusy()} onClick={loadGioSlate}>{gioSlateBusy()?'Loading slate…':'Load relay slate'}</button>
           <button class={styles.primary} disabled={gioBusy()} onClick={loadGio}>{gioBusy()?'Reading relay…':'Fetch GIO ↗'}</button>
         </div>
@@ -220,7 +219,7 @@ export default function GioAtlas() {
         <p class={styles.gioIntro}>This page reads <code>/v2/gio/journalism</code>. Relay owns archive analysis, story-shape classification, team callbacks, beat threads, alternatives and claim receipts. ATLAS does not recompute or embellish those findings.</p>
         <div class={styles.journalismControls}>
           <div><b>Selected archive target</b><span>{gioSport().toUpperCase()} · {gioDate()} · {gioEvent()||'No event selected'}</span></div>
-          <button class={styles.primary} disabled={journalismBusy||!gioSport()||!gioDate()||!gioEvent()} onClick={loadGioJournalism}>{journalismBusy?'Loading archive…':'Load archive intelligence ↗'}</button>
+          <button class={styles.primary} disabled={journalismBusy()||!gioSport()||!gioDate()||!gioEvent()} onClick={loadGioJournalism}>{journalismBusy?'Loading archive…':'Load archive intelligence ↗'}</button>
           <button class={styles.secondary} onClick={()=>setTab('gio')}>Choose game in Live GIO</button>
         </div>
         <Show when={journalismError()}><div class={styles.journalismError}><b>Archive intelligence not available</b><span>{journalismError()}</span><small>The relay requires a matching finalized archive record. Live and pre-game records are not eligible.</small></div></Show>
