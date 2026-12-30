@@ -376,7 +376,7 @@ const SC = /*__SC_DATA__*/;
 
   const DEFAULT_CAM = { yaw: 0, pitch: 0.56, radius: 112, tx: 0, tz: 0 };
   const state = {
-    theme: 'evening', mode: 'timeline', playIdx: 1, eventT: 0, playing: true, loop: true, slowMo: true,
+    theme: 'evening', mode: 'timeline', playIdx: 1, eventT: 0, playing: true, loop: true, slowMo: true, speed: 1,
     polishV2: true, useHybrid: true, showNames: true, aspectMode: 'auto', camMode: 'broadcast', theater: false,
     totKitIdx: 0, bhaKitIdx: 0, lastGoalKey: null, shakeT: 0,
     ...DEFAULT_CAM, targetCam: null, rafId: null, timerId: null
@@ -1148,8 +1148,8 @@ ${rigAndBallChunk}
   if (MATCH.storyline) document.getElementById('storyline-text').textContent = MATCH.storyline;
   const discEl = document.getElementById('discipline-readout');
   if (discEl) {
-    const cardsHtml = (MATCH.cards || []).map(c => '<div><span style="color:#fbbf24;font-weight:700;">■ ' + c.min + ' ' + c.team + '</span> ' + c.player + '</div>').join('');
-    const subsHtml = (MATCH.subs || []).map(s => '<div><span style="color:#34d399;font-weight:700;">⇄ ' + s.min + ' ' + s.team + '</span> ' + s.on + ' <span style="opacity:0.7;">(for ' + s.off + ')</span></div>').join('');
+    const cardsHtml = (MATCH.cards || []).map(c => '<div><span style="color:#fbbf24;font-weight:700;">■</span> ' + (typeof c === 'string' ? c : (c.min + ' ' + c.team + ' ' + c.player)) + '</div>').join('');
+    const subsHtml = (MATCH.subs || []).map(s => '<div><span style="color:#34d399;font-weight:700;">⇄</span> ' + (typeof s === 'string' ? s : (s.min + ' ' + s.team + ' ' + s.on + ' (for ' + s.off + ')')) + '</div>').join('');
     discEl.innerHTML = cardsHtml + (subsHtml ? '<div style="margin-top:4px;padding-top:4px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:2px;">' + subsHtml + '</div>' : '');
   }
   document.querySelectorAll('.spd-btn').forEach(b => b.addEventListener('click', () => { state.speed = Number(b.dataset.spd); syncUI(); draw(0.016, 0.016); }));
