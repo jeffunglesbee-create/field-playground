@@ -1,0 +1,389 @@
+{
+  "schema": "field.anchored_facts.v1",
+  "briefType": "epl_match",
+  "phase": "post_match_final",
+  "source": {
+    "provider": "ESPN",
+    "eventId": "401879186",
+    "fixtureFile": "espn_epl_401879186.json",
+    "renderSource": "tottenham_brighton_broadcast_v2.html"
+  },
+  "honestyBoundary": {
+    "included": [
+      "verified boxscore",
+      "verified standings snapshot",
+      "verified key events & assists",
+      "verified yellows & substitutions",
+      "venue & attendance"
+    ],
+    "stripped": [
+      "sc_1886347_goal_chain.json (161 SkillCorner donor frames)",
+      "off-ball player (x, z) coordinates & Catmull-Rom trajectories",
+      "starter-rig proxy mapping for 75' Solanke and 79' Minteh"
+    ],
+    "answeringModelNote": "Drafted locally in prototype; NOT called through field-claude-proxy (no live X-FIELD-Model header)."
+  },
+  "match": {
+    "date": "2026-12-29",
+    "kickoffUtc": "2026-12-29T19:30Z",
+    "venue": "Tottenham Hotspur Stadium",
+    "city": "London",
+    "attendance": 61489,
+    "status": "Full Time",
+    "home": "Tottenham Hotspur",
+    "away": "Brighton & Hove Albion",
+    "score": {
+      "home": 1,
+      "away": 1,
+      "halfTime": "1–1"
+    },
+    "timeWindow": {
+      "kind": "FullTime",
+      "matchDate": "2026-12-29",
+      "eventId": "401879186"
+    }
+  },
+  "standings": {
+    "timeWindow": {
+      "kind": "AsOfStandings",
+      "league": "EPL",
+      "asOf": "2026-12-29T21:30Z",
+      "matchesPlayed": 18
+    },
+    "home": {
+      "team": "Tottenham Hotspur",
+      "rank": 11,
+      "gamesPlayed": 18,
+      "record": "6-6-6",
+      "points": 24,
+      "goalDiff": "+1",
+      "timeWindow": {
+        "kind": "AsOfStandings",
+        "league": "EPL",
+        "asOf": "2026-12-29T21:30Z",
+        "matchesPlayed": 18
+      }
+    },
+    "away": {
+      "team": "Brighton & Hove Albion",
+      "rank": 3,
+      "gamesPlayed": 18,
+      "record": "10-4-4",
+      "points": 34,
+      "goalDiff": "+25",
+      "timeWindow": {
+        "kind": "AsOfStandings",
+        "league": "EPL",
+        "asOf": "2026-12-29T21:30Z",
+        "matchesPlayed": 18
+      }
+    }
+  },
+  "facts": [
+    {
+      "id": "f_score",
+      "label": "Final score",
+      "value": "TOT 1–1 BHA (HT 1–1)",
+      "timeWindow": {
+        "kind": "FullTime",
+        "matchDate": "2026-12-29"
+      }
+    },
+    {
+      "id": "f_att",
+      "label": "Attendance",
+      "value": "61,489 at Tottenham Hotspur Stadium",
+      "timeWindow": {
+        "kind": "MatchDay",
+        "date": "2026-12-29"
+      }
+    },
+    {
+      "id": "f_poss",
+      "label": "Possession",
+      "value": "TOT 53.5% · BHA 46.5%",
+      "timeWindow": {
+        "kind": "FullTime",
+        "matchDate": "2026-12-29"
+      }
+    },
+    {
+      "id": "f_shots",
+      "label": "Shots (Saves)",
+      "value": "TOT 11 (4) · BHA 15 (2)",
+      "timeWindow": {
+        "kind": "FullTime",
+        "matchDate": "2026-12-29"
+      }
+    },
+    {
+      "id": "f_corners",
+      "label": "Corners",
+      "value": "TOT 3 · BHA 4",
+      "timeWindow": {
+        "kind": "FullTime",
+        "matchDate": "2026-12-29"
+      }
+    },
+    {
+      "id": "f_cards",
+      "label": "Yellow cards",
+      "value": "TOT 4 · BHA 4",
+      "timeWindow": {
+        "kind": "FullTime",
+        "matchDate": "2026-12-29"
+      }
+    }
+  ],
+  "keyMoments": [
+    {
+      "id": "tb1",
+      "minute": "2'",
+      "scoreAfter": "0–0",
+      "kind": "chance",
+      "team": "BHA",
+      "actor": "P. Gross",
+      "partner": "C. Andrés",
+      "phase": "Open Play",
+      "zone": "Center Box",
+      "body": "Right Foot",
+      "finish": "Missed Left",
+      "note": "2' — Attempt missed. Pascal Groß (BHA) right-footed shot from the center of the box misses narrowly to the left.",
+      "timeWindow": {
+        "kind": "MatchMinute",
+        "minute": "2'",
+        "eventId": "401879186"
+      }
+    },
+    {
+      "id": "tb2",
+      "minute": "4'",
+      "scoreAfter": "1–0",
+      "kind": "goal",
+      "team": "TOT",
+      "actor": "O. Marmoush",
+      "partner": "M. Tel",
+      "phase": "Open Play",
+      "zone": "Left Box",
+      "body": "Left Foot",
+      "finish": "Bottom-Right Corner",
+      "note": "4' — GOAL (1–0 TOT): Omar Marmoush finishes left-footed from the left side of the box into the bottom-right corner, assisted by Mathys Tel with a headed pass.",
+      "timeWindow": {
+        "kind": "MatchMinute",
+        "minute": "4'",
+        "eventId": "401879186"
+      }
+    },
+    {
+      "id": "tb3",
+      "minute": "23'",
+      "scoreAfter": "1–0",
+      "kind": "chance",
+      "team": "BHA",
+      "actor": "D. Gómez",
+      "partner": "J. Hadjam",
+      "phase": "Cross / Aerial",
+      "zone": "Center Box",
+      "body": "Header",
+      "finish": "Saved Top-Center",
+      "note": "23' — Diego Gómez (BHA) header from the center of the box is saved top-center by Antonín Kinsky, assisted by Jaouen Hadjam's cross.",
+      "timeWindow": {
+        "kind": "MatchMinute",
+        "minute": "23'",
+        "eventId": "401879186"
+      }
+    },
+    {
+      "id": "tb4",
+      "minute": "28'",
+      "scoreAfter": "1–0",
+      "kind": "chance",
+      "team": "BHA",
+      "actor": "J. Hinshelwood",
+      "partner": "F. Kadioglu",
+      "phase": "Open Play",
+      "zone": "Outside Box",
+      "body": "Right Foot",
+      "finish": "Saved Center",
+      "note": "28' — Jack Hinshelwood (BHA) right-footed effort from outside the box is saved center-goal by Kinsky (assisted by Kadıoğlu).",
+      "timeWindow": {
+        "kind": "MatchMinute",
+        "minute": "28'",
+        "eventId": "401879186"
+      }
+    },
+    {
+      "id": "tb5",
+      "minute": "33'",
+      "scoreAfter": "1–1",
+      "kind": "goal",
+      "team": "BHA",
+      "actor": "C. Kostoulas",
+      "partner": "P. Gross",
+      "phase": "Set Piece",
+      "zone": "6-Yard Box",
+      "body": "Right Volley",
+      "finish": "High Center",
+      "note": "33' — GOAL (1–1 BHA): Charalampos Kostoulas volleys right-footed from very close range into the high center of the goal, assisted by Pascal Groß from a set piece.",
+      "timeWindow": {
+        "kind": "MatchMinute",
+        "minute": "33'",
+        "eventId": "401879186"
+      }
+    },
+    {
+      "id": "tb6",
+      "minute": "36'",
+      "scoreAfter": "1–1",
+      "kind": "chance",
+      "team": "BHA",
+      "actor": "C. Kostoulas",
+      "partner": "D. Gómez",
+      "phase": "Open Play",
+      "zone": "Right Box",
+      "body": "Right Foot",
+      "finish": "Saved Top-Center",
+      "note": "36' — Kostoulas (BHA) right-footed shot from the right side of the box is saved top-center by Kinsky (assisted by Gómez).",
+      "timeWindow": {
+        "kind": "MatchMinute",
+        "minute": "36'",
+        "eventId": "401879186"
+      }
+    },
+    {
+      "id": "tb7",
+      "minute": "45'+2'",
+      "scoreAfter": "1–1",
+      "kind": "chance",
+      "team": "BHA",
+      "actor": "L. Vuskovic",
+      "partner": "P. Gross",
+      "phase": "Corner",
+      "zone": "Center Box",
+      "body": "Header / Left",
+      "finish": "Blocked / High",
+      "note": "45'+2' — Luka Vuskovic header blocked from Groß's cross; Diego Gómez fires the rebound high following the corner.",
+      "timeWindow": {
+        "kind": "MatchMinute",
+        "minute": "45'+2'",
+        "eventId": "401879186"
+      }
+    },
+    {
+      "id": "tb8",
+      "minute": "63'",
+      "scoreAfter": "1–1",
+      "kind": "chance",
+      "team": "TOT",
+      "actor": "L. Bergvall",
+      "partner": "O. Marmoush",
+      "phase": "Open Play",
+      "zone": "Center Box",
+      "body": "Right Foot",
+      "finish": "Saved Bottom-Left",
+      "note": "63' — Lucas Bergvall (TOT) right-footed shot from the center of the box is saved bottom-left by Bart Verbruggen.",
+      "timeWindow": {
+        "kind": "MatchMinute",
+        "minute": "63'",
+        "eventId": "401879186"
+      }
+    },
+    {
+      "id": "tb9",
+      "minute": "75'",
+      "scoreAfter": "1–1",
+      "kind": "chance",
+      "team": "TOT",
+      "actor": "D. Solanke (sub, 72')",
+      "partner": "P. Porro",
+      "phase": "Sub Impact",
+      "zone": "Right Box",
+      "body": "Right Foot",
+      "finish": "Saved Center",
+      "note": "75' — Dominic Solanke (sub for Marmoush, 72') fires from a difficult angle on the right; Verbruggen holds center-goal (assisted by Porro).",
+      "timeWindow": {
+        "kind": "MatchMinute",
+        "minute": "75'",
+        "eventId": "401879186"
+      }
+    },
+    {
+      "id": "tb10",
+      "minute": "79'",
+      "scoreAfter": "1–1",
+      "kind": "chance",
+      "team": "BHA",
+      "actor": "Y. Minteh (sub, 77')",
+      "partner": "C. Andrés",
+      "phase": "Sub Impact",
+      "zone": "Outside Box",
+      "body": "Left Foot",
+      "finish": "Saved Top-Center",
+      "note": "79' — Yankuba Minteh (sub for Gómez, 77') left-footed strike from outside the box is saved top-center by Kinsky (assisted by Chema Andrés).",
+      "timeWindow": {
+        "kind": "MatchMinute",
+        "minute": "79'",
+        "eventId": "401879186"
+      }
+    },
+    {
+      "id": "tb11",
+      "minute": "83'",
+      "scoreAfter": "1–1",
+      "kind": "post",
+      "team": "TOT",
+      "actor": "P. Porro",
+      "partner": "L. Bergvall",
+      "phase": "Open Play",
+      "zone": "Outside Box",
+      "body": "Right Foot",
+      "finish": "Left Post!",
+      "note": "83' — Pedro Porro (TOT) smashes a right-footed strike from outside the box against the left post! Nearest miss of the second half.",
+      "timeWindow": {
+        "kind": "MatchMinute",
+        "minute": "83'",
+        "eventId": "401879186"
+      }
+    },
+    {
+      "id": "tb12",
+      "minute": "89'",
+      "scoreAfter": "1–1",
+      "kind": "chance",
+      "team": "TOT",
+      "actor": "A. Gray",
+      "partner": "J. van Hecke",
+      "phase": "Late Pressure",
+      "zone": "Right Box",
+      "body": "Left Foot",
+      "finish": "Missed Left",
+      "note": "89' — Archie Gray (TOT) right-side box shot flashes wide to the left (assisted by Jan Paul van Hecke).",
+      "timeWindow": {
+        "kind": "MatchMinute",
+        "minute": "89'",
+        "eventId": "401879186"
+      }
+    }
+  ],
+  "discipline": {
+    "yellows": [
+      "21' C. Gallagher (TOT) — bad foul",
+      "38' O. Marmoush (TOT) · F. Kadıoğlu (BHA)",
+      "40' C. Kostoulas (BHA)",
+      "52' D. Gómez (BHA) — bad foul",
+      "80' J. Maddison (TOT) — bad foul",
+      "87' P. Porro (TOT) · 90'+2' M. Wieffer (BHA)"
+    ],
+    "subs": [
+      "45' TOT: Bentancur ↔ Gallagher",
+      "67–68' BHA: Ayari ↔ Hinshelwood, Wieffer ↔ De Cuyper",
+      "72–73' TOT: Solanke ↔ Marmoush, Maddison ↔ Bergvall, Williams-Barnett ↔ Tel",
+      "77' BHA: Costinha ↔ Kadıoğlu, Minteh ↔ Gómez",
+      "79' TOT: Senesi ↔ Robertson · 82' BHA: Rutter ↔ Kostoulas"
+    ],
+    "timeWindow": {
+      "kind": "FullTime",
+      "matchDate": "2026-12-29"
+    }
+  }
+}
