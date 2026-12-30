@@ -48,29 +48,47 @@ const MATCH = {
     ['Corners', 'TOT 3 · BHA 4'],
     ['Yellow Cards', 'TOT 4 · BHA 4']
   ],
+  storyline: "Early Marmoush strike (4') answered by Kostoulas' close-range set-piece volley (33'). Intense physical duel (8 yellows, 25 fouls) ended in dramatic fashion when Pedro Porro rattled the left post on 83' — points shared at N17.",
+  cards: [
+    "21' C. Gallagher (TOT) — bad foul",
+    "38' O. Marmoush (TOT) · F. Kadıoğlu (BHA)",
+    "40' C. Kostoulas (BHA)",
+    "52' D. Gómez (BHA) — bad foul",
+    "80' J. Maddison (TOT) — bad foul",
+    "87' P. Porro (TOT) · 90'+2' M. Wieffer (BHA)"
+  ],
+  subs: [
+    "45' TOT: Bentancur ↔ Gallagher",
+    "67–68' BHA: Ayari ↔ Hinshelwood, Wieffer ↔ De Cuyper",
+    "72–73' TOT: Solanke ↔ Marmoush, Maddison ↔ Bergvall, Williams-Barnett ↔ Tel",
+    "77' BHA: Costinha ↔ Kadıoğlu, Minteh ↔ Gómez",
+    "79' TOT: Senesi ↔ Robertson · 82' BHA: Rutter ↔ Kostoulas"
+  ],
   maxMin: 94,
   events: [
-    { id: 'tb1', min: 2, label: "2'", score: '0–0', kind: 'chance', side: 'away', title: 'Groß fires narrowly wide', note: "2' — Attempt missed. Pascal Groß (BHA) right-footed shot from the center of the box misses narrowly to the left.",
+    { id: 'tb1', min: 2, label: "2'", score: '0–0', kind: 'chance', side: 'away', title: 'Groß fires narrowly wide', phase: 'Open Play', zone: 'Center Box', body: 'Right Foot', finish: 'Missed Left', note: "2' — Attempt missed. Pascal Groß (BHA) right-footed shot from the center of the box misses narrowly to the left.",
       from: [-36, -2], to: [-50, 5.2], h: 1.0, chain: [[-18, 12], [-28, 6], [-36, -2]], actor: 'P. Gross', partner: 'C. Andrés', focusZ: 0 },
-    { id: 'tb2', min: 4, label: "4'", score: '1–0', kind: 'goal', side: 'home', title: 'Marmoush 1–0 (Tel)', note: "4' — GOAL (1–0 TOT): Omar Marmoush finishes left-footed from the left side of the box into the bottom-right corner, assisted by Mathys Tel with a headed pass.",
+    { id: 'tb2', min: 4, label: "4'", score: '1–0', kind: 'goal', side: 'home', title: 'Marmoush 1–0 (Tel)', phase: 'Open Play', zone: 'Left Box', body: 'Left Foot', finish: 'Bottom-Right Corner', note: "4' — GOAL (1–0 TOT): Omar Marmoush finishes left-footed from the left side of the box into the bottom-right corner, assisted by Mathys Tel with a headed pass.",
       from: [39, -11], to: [50, 3.2], h: 0.9, chain: [[14, -8], [28, -16], [42, -13], [39, -11]], actor: 'O. Marmoush', partner: 'M. Tel', focusZ: -8 },
-    { id: 'tb3', min: 23, label: "23'", score: '1–0', kind: 'chance', side: 'away', title: 'Gómez header saved (Kinsky)', note: "23' — Diego Gómez (BHA) header from the center of the box is saved top-center by Antonín Kinsky, assisted by Jaouen Hadjam's cross.",
+    { id: 'tb3', min: 23, label: "23'", score: '1–0', kind: 'chance', side: 'away', title: 'Gómez header saved (Kinsky)', phase: 'Cross / Aerial', zone: 'Center Box', body: 'Header', finish: 'Saved Top-Center', note: "23' — Diego Gómez (BHA) header from the center of the box is saved top-center by Antonín Kinsky, assisted by Jaouen Hadjam's cross.",
       from: [-39, 1], to: [-48.6, 0.2], h: 2.3, chain: [[-24, 24], [-40, 26], [-39, 1]], actor: 'D. Gómez', partner: 'J. Hadjam', focusZ: 2 },
-    { id: 'tb4', min: 28, label: "28'", score: '1–0', kind: 'chance', side: 'away', title: 'Hinshelwood forces save', note: "28' — Jack Hinshelwood (BHA) right-footed effort from outside the box is saved center-goal by Kinsky (assisted by Kadıoğlu).",
+    { id: 'tb4', min: 28, label: "28'", score: '1–0', kind: 'chance', side: 'away', title: 'Hinshelwood forces save', phase: 'Open Play', zone: 'Outside Box', body: 'Right Foot', finish: 'Saved Center', note: "28' — Jack Hinshelwood (BHA) right-footed effort from outside the box is saved center-goal by Kinsky (assisted by Kadıoğlu).",
       from: [-29, -8], to: [-48.6, -0.4], h: 1.5, chain: [[-18, -20], [-29, -8]], actor: 'J. Hinshelwood', partner: 'F. Kadioglu', focusZ: -4 },
-    { id: 'tb5', min: 33, label: "33'", score: '1–1', kind: 'goal', side: 'away', title: 'Kostoulas volley 1–1 (Groß)', note: "33' — GOAL (1–1 BHA): Charalampos Kostoulas volleys right-footed from very close range into the high center of the goal, assisted by Pascal Groß from a set piece.",
+    { id: 'tb5', min: 33, label: "33'", score: '1–1', kind: 'goal', side: 'away', title: 'Kostoulas volley 1–1 (Groß)', phase: 'Set Piece', zone: '6-Yard Box', body: 'Right Volley', finish: 'High Center', note: "33' — GOAL (1–1 BHA): Charalampos Kostoulas volleys right-footed from very close range into the high center of the goal, assisted by Pascal Groß from a set piece.",
       from: [-43.5, -2.5], to: [-50, 0.2], h: 2.2, chain: [[-48.5, -31], [-44, -10], [-43.5, -2.5]], actor: 'C. Kostoulas', partner: 'P. Gross', focusZ: -2, setPiece: true },
-    { id: 'tb6', min: 36, label: "36'", score: '1–1', kind: 'chance', side: 'away', title: 'Kostoulas denied by Kinsky', note: "36' — Kostoulas (BHA) right-footed shot from the right side of the box is saved top-center by Kinsky (assisted by Gómez).",
+    { id: 'tb6', min: 36, label: "36'", score: '1–1', kind: 'chance', side: 'away', title: 'Kostoulas denied by Kinsky', phase: 'Open Play', zone: 'Right Box', body: 'Right Foot', finish: 'Saved Top-Center', note: "36' — Kostoulas (BHA) right-footed shot from the right side of the box is saved top-center by Kinsky (assisted by Gómez).",
       from: [-37, 9], to: [-48.6, 0.6], h: 2.1, chain: [[-22, 16], [-37, 9]], actor: 'C. Kostoulas', partner: 'D. Gómez', focusZ: 4 },
-    { id: 'tb7', min: 63, label: "63'", score: '1–1', kind: 'chance', side: 'home', title: 'Bergvall denied low left', note: "63' — Lucas Bergvall (TOT) right-footed shot from the center of the box is saved bottom-left by Bart Verbruggen.",
+    { id: 'tb7', min: 45, label: "45'+2'", score: '1–1', kind: 'chance', side: 'away', title: 'Vuskovic header & Gómez over', phase: 'Corner', zone: 'Center Box', body: 'Header / Left', finish: 'Blocked / High', note: "45'+2' — Luka Vuskovic header blocked from Groß's cross; Diego Gómez fires the rebound high following the corner.",
+      from: [-38, 0], to: [-50, 1.4], h: 3.4, chain: [[-49, 31], [-41, 6], [-38, 0]], actor: 'L. Vuskovic', partner: 'P. Gross', focusZ: 0, setPiece: true },
+    { id: 'tb8', min: 63, label: "63'", score: '1–1', kind: 'chance', side: 'home', title: 'Bergvall denied low left', phase: 'Open Play', zone: 'Center Box', body: 'Right Foot', finish: 'Saved Bottom-Left', note: "63' — Lucas Bergvall (TOT) right-footed shot from the center of the box is saved bottom-left by Bart Verbruggen.",
       from: [37, -1], to: [48.6, -3.2], h: 0.7, chain: [[22, 4], [37, -1]], actor: 'L. Bergvall', partner: 'O. Marmoush', focusZ: 0 },
-    { id: 'tb8', min: 75, label: "75'", score: '1–1', kind: 'chance', side: 'home', title: 'Solanke tight-angle save', note: "75' — Dominic Solanke (sub for Marmoush) fires from a difficult angle on the right; Verbruggen holds center-goal (assisted by Porro).",
+    { id: 'tb9', min: 75, label: "75'", score: '1–1', kind: 'chance', side: 'home', title: 'Solanke tight-angle save', phase: 'Sub Impact', zone: 'Right Box', body: 'Right Foot', finish: 'Saved Center', note: "75' — Dominic Solanke (sub for Marmoush, 72') fires from a difficult angle on the right; Verbruggen holds center-goal (assisted by Porro).",
       from: [41, 12], to: [48.6, 0.4], h: 1.0, chain: [[26, 22], [41, 12]], actor: 'O. Marmoush', partner: 'P. Porro', focusZ: 6 },
-    { id: 'tb9', min: 79, label: "79'", score: '1–1', kind: 'chance', side: 'away', title: 'Minteh shot saved (Kinsky)', note: "79' — Yankuba Minteh (sub) left-footed strike from outside the box is saved top-center by Kinsky (assisted by Chema Andrés).",
+    { id: 'tb10', min: 79, label: "79'", score: '1–1', kind: 'chance', side: 'away', title: 'Minteh shot saved (Kinsky)', phase: 'Sub Impact', zone: 'Outside Box', body: 'Left Foot', finish: 'Saved Top-Center', note: "79' — Yankuba Minteh (sub for Gómez, 77') left-footed strike from outside the box is saved top-center by Kinsky (assisted by Chema Andrés).",
       from: [-27, -10], to: [-48.6, 0.3], h: 2.0, chain: [[-14, -6], [-27, -10]], actor: 'D. Gómez', partner: 'C. Andrés', focusZ: -4 },
-    { id: 'tb10', min: 83, label: "83'", score: '1–1', kind: 'post', side: 'home', title: 'Porro hits the left post!', note: "83' — Pedro Porro (TOT) smashes a right-footed strike from outside the box against the left post!",
+    { id: 'tb11', min: 83, label: "83'", score: '1–1', kind: 'post', side: 'home', title: 'Porro hits the left post!', phase: 'Open Play', zone: 'Outside Box', body: 'Right Foot', finish: 'Left Post!', note: "83' — Pedro Porro (TOT) smashes a right-footed strike from outside the box against the left post! Nearest miss of the second half.",
       from: [28, 10], to: [49.5, -4.5], h: 1.6, chain: [[14, 18], [28, 10]], actor: 'P. Porro', partner: 'L. Bergvall', focusZ: 4 },
-    { id: 'tb11', min: 89, label: "89'", score: '1–1', kind: 'chance', side: 'home', title: 'Gray flashes wide late', note: "89' — Archie Gray (TOT) right-footed shot from the right side of the box misses to the left (assisted by Jan Paul van Hecke).",
+    { id: 'tb12', min: 89, label: "89'", score: '1–1', kind: 'chance', side: 'home', title: 'Gray flashes wide late', phase: 'Late Pressure', zone: 'Right Box', body: 'Left Foot', finish: 'Missed Left', note: "89' — Archie Gray (TOT) right-side box shot flashes wide to the left (assisted by Jan Paul van Hecke).",
       from: [38, 10], to: [50, -5.2], h: 1.1, chain: [[20, 14], [38, 10]], actor: 'A. Gray', partner: 'J. van Hecke', focusZ: 4 }
   ]
 };
@@ -238,13 +256,21 @@ const html = `<!DOCTYPE html>
 
         <div class="scrubber-bar">
           <div class="scrubber-row">
-            <button id="play-btn" class="font-mono" style="font-weight:700;min-width:78px;padding:6px 10px;">Pause</button>
+            <button id="play-btn" class="font-mono" style="font-weight:700;min-width:74px;padding:6px 10px;">Pause</button>
+            <div class="seg" style="padding:2px;gap:2px;flex-shrink:0;" aria-label="Playback speed">
+              <button data-spd="0.25" class="spd-btn font-mono" style="font-size:10px;padding:3px 6px;border-color:transparent;">0.25×</button>
+              <button data-spd="0.35" class="spd-btn font-mono" style="font-size:10px;padding:3px 6px;border-color:transparent;">0.35×</button>
+              <button data-spd="0.5" class="spd-btn font-mono" style="font-size:10px;padding:3px 6px;border-color:transparent;">0.5×</button>
+              <button data-spd="1" class="spd-btn font-mono" style="font-size:10px;padding:3px 6px;border-color:transparent;">1×</button>
+              <button data-spd="2" class="spd-btn font-mono" style="font-size:10px;padding:3px 6px;border-color:transparent;">2×</button>
+            </div>
             <div style="flex:1;min-width:0;">
               <div id="timeline-pins"></div>
-              <div class="pin-labels"><span>1'</span><span>4' G</span><span>33' G</span><span>63'</span><span>83' POST</span><span>90+'</span></div>
+              <div class="pin-labels"><span>1'</span><span>4' G</span><span>33' G</span><span>45'</span><span>63'</span><span>83' POST</span><span>90+'</span></div>
             </div>
-            <span id="time-readout" class="font-mono mono-num" style="font-weight:700;width:40px;text-align:right;">4'</span>
+            <span id="time-readout" class="font-mono mono-num" style="font-weight:700;width:42px;text-align:right;">4'</span>
           </div>
+          <div id="ctx-strip" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;"></div>
           <div id="commentary" class="muted" style="font-size:12px;line-height:1.45;min-height:1.8em;"></div>
         </div>
       </div>
@@ -252,27 +278,30 @@ const html = `<!DOCTYPE html>
       <div id="side-col">
         <div class="side-card">
           <div class="side-hdr">
-            <span class="eyebrow font-mono">Pipeline &amp; Provenance</span>
+            <span class="eyebrow font-mono">Match Context &amp; Storyline</span>
             <span class="font-mono em" style="font-size:11px;">ESPN 401879186</span>
           </div>
-          <div style="display:flex;flex-direction:column;gap:6px;font-size:11.5px;line-height:1.45;">
-            <div><span class="font-mono em" style="font-weight:700;">ANCHORED (ESPN):</span> Verified 29 Dec 2026 match — goals (4' Marmoush, 33' Kostoulas), 83' Porro left post, key saves, real starting 22 &amp; jersey numbers.</div>
-            <div><span class="font-mono sk" style="font-weight:700;">OFF-BALL GRAFT:</span> ~18–20 off-ball players warped from real 10 Hz <strong>SkillCorner</strong> tracking (<code class="font-mono">1886347</code>), mirrored by attacking end &amp; Catmull-Rom smoothed.</div>
-            <div><span class="font-mono am" style="font-weight:700;">BROADCAST POLISH v2:</span> ACES tone mapping, subtle bloom, 24 KB procedural stadium IBL, selective PBR (turf dew sheen + grain bump, white goal posts), soft shadow map, floodlight haze, FXAA. <em>Skipped:</em> TAA, motion blur, SSR.</div>
+          <div id="storyline-text" style="font-size:11.5px;line-height:1.45;margin-bottom:8px;"></div>
+          <div style="display:flex;flex-direction:column;gap:5px;font-size:11px;line-height:1.4;padding-top:8px;border-top:1px solid var(--border);">
+            <div><span class="font-mono em" style="font-weight:700;">ANCHORED:</span> 12 key moments, 2 goals, 83' post hit, 8 yellows, 9 subs, real starting 22.</div>
+            <div><span class="font-mono sk" style="font-weight:700;">OFF-BALL GRAFT:</span> ~18–20 off-ball players warped from 10 Hz <strong>SkillCorner</strong> (<code class="font-mono">1886347</code>).</div>
+            <div><span class="font-mono am" style="font-weight:700;">POLISH v2:</span> ACES, bloom, 24 KB IBL, turf PBR, ESM shadows, haze, FXAA. <em>No TAA/blur/SSR.</em></div>
           </div>
           <div id="stats-grid" class="stats-grid"></div>
         </div>
 
         <div class="side-card-tight">
           <div style="padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-size:12px;">
-            <strong style="font-weight:600;">11 Key Moments (Whole 90')</strong>
+            <strong style="font-weight:600;">12 Key Moments (Whole 90')</strong>
             <span class="font-mono muted" style="font-size:11px;">Click to jump</span>
           </div>
           <div id="event-list"></div>
         </div>
 
-        <div class="side-card font-mono" style="font-size:11px;">
-          <div class="eyebrow" style="margin-bottom:6px;">Starters (22 on pitch)</div>
+        <div class="side-card font-mono" style="font-size:10.5px;">
+          <div class="eyebrow" style="margin-bottom:6px;">Discipline &amp; Substitutions</div>
+          <div id="discipline-readout" class="muted" style="display:flex;flex-direction:column;gap:3px;line-height:1.4;margin-bottom:8px;"></div>
+          <div class="eyebrow" style="margin-bottom:6px;padding-top:6px;border-top:1px solid var(--border);">Starters (22 on pitch)</div>
           <div id="roster-readout" class="muted" style="display:flex;flex-direction:column;gap:4px;line-height:1.45;"></div>
         </div>
       </div>
@@ -477,6 +506,96 @@ const SC = /*__SC_DATA__*/;
   makeSlab('bowlOuter', 132, 92, 4.0, -2.5, bowlMat);
   makeSlab('bowlMid', 120, 82, 2.8, -1.1, bowlRimMat);
   makeSlab('apron', 110, 74, 1.8, -0.04, apronMat);
+
+  // ── Multi-tier Tottenham Hotspur Stadium Stands & Fieldside Details ─
+  const crowdTex = new BABYLON.DynamicTexture('crowdTex', { width: 512, height: 128 }, scene, true);
+  {
+    const cg = crowdTex.getContext();
+    cg.fillStyle = '#0e192e'; cg.fillRect(0, 0, 512, 128);
+    // Horizontal seating tiers & aisle stripes
+    for (let row = 0; row < 12; row++) {
+      const y = row * 10.5;
+      cg.fillStyle = row % 2 === 0 ? '#162544' : '#111d36';
+      cg.fillRect(0, y, 512, 8);
+      // Matchday crowd dots (Lilywhite / navy / Brighton blue / warm skin tones)
+      for (let x = 0; x < 512; x += 6) {
+        if ((x + row * 17) % 64 < 6) continue; // concrete aisle gap
+        const seed = (x * 31 + row * 97) % 100;
+        cg.fillStyle = seed < 38 ? 'rgba(241,245,249,0.58)' : (seed < 62 ? 'rgba(30,58,138,0.65)' : (seed < 74 ? 'rgba(56,189,248,0.55)' : 'rgba(226,232,240,0.28)'));
+        cg.fillRect(x, y + 1, 4, 5);
+      }
+    }
+    crowdTex.update();
+  }
+  const standMat = new BABYLON.StandardMaterial('standMat', scene);
+  standMat.diffuseTexture = crowdTex; standMat.specularColor = new BABYLON.Color3(0.05, 0.05, 0.05);
+  const fasciaMat = new BABYLON.StandardMaterial('fasciaMat', scene);
+  fasciaMat.diffuseColor = c3('#132257'); fasciaMat.emissiveColor = c3('#1d4ed8'); fasciaMat.emissiveColor.scaleInPlace(0.35);
+
+  const adTex = new BABYLON.DynamicTexture('adTex', { width: 1024, height: 64 }, scene, true);
+  {
+    const ag = adTex.getContext();
+    ag.fillStyle = '#0c1836'; ag.fillRect(0, 0, 1024, 64);
+    ag.fillStyle = '#1e3a8a'; ag.fillRect(0, 0, 1024, 8); ag.fillRect(0, 56, 1024, 8);
+    ag.font = '800 28px ui-monospace, monospace'; ag.textAlign = 'center'; ag.textBaseline = 'middle';
+    const msgs = ['TOT 1–1 BHA', 'PREMIER LEAGUE', '29 DEC 2026', 'TO DARE IS TO DO', 'N17 · SPURS'];
+    msgs.forEach((m, i) => {
+      ag.fillStyle = i % 2 === 0 ? '#f8fafc' : '#38bdf8';
+      ag.fillText(m, (i + 0.5) * (1024 / msgs.length), 33);
+    });
+    adTex.update();
+  }
+  const adMat = new BABYLON.StandardMaterial('adMat', scene);
+  adMat.diffuseTexture = adTex; adMat.emissiveTexture = adTex; adMat.emissiveColor = c3('#60a5fa'); adMat.disableLighting = true;
+
+  const mkStandBank = (name, w, d, h, x, y, z, rotY = 0) => {
+    const m = BABYLON.MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, scene);
+    m.position.set(x, y, z); m.rotation.y = rotY; m.material = standMat; return m;
+  };
+  const mkRibbon = (name, w, h, d, x, y, z, mat) => {
+    const m = BABYLON.MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, scene);
+    m.position.set(x, y, z); m.material = mat; return m;
+  };
+
+  // Far touchline main stand (-Z) — lower + upper tier + glowing fascia
+  mkStandBank('stand_N_low', 120, 9, 7.5, 0, 3.6, -42);
+  mkRibbon('ribbon_N_mid', 120, 1.1, 0.8, 0, 7.8, -37.8, fasciaMat);
+  mkStandBank('stand_N_up', 124, 10, 9.0, 0, 12.2, -49.5);
+  mkRibbon('roof_N', 128, 1.0, 14, 0, 17.6, -46.5, bowlRimMat);
+
+  // Left & Right End Stands (TOT North End + BHA South End — South Stand taller single-tier wall feel)
+  mkStandBank('stand_W_low', 10, 82, 8.2, -60, 4.0, 0);
+  mkRibbon('ribbon_W', 0.8, 1.1, 82, -55.2, 8.4, 0, fasciaMat);
+  mkStandBank('stand_W_up', 10, 86, 10.5, -67.5, 13.0, 0);
+  mkRibbon('roof_W', 13, 1.0, 88, -64, 18.6, 0, bowlRimMat);
+
+  mkStandBank('stand_E_low', 10, 82, 8.5, 60, 4.1, 0);
+  mkRibbon('ribbon_E', 0.8, 1.1, 82, 55.2, 8.8, 0, fasciaMat);
+  mkStandBank('stand_E_up', 10, 86, 9.8, 67.5, 12.8, 0);
+  mkRibbon('roof_E', 13, 1.0, 88, 64, 18.2, 0, bowlRimMat);
+
+  // Low perimeter LED ad boards around far/left/right touchlines (keeps Broadcast view unobstructed)
+  mkRibbon('ad_N', 106, 1.6, 0.4, 0, 0.8, -35.8, adMat);
+  mkRibbon('ad_W', 0.4, 1.6, 70, -53.8, 0.8, 0, adMat);
+  mkRibbon('ad_E', 0.4, 1.6, 70, 53.8, 0.8, 0, adMat);
+
+  // Team dugouts / technical areas on the far touchline (-Z)
+  for (const [dx, nm] of [[-18, 'dugout_TOT'], [18, 'dugout_BHA']]) {
+    const canopy = BABYLON.MeshBuilder.CreateBox(nm, { width: 9.5, height: 2.3, depth: 2.6 }, scene);
+    canopy.position.set(dx, 1.15, -37.2);
+    const dm = new BABYLON.StandardMaterial(nm + 'm', scene);
+    dm.diffuseColor = c3('#1e293b'); dm.alpha = 0.72; canopy.material = dm;
+  }
+
+  // 4 Corner Floodlight Towers with glowing lamp banks (picks up ACES bloom!)
+  const lampBankMat = new BABYLON.StandardMaterial('lampBankMat', scene);
+  lampBankMat.diffuseColor = c3('#f8fafc'); lampBankMat.emissiveColor = c3('#e0f2fe'); lampBankMat.disableLighting = true;
+  for (const [lx, lz] of [[-58, -39], [58, -39], [-58, 36], [58, 36]]) {
+    const mast = BABYLON.MeshBuilder.CreateCylinder('mast_' + lx + '_' + lz, { height: 22, diameterTop: 0.7, diameterBottom: 1.1, tessellation: 8 }, scene);
+    mast.position.set(lx, 11, lz); mast.material = bowlRimMat;
+    const head = BABYLON.MeshBuilder.CreateBox('lh_' + lx + '_' + lz, { width: 4.8, height: 1.6, depth: 1.2 }, scene);
+    head.position.set(lx, 22.2, lz); head.lookAt(new BABYLON.Vector3(0, 0, 0)); head.material = lampBankMat;
+  }
 
   function drawPitchCanvas(tex, th) {
     const W = 2048, H = 1360;
@@ -922,7 +1041,25 @@ ${rigAndBallChunk}
     document.getElementById('commentary').textContent = ev.note;
     document.getElementById('time-readout').textContent = ev.label;
     document.getElementById('play-btn').textContent = state.playing ? 'Pause' : "Play 90'";
-    document.getElementById('slowmo-badge').style.opacity = inSlowMo ? '1' : '0';
+    const effDispSpeed = inSlowMo ? Math.min(state.speed, 0.35) : state.speed;
+    const smBadge = document.getElementById('slowmo-badge');
+    smBadge.textContent = 'SLOW-MO · ' + effDispSpeed + '×';
+    smBadge.style.opacity = (inSlowMo || state.speed < 1) ? '1' : '0';
+    const ctxStrip = document.getElementById('ctx-strip');
+    if (ctxStrip) {
+      const chip = (txt, bg, fg, bd) => '<span class="font-mono" style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:' + bg + ';color:' + fg + ';border:1px solid ' + bd + ';white-space:nowrap;">' + txt + '</span>';
+      const provChip = state.useHybrid
+        ? chip('SKILLCORNER GRAFT', 'rgba(56,189,248,0.14)', '#38bdf8', 'rgba(56,189,248,0.4)')
+        : chip('EVENT-ANCHORED', 'rgba(245,158,11,0.14)', '#f59e0b', 'rgba(245,158,11,0.4)');
+      const chips = [
+        ev.phase ? chip(ev.phase.toUpperCase(), 'rgba(148,163,184,0.12)', 'var(--fg)', 'var(--border)') : '',
+        ev.zone ? chip(ev.zone.toUpperCase(), 'rgba(148,163,184,0.10)', 'var(--muted)', 'var(--border)') : '',
+        ev.body ? chip(ev.body.toUpperCase(), 'rgba(16,185,129,0.12)', '#34d399', 'rgba(16,185,129,0.35)') : '',
+        ev.finish ? chip(ev.finish.toUpperCase(), ev.kind === 'goal' ? 'rgba(245,158,11,0.18)' : (ev.kind === 'post' ? 'rgba(244,63,94,0.18)' : 'rgba(148,163,184,0.12)'), ev.kind === 'goal' ? '#fbbf24' : (ev.kind === 'post' ? '#fb7185' : 'var(--fg)'), ev.kind === 'goal' ? 'rgba(245,158,11,0.45)' : (ev.kind === 'post' ? 'rgba(244,63,94,0.45)' : 'var(--border)')) : '',
+        provChip
+      ].filter(Boolean);
+      ctxStrip.innerHTML = chips.join('');
+    }
     document.getElementById('graft-text').textContent = state.useHybrid ? ('SKILLCORNER GRAFT · ' + pct + '% · f' + sc.frameNum + ' (' + (mirrorX>0?'+X':'−X') + ')') : 'EVENT ANCHORED ONLY';
     document.getElementById('graft-dot').style.background = state.useHybrid ? '#38bdf8' : '#f59e0b';
 
@@ -956,7 +1093,8 @@ ${rigAndBallChunk}
       if (state.shakeT > 0) state.shakeT = Math.max(0, state.shakeT - rawDt);
       const ev = curEv();
       const inSlow = state.slowMo && (ev.kind === 'goal' || ev.kind === 'post') && state.eventT >= 0.72 && state.eventT <= 0.96;
-      const dt = inSlow ? rawDt * 0.35 : rawDt;
+      const effSpeed = inSlow ? Math.min(state.speed, 0.35) : state.speed;
+      const dt = rawDt * effSpeed;
       let busy = false;
       if (state.playing) {
         state.eventT += dt / 3.8;
@@ -981,6 +1119,7 @@ ${rigAndBallChunk}
     const th = THEMES[state.theme];
     document.querySelectorAll('[data-theme-btn]').forEach(b => { const on = b.dataset.themeBtn === state.theme; b.style.background = on ? 'var(--primary)' : 'transparent'; b.style.color = on ? 'var(--primary-fg)' : 'var(--muted)'; b.style.borderColor = on ? 'var(--primary)' : 'transparent'; });
     document.querySelectorAll('.ar-btn').forEach(b => { const on = b.dataset.ar === state.aspectMode; b.style.background = on ? 'var(--primary)' : 'transparent'; b.style.color = on ? 'var(--primary-fg)' : 'var(--muted)'; });
+    document.querySelectorAll('.spd-btn').forEach(b => { const on = Number(b.dataset.spd) === state.speed; b.style.background = on ? '#d97706' : 'transparent'; b.style.color = on ? '#fff' : 'var(--muted)'; b.style.borderColor = on ? '#d97706' : 'transparent'; });
     document.querySelectorAll('.cam-btn').forEach(b => {
       const on = (b.dataset.cam === 'broadcast' && state.camMode === 'broadcast') || (b.dataset.cam === 'ball' && state.camMode === 'ball');
       b.style.background = on ? '#d97706' : 'transparent'; b.style.color = on ? '#fff' : ''; b.style.borderColor = on ? '#d97706' : '';
@@ -1006,6 +1145,14 @@ ${rigAndBallChunk}
   }
 
   document.getElementById('stats-grid').innerHTML = MATCH.stats.map(([k, v]) => '<div><div class="muted">' + k + '</div><div style="font-weight:600;margin-top:2px;">' + v + '</div></div>').join('');
+  if (MATCH.storyline) document.getElementById('storyline-text').textContent = MATCH.storyline;
+  const discEl = document.getElementById('discipline-readout');
+  if (discEl) {
+    const cardsHtml = (MATCH.cards || []).map(c => '<div><span style="color:#fbbf24;font-weight:700;">■ ' + c.min + ' ' + c.team + '</span> ' + c.player + '</div>').join('');
+    const subsHtml = (MATCH.subs || []).map(s => '<div><span style="color:#34d399;font-weight:700;">⇄ ' + s.min + ' ' + s.team + '</span> ' + s.on + ' <span style="opacity:0.7;">(for ' + s.off + ')</span></div>').join('');
+    discEl.innerHTML = cardsHtml + (subsHtml ? '<div style="margin-top:4px;padding-top:4px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:2px;">' + subsHtml + '</div>' : '');
+  }
+  document.querySelectorAll('.spd-btn').forEach(b => b.addEventListener('click', () => { state.speed = Number(b.dataset.spd); syncUI(); draw(0.016, 0.016); }));
   document.getElementById('event-list').innerHTML = MATCH.events.map((ev, i) =>
     '<button data-ev="' + i + '" class="ev-btn">' +
     '<div style="min-width:0;"><div style="font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + ev.title + '</div><div class="font-mono muted" style="font-size:11px;">' + ev.label + ' · ' + ev.score + ' · ' + MATCH[ev.side].short + '</div></div>' +
