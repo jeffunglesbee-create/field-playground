@@ -103,6 +103,35 @@
   border-color: var(--field-accent-border);
 }
 
+.packGroup {
+  display: inline-flex;
+  border: 1px solid var(--field-border);
+  border-radius: var(--field-radius-sm);
+  overflow: hidden;
+}
+
+.packBtn {
+  appearance: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--field-bg);
+  color: var(--field-text-secondary);
+  border: none;
+  border-right: 1px solid var(--field-border);
+  padding: 5px 8px;
+  cursor: pointer;
+}
+
+.packBtn:last-child {
+  border-right: none;
+}
+
+.packActive {
+  background: var(--field-accent-soft);
+  color: var(--field-accent);
+}
+
 .volWrap {
   display: inline-flex;
   align-items: center;

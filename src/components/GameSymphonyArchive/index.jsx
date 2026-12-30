@@ -2,7 +2,7 @@ import { For, Show, createMemo, createSignal, createResource, onCleanup } from '
 import { createStore, reconcile } from 'solid-js/store'
 import { dramaLeaderboard } from '../../data/relay'
 import { buildGameSymphony } from '../../data/gameSymphony'
-import { createCartoonSynth, CUE_TO_GESTURE } from '../../data/cartoonSynth'
+import { createCartoonSynth, CUE_TO_GESTURE, SOUND_PACKS, SOUND_PACK_META, loadSavedSoundPack, saveSoundPack } from '../../data/cartoonSynth'
 import { CUE_META, CUES } from '../../data/dramaCueEngine'
 import { safeResource } from '../../data/safeResource'
 import styles from './GameSymphonyArchive.module.css'
@@ -118,6 +118,7 @@ export function GameSymphonyArchive() {
   const [progress, setProgress] = createSignal(0) // 0..1
   const [speed, setSpeed] = createSignal(1)
   const [volume, setVolume] = createSignal(0.6)
+  const [pack, setPack] = createSignal(loadSavedSoundPack())
   const [selectedCue, setSelectedCue] = createSignal(null)
   const [playedCues, setPlayedCues] = createStore({})
   const [playError, setPlayError] = createSignal(null)
@@ -150,18 +151,23 @@ export function GameSymphonyArchive() {
 
   async function ensureSynth() {
     if (!synthApi) {
-      synthApi = await createCartoonSynth({ volume: volume() })
-    } else if (typeof synthApi.setMasterVol === 'function') {
-      synthApi.setMasterVol(volume())
+      synthApi = await createCartoonSynth({ volume: volume(), pack: pack() })
+    } else {
+      synthApi.setVolume?.(volume())
+      synthApi.setPack?.(pack())
     }
     return synthApi
   }
 
+  function handlePackChange(nextPack) {
+    setPack(nextPack)
+    saveSoundPack(nextPack)
+    synthApi?.setPack?.(nextPack)
+  }
+
   function handleVolumeChange(val) {
     setVolume(val)
-    if (synthApi && typeof synthApi.setMasterVol === 'function') {
-      synthApi.setMasterVol(val)
-    }
+    synthApi?.setVolume?.(val)
   }
 
   async function handlePlay(key, cues, durationMs = DEFAULT_DURATION_MS) {
@@ -363,6 +369,22 @@ export function GameSymphonyArchive() {
                       onClick={() => setSpeed(s)}
                     >
                       {s}×
+                    </button>
+                  )}
+                </For>
+              </div>
+
+              <div class={styles.speedGroup} role="group" aria-label="Sound pack">
+                <For each={SOUND_PACKS}>
+                  {p => (
+                    <button
+                      type="button"
+                      class={`${styles.speedBtn} ${pack() === p ? styles.speedActive : ''}`}
+                      aria-pressed={pack() === p}
+                      title={SOUND_PACK_META[p].desc}
+                      onClick={() => handlePackChange(p)}
+                    >
+                      {SOUND_PACK_META[p].label}
                     </button>
                   )}
                 </For>
