@@ -491,7 +491,7 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
     const heaves = pool.filter(r => r[F.made] === 0 && /heave/i.test(typeName(d, r))).length;
     if (heaves) {
       $('tallyNote').hidden = false;
-      $('tallyNote').textContent = 'Counts every attempt in ESPN\'s play-by-play, including ' + heaves + ' missed heave' + (heaves === 1 ? '' : 's') + '. ESPN\'s box score left missed heaves out in the 3 games checked on 31 Dec 2026, so its attempt totals can be lower by that many.';
+      $('tallyNote').textContent = 'Counts every attempt in ESPN\'s play-by-play, including ' + heaves + ' missed heave' + (heaves === 1 ? '' : 's') + '. ESPN\'s box score left missed heaves out in the 6 finished games checked on 31 Dec 2026, so its attempt totals can be lower by that many.';
     }
     for (const side of ['away', 'home']) {
       const mine = pool.filter(r => sideOf(r) === side);
