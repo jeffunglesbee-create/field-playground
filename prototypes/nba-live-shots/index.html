@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NBA live shots</title>
+<meta name="claude:search" content="A shot chart of one NBA game that fills in while the game is played: every field goal attempt is drawn on a half court where ESPN's play-by-play puts it, filled for a make and hollow for a miss, with the shooter, the shot type, the period and the clock. Read through your FIELD Handoff connector from the relay route /nba/live/shots about every 30 seconds; pick any game of yesterday, today or tomorrow.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: a scoreboard strip, then the court on the left with the tallies and the
+     newest attempts on the right; one column under 860px. The court surface and the
+     two series colours are the pair the palette check was run against. */
+  color-scheme: light;
+  --bg: #eef1f4;
+  --panel: #ffffff;
+  --court: #ffffff;
+  --ink: #14181d;
+  --dim: #56616d;
+  --line: #d3d9e0;
+  --court-line: #8f9aa6;
+  --away: #257de0;
+  --home: #f47230;
+  --live: #008a17;
+  --warn: #8a5a00;
+  --display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0e1012;
+    --panel: #191919;
+    --court: #191919;
+    --ink: #efefef;
+    --dim: #9c9c9c;
+    --line: #2f3338;
+    --court-line: #68717b;
+    --away: #338ced;
+    --home: #e76624;
+    --live: #0aac23;
+    --warn: #d28e05;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1012;
+  --panel: #191919;
+  --court: #191919;
+  --ink: #efefef;
+  --dim: #9c9c9c;
+  --line: #2f3338;
+  --court-line: #68717b;
+  --away: #338ced;
+  --home: #e76624;
+  --live: #0aac23;
+  --warn: #d28e05;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--body); }
+#app { max-width: 1120px; margin: 0 auto; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+h1 { margin: 0; font: 700 34px/1 var(--display); letter-spacing: .01em; text-transform: uppercase; text-wrap: balance; }
+.sub { margin: 4px 0 0; color: var(--dim); max-width: 62ch; }
+.pick { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dim); min-width: min(100%, 300px); }
+select { font: 500 14px var(--body); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; width: 100%; }
+select:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.board { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.team { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.team.home { justify-content: flex-end; }
+.abbr { font: 600 26px/1 var(--display); letter-spacing: .03em; }
+.score { font: 700 44px/1 var(--display); font-variant-numeric: tabular-nums; }
+.key { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.key.away { background: var(--away); }
+.key.home { background: var(--home); }
+.key.miss { background: var(--court); border: 2px solid; }
+.key.miss.away { border-color: var(--away); }
+.key.miss.home { border-color: var(--home); }
+.where { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+.mid { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.pill { font: 600 13px/1 var(--display); letter-spacing: .08em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); display: inline-flex; align-items: center; gap: 6px; }
+.pill.live { color: var(--ink); border-color: var(--live); }
+.pill.live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--live); }
+#detail { font-weight: 500; font-variant-numeric: tabular-nums; }
+#fresh { margin: 0; color: var(--dim); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+
+.notice { border: 1px solid var(--warn); border-left-width: 4px; border-radius: 6px; background: var(--panel); padding: 10px 12px; }
+.notice strong { display: block; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.fgroup { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fgroup > span { font-size: 12px; color: var(--dim); margin-right: 2px; }
+.chip { font: 500 13px var(--body); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+.chip:hover { border-color: var(--dim); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+figure { margin: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--dim); margin-bottom: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .key { width: 11px; height: 11px; }
+.courtbox { position: relative; }
+#court { display: block; width: 100%; height: auto; background: var(--court); touch-action: pan-y; }
+.cl { fill: none; stroke: var(--court-line); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.cl.dash { stroke-dasharray: 5 5; }
+.dot { vector-effect: non-scaling-stroke; stroke-width: 2px; }
+.dot.away.made { fill: var(--away); stroke: var(--court); }
+.dot.home.made { fill: var(--home); stroke: var(--court); }
+.dot.away.miss { fill: var(--court); fill-opacity: .8; stroke: var(--away); }
+.dot.home.miss { fill: var(--court); fill-opacity: .8; stroke: var(--home); }
+.dot.noteam.made { fill: var(--dim); stroke: var(--court); }
+.dot.noteam.miss { fill: var(--court); stroke: var(--dim); }
+.halo { fill: none; stroke: var(--ink); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.newest { animation: ping 1.8s ease-out 3; transform-box: fill-box; transform-origin: center; }
+@keyframes ping { 0% { transform: scale(.5); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .newest { animation: none; } }
+.dlabel { fill: var(--ink); font-family: var(--body); font-weight: 600; paint-order: stroke; stroke: var(--court); stroke-width: 3px; vector-effect: non-scaling-stroke; pointer-events: none; }
+.empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; pointer-events: none; }
+.empty p { margin: 0; max-width: 34ch; background: var(--court); padding: 8px 10px; border-radius: 6px; color: var(--dim); font-weight: 500; }
+.tip { position: absolute; z-index: 2; pointer-events: none; background: var(--ink); color: var(--panel); border-radius: 6px; padding: 7px 9px; font-size: 12.5px; line-height: 1.35; max-width: 220px; }
+.tip b { display: block; font-size: 13.5px; }
+figcaption { color: var(--dim); font-size: 12.5px; margin-top: 8px; }
+
+.side { display: flex; flex-direction: column; gap: 14px; }
+h2 { margin: 0 0 8px; font: 600 18px/1.1 var(--display); letter-spacing: .05em; text-transform: uppercase; }
+h2 small { font: 400 12.5px var(--body); letter-spacing: 0; text-transform: none; color: var(--dim); margin-left: 6px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 11.5px; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: .05em; }
+td.n, th.n { text-align: right; }
+tbody th { font-size: 14px; color: var(--ink); text-transform: none; letter-spacing: 0; }
+tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+.tname { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
+.pct { color: var(--dim); margin-left: 6px; }
+.recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.recent button { width: 100%; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 9px; align-items: center; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 7px 2px; cursor: pointer; }
+.recent li:last-child button { border-bottom: 0; }
+.recent button:hover { background: var(--bg); }
+.recent .what { min-width: 0; overflow-wrap: anywhere; }
+.recent .what b { font-weight: 600; }
+.recent .what span { color: var(--dim); }
+.recent .when { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.quiet { color: var(--dim); margin: 0; }
+#tallyNote { margin: 8px 0 0; font-size: 12.5px; white-space: normal; }
+
+details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); letter-spacing: .05em; text-transform: uppercase; }
+.scroll { overflow-x: auto; margin-top: 10px; }
+.about { color: var(--dim); font-size: 12.5px; max-width: 75ch; }
+.about p { margin: 0 0 6px; }
+
+@media (max-width: 860px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  h1 { font-size: 28px; }
+  .board { padding: 10px 12px; gap: 8px; }
+  .abbr { font-size: 21px; }
+  .score { font-size: 34px; }
+  .where { display: none; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div>
+      <h1>NBA live shots</h1>
+      <p class="sub">Every field goal attempt of one game, drawn where ESPN's play-by-play puts it. The page reads again about every 30 seconds.</p>
+    </div>
+    <label class="pick" for="game">Game
+      <select id="game"><option value="">Reading the games…</option></select>
+    </label>
+  </header>
+
+  <section class="board" aria-label="Score">
+    <div class="team away"><span class="key away"></span><div><div class="abbr" id="awayAbbr">Away</div><div class="where">Away</div></div><div class="score" id="awayScore">–</div></div>
+    <div class="mid"><span class="pill" id="pill">Waiting</span><span id="detail"></span></div>
+    <div class="team home"><div class="score" id="homeScore">–</div><div style="text-align:right"><div class="abbr" id="homeAbbr">Home</div><div class="where">Home</div></div><span class="key home"></span></div>
+  </section>
+  <p id="fresh" role="status">Nothing read yet.</p>
+
+  <div class="notice" id="notice" role="alert" hidden><strong id="noticeHead"></strong><span id="noticeBody"></span> <button type="button" class="chip" id="allow" hidden>Allow and read</button></div>
+
+  <div class="filters" aria-label="Filters">
+    <div class="fgroup" id="fTeam"><span>Team</span></div>
+    <div class="fgroup" id="fPeriod"><span>Period</span></div>
+    <div class="fgroup" id="fResult"><span>Result</span></div>
+  </div>
+
+  <main class="grid">
+    <figure class="card">
+      <div class="legend" id="legend"></div>
+      <div class="courtbox" id="courtbox">
+        <svg id="court" viewBox="-6 -6 512 482" role="img" aria-labelledby="courtTitle">
+          <title id="courtTitle">Half court with the basket at the top. Each field goal attempt is a dot.</title>
+          <g id="lines"></g>
+          <g id="dots"></g>
+          <g id="marks"></g>
+        </svg>
+        <div class="empty" id="empty"><p id="emptyText">Reading the relay…</p></div>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <figcaption id="courtNote">Basket at the top. Distances are in feet.</figcaption>
+    </figure>
+
+    <div class="side">
+      <section class="card">
+        <h2>Field goals <small id="tallyScope"></small></h2>
+        <table>
+          <thead><tr><th scope="col">Team</th><th scope="col" class="n">All</th><th scope="col" class="n">3-point</th><th scope="col" class="n">2-point</th></tr></thead>
+          <tbody id="tally"><tr><td colspan="4" class="quiet">No attempts read yet.</td></tr></tbody>
+        </table>
+        <p class="quiet" id="tallyNote" hidden></p>
+      </section>
+      <section class="card">
+        <h2>Newest attempts</h2>
+        <ol class="recent" id="recent"><li><p class="quiet">No attempts read yet.</p></li></ol>
+      </section>
+    </div>
+  </main>
+
+  <details class="card" id="tableView">
+    <summary id="tableSummary">All attempts as a table</summary>
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">Period</th><th scope="col">Clock</th><th scope="col">Team</th><th scope="col">Shooter</th><th scope="col">Shot</th><th scope="col" class="n">Worth</th><th scope="col">Result</th><th scope="col" class="n">x</th><th scope="col" class="n">y</th><th scope="col" class="n">Feet from basket</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </details>
+
+  <footer class="about">
+    <p><strong>Where the data comes from.</strong> ESPN's game summary, read by the FIELD relay route <code>/nba/live/shots</code> through your FIELD Handoff connector. The relay keeps ESPN's reply for 25 seconds, and this page asks again about every 30 seconds while it is visible.</p>
+    <p><strong>What is drawn.</strong> Field goal attempts only. ESPN gives free throws no court position, so they are not here. Both teams are drawn on one half court, with the basket at x 25, y 0, in feet. Which sideline is on the left is ESPN's choice and has not been checked against video. "Feet from basket" is worked out on this page from x and y.</p>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const SERVER = 'FIELD Handoff';
+  const TOOL = 'probe_relay_route';
+  const POLL_MS = 30000;
+  const SLATE_MS = 300000;
+  const RIM_X = 25, BASELINE_Y = -5.25, HALF_Y = 41.75, VIEW_W = 512;
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const F = { seq: 0, period: 1, clock: 2, home: 3, x: 4, y: 5, made: 6, points: 7, type: 8, shooter: 9 };
+
+  const $ = id => document.getElementById(id);
+  const state = {
+    mcp: undefined,            // undefined: not answered yet; null: unavailable
+    slate: {},                 // date -> games[]
+    slateError: null,
+    event: null,
+    picked: false,
+    data: null,                // the relay body, all pages joined
+    receivedAt: null,          // performance.now() when data arrived
+    error: null,
+    filters: { team: 'both', period: 'all', result: 'all' },
+    unwatch: null,
+    focusSeq: null,
+    lastNewest: null,
+  };
+
+  /* ---------- small helpers ---------- */
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const svg = (tag, attrs) => { const n = document.createElementNS(SVG_NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+  const X = x => x * 10;
+  const Y = y => (y - BASELINE_Y) * 10;
+  const periodName = p => p <= 4 ? 'Q' + p : (p === 5 ? 'OT' : (p - 4) + 'OT');
+  const etDate = back => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() - back * 86400000));
+  const localTime = iso => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''; };
+  const span = ms => {
+    const s = Math.max(0, Math.round(ms / 1000));
+    if (s < 90) return s + ' s';
+    if (s < 5400) return Math.round(s / 60) + ' min';
+    return Math.floor(s / 3600) + ' h ' + Math.round((s % 3600) / 60) + ' min';
+  };
+  const feet = r => (r[F.x] == null || r[F.y] == null) ? null : Math.round(Math.hypot(r[F.x] - RIM_X, r[F.y]));
+  const inFrame = r => r[F.x] != null && r[F.y] != null && r[F.x] >= 0 && r[F.x] <= 50 && r[F.y] >= BASELINE_Y && r[F.y] <= HALF_Y;
+  const sideOf = r => r[F.home] === 1 ? 'home' : (r[F.home] === 0 ? 'away' : 'noteam');
+
+  function problem(head, body) { const e = new Error(body); e.head = head; return e; }
+
+  /* The connector answers {target, status, contentType, bodyBytes, body}; body is the relay's own text. */
+  function relayBody(result) {
+    let env = result ? result.payload : null;
+    if (env == null && result && Array.isArray(result.content)) { const block = result.content.find(c => c && c.type === 'text'); env = block ? block.text : null; }
+    if (typeof env === 'string') {
+      try { env = JSON.parse(env); } catch (e) { throw problem('The connector did not return a relay reply.', env.slice(0, 180)); }
+    }
+    if (!env || typeof env !== 'object' || typeof env.status !== 'number') throw problem('The connector did not return a relay reply.', 'Its answer had no status.');
+    if (env.status !== 200) {
+      let said = '';
+      try { const b = JSON.parse(env.body); said = b && (b.error || b.message) ? String(b.error || b.message) : ''; } catch (e) { said = ''; }
+      throw problem('The relay answered ' + env.status + '.', said || 'No reason was given.');
+    }
+    if (typeof env.body !== 'string') throw problem('The connector did not return a relay reply.', 'Its answer had no body.');
+    if (/\n…\[truncated \d+ bytes\]$/.test(env.body)) throw problem('The connector cut the relay reply.', 'It was ' + env.bodyBytes + ' characters, and the connector passes 12,000.');
+    try { return JSON.parse(env.body); }
+    catch (e) { throw problem('The relay reply could not be read.', 'It was not JSON.'); }
+  }
+
+  function connectorProblem(err) {
+    const code = err && err.code ? err.code : 'unknown';
+    const said = err && err.message ? String(err.message).slice(0, 200) : '';
+    switch (code) {
+      case 'server_not_connected':
+      case 'server_not_found':
+        return problem('The FIELD Handoff connector is not connected for you.', 'Add it in your claude.ai connector settings, then reload this page.');
+      case 'needs_reauth':
+        return problem('The FIELD Handoff connector needs you to sign in again.', 'Reconnect it in your claude.ai connector settings, then reload this page.');
+      case 'approval_required':
+      case 'consent_required': {
+        const e = problem('This page needs your approval to read the relay.', 'Choose "Allow and read", then allow FIELD Handoff when Claude asks.');
+        e.needsApproval = true; return e;
+      }
+      case 'not_granted':
+        return problem('This page has not been allowed to use the connector.', 'Allow FIELD Handoff for this page, then reload it.');
+      case 'blocked_by_policy':
+      case 'capability_disabled':
+      case 'capability_removed':
+      case 'not_in_manifest':
+        return problem('Connector calls are switched off for this page.', said || code);
+      case 'rate_limited':
+        return problem('Too many reads just now.', 'The page will try again at the next 30 second read.');
+      case 'tool_error':
+        return problem('The connector refused the read.', /allow-list/i.test(said) ? 'The route /nba/live/shots is not on the relay\'s allow-list yet, which means the relay version that adds it is not deployed.' : (said || 'No reason was given.'));
+      case 'user_changed':
+        return problem('A different account is signed in.', 'Reload this page.');
+      default:
+        return problem('The read did not finish (' + code + ').', (said ? said + ' ' : '') + 'The page keeps what it last read and tries again at the next read.');
+    }
+  }
+
+  /* ---------- court ---------- */
+  function drawCourt() {
+    const g = $('lines');
+    const add = (tag, attrs, cls) => g.appendChild(svg(tag, Object.assign({ class: cls || 'cl' }, attrs)));
+    add('rect', { x: X(0), y: Y(BASELINE_Y), width: 500, height: Y(HALF_Y) - Y(BASELINE_Y) });
+    add('rect', { x: X(17), y: Y(BASELINE_Y), width: 160, height: Y(13.75) - Y(BASELINE_Y) });
+    add('line', { x1: X(22), y1: Y(-1.25), x2: X(28), y2: Y(-1.25) });
+    add('circle', { cx: X(RIM_X), cy: Y(0), r: 7.5 });
+    add('path', { d: `M ${X(21)} ${Y(0)} A 40 40 0 0 0 ${X(29)} ${Y(0)}` });
+    add('path', { d: `M ${X(19)} ${Y(13.75)} A 60 60 0 0 0 ${X(31)} ${Y(13.75)}` });
+    add('path', { d: `M ${X(19)} ${Y(13.75)} A 60 60 0 0 1 ${X(31)} ${Y(13.75)}` }, 'cl dash');
+    const cornerY = Math.sqrt(23.75 * 23.75 - 22 * 22);
+    add('path', { d: `M ${X(3)} ${Y(BASELINE_Y)} L ${X(3)} ${Y(cornerY)} A 237.5 237.5 0 0 0 ${X(47)} ${Y(cornerY)} L ${X(47)} ${Y(BASELINE_Y)}` });
+    add('path', { d: `M ${X(19)} ${Y(HALF_Y)} A 60 60 0 0 1 ${X(31)} ${Y(HALF_Y)}` });
+  }
+
+  /* ---------- derived views ---------- */
+  function shownShots() {
+    const d = state.data;
+    if (!d) return [];
+    const f = state.filters;
+    return d.shots.filter(r =>
+      (f.team === 'both' || sideOf(r) === f.team) &&
+      (f.period === 'all' || r[F.period] === f.period) &&
+      (f.result === 'all' || (f.result === 'made') === (r[F.made] === 1)));
+  }
+  const shooterName = (d, r) => { const p = r[F.shooter] == null ? null : d.players[r[F.shooter]]; return p && p.name ? p.name : 'Shooter not named'; };
+  const typeName = (d, r) => { const t = r[F.type] == null ? null : d.types[r[F.type]]; return t || 'Shot'; };
+  const teamAbbr = (d, r) => r[F.home] === 1 ? d.home.abbr : (r[F.home] === 0 ? d.away.abbr : 'Team not given');
+  const resultWord = r => (r[F.made] === 1 ? 'Made' : 'Missed') + ' ' + r[F.points] + '-pointer';
+
+  /* ---------- rendering ---------- */
+  function chips(hostId, key, options) {
+    const host = $(hostId);
+    while (host.children.length > 1) host.removeChild(host.lastChild);
+    for (const [value, label] of options) {
+      const b = el('button', 'chip', label);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(state.filters[key] === value));
+      b.addEventListener('click', () => { state.filters[key] = value; render(); });
+      host.appendChild(b);
+    }
+  }
+
+  function renderBoard() {
+    const d = state.data;
+    const game = currentGame();
+    $('awayAbbr').textContent = d ? d.away.abbr : (game ? game.away.abbr : 'Away');
+    $('homeAbbr').textContent = d ? d.home.abbr : (game ? game.home.abbr : 'Home');
+    $('awayScore').textContent = d && d.away.score != null ? d.away.score : '–';
+    $('homeScore').textContent = d && d.home.score != null ? d.home.score : '–';
+    const pill = $('pill');
+    const st = d ? d.state : null;
+    pill.className = 'pill' + (st === 'in' ? ' live' : '');
+    pill.textContent = st === 'in' ? 'Live' : st === 'post' ? 'Final' : st === 'pre' ? 'Not started' : (d ? String(d.status || 'Unknown') : 'Waiting');
+    let detail = '';
+    if (d) detail = st === 'pre' && game ? 'Tip-off ' + localTime(game.start) + ' your time' : (st === 'post' ? '' : String(d.detail || ''));
+    $('detail').textContent = detail;
+  }
+
+  function renderFresh() {
+    const d = state.data, node = $('fresh');
+    if (state.mcp === null) { node.textContent = 'Not reading: the connector is not available here.'; return; }
+    if (!d || state.receivedAt == null) { node.textContent = state.event ? 'Reading the relay…' : 'Nothing read yet.'; return; }
+    const since = performance.now() - state.receivedAt;
+    const parts = ['Read ' + span(since) + ' ago'];
+    if (d.latest && d.latest.wallclock) {
+      const lag = Date.parse(d.servedAt) - Date.parse(d.latest.wallclock);
+      if (Number.isFinite(lag)) parts.push((d.state === 'in' ? 'ESPN\'s newest play was ' : 'ESPN\'s last play was ') + span(lag + since) + ' ago');
+    } else if (d.state === 'pre') parts.push('ESPN has no plays for this game yet');
+    parts.push(d.shotsInFeed + ' field goal attempt' + (d.shotsInFeed === 1 ? '' : 's') + ' in the feed');
+    node.textContent = parts.join(' · ') + '.';
+  }
+
+  function renderNotice() {
+    const n = $('notice');
+    const e = state.error || (state.mcp === null ? problem('This page cannot reach the relay here.', 'It reads through your FIELD Handoff connector, which is only available when you open the page in claude.ai, signed in, with that connector added.') : null) || state.slateError;
+    if (!e) { n.hidden = true; $('allow').hidden = true; return; }
+    n.hidden = false;
+    $('noticeHead').textContent = e.head || 'Something went wrong.';
+    $('noticeBody').textContent = e.message || '';
+    $('allow').hidden = !e.needsApproval;
+  }
+
+  function dotRadius() { const w = $('court').clientWidth || 560; return VIEW_W / w; }
+
+  function renderCourt(shots) {
+    const d = state.data, dots = $('dots'), marks = $('marks');
+    dots.textContent = ''; marks.textContent = '';
+    const u = dotRadius();
+    const drawn = shots.filter(inFrame);
+    for (const r of drawn) {
+      dots.appendChild(svg('circle', { class: 'dot ' + sideOf(r) + (r[F.made] === 1 ? ' made' : ' miss'), cx: X(r[F.x]), cy: Y(r[F.y]), r: (r[F.made] === 1 ? 4.6 : 4) * u }));
+    }
+    const newest = drawn.length ? drawn[drawn.length - 1] : null;
+    const focus = state.focusSeq == null ? null : drawn.find(r => r[F.seq] === state.focusSeq);
+    const mark = focus || newest;
+    if (mark && d) {
+      const fresh = !focus && state.lastNewest !== null && state.lastNewest !== mark[F.seq];
+      marks.appendChild(svg('circle', { class: 'halo' + (fresh ? ' newest' : ''), cx: X(mark[F.x]), cy: Y(mark[F.y]), r: 10 * u }));
+      const label = shooterName(d, mark) + (focus ? '' : ' · newest');
+      const right = X(mark[F.x]) + (14 + label.length * 6.8) * u <= 498;
+      const t = svg('text', { class: 'dlabel', x: X(mark[F.x]) + (right ? 14 : -14) * u, y: Y(mark[F.y]) + 4 * u, 'text-anchor': right ? 'start' : 'end', 'font-size': 12 * u });
+      t.textContent = label;
+      marks.appendChild(t);
+    }
+    if (!focus) state.lastNewest = newest ? newest[F.seq] : state.lastNewest;
+
+    const empty = $('empty');
+    let msg = '';
+    if (state.mcp === null) msg = 'Open this page in claude.ai with the FIELD Handoff connector to see shots.';
+    else if (!state.event) msg = state.mcp === undefined ? 'Waiting for the connector…' : 'Pick a game.';
+    else if (!d) msg = state.error ? 'No shots to show. The reason is above the court.' : 'Reading the relay…';
+    else if (d.state === 'pre' && !d.shots.length) msg = 'The game has not started. Attempts appear here once ESPN reports them.';
+    else if (!d.shots.length) msg = 'ESPN reports no field goal attempts for this game.';
+    else if (!drawn.length) msg = 'No attempts match these filters.';
+    empty.hidden = !msg;
+    $('emptyText').textContent = msg;
+
+    const out = shots.length - drawn.length;
+    const noPos = shots.filter(r => r[F.x] == null || r[F.y] == null).length;
+    const bits = ['Basket at the top. ' + drawn.length + ' of ' + shots.length + ' attempts drawn.'];
+    if (out - noPos > 0) bits.push((out - noPos) + ' from beyond half court ' + (out - noPos === 1 ? 'is' : 'are') + ' in the table only.');
+    if (noPos > 0) bits.push(noPos + ' with no position from ESPN ' + (noPos === 1 ? 'is' : 'are') + ' in the table only.');
+    if (d && d.incomplete) bits.push('Not every page of attempts could be read this time.');
+    $('courtNote').textContent = bits.join(' ');
+  }
+
+  function renderLegend() {
+    const d = state.data, host = $('legend');
+    host.textContent = '';
+    const a = d ? d.away.abbr : 'Away', h = d ? d.home.abbr : 'Home';
+    for (const [cls, label] of [['key away', a + ' made'], ['key miss away', a + ' missed'], ['key home', h + ' made'], ['key miss home', h + ' missed']]) {
+      const s = el('span'); s.appendChild(el('i', cls)); s.appendChild(document.createTextNode(label)); host.appendChild(s);
+    }
+  }
+
+  function renderTally() {
+    const d = state.data, body = $('tally');
+    const p = state.filters.period;
+    $('tallyScope').textContent = p === 'all' ? 'whole game so far' : periodName(p) + ' only';
+    body.textContent = '';
+    $('tallyNote').hidden = true;
+    if (!d || !d.shots.length) { const tr = el('tr'); const td = el('td', 'quiet', 'No attempts read yet.'); td.colSpan = 4; tr.appendChild(td); body.appendChild(tr); return; }
+    const pool = d.shots.filter(r => p === 'all' || r[F.period] === p);
+    const heaves = pool.filter(r => r[F.made] === 0 && /heave/i.test(typeName(d, r))).length;
+    if (heaves) {
+      $('tallyNote').hidden = false;
+      $('tallyNote').textContent = 'Counts every attempt in ESPN\'s play-by-play, including ' + heaves + ' missed heave' + (heaves === 1 ? '' : 's') + '. ESPN\'s box score left missed heaves out in the 3 games checked on 31 Dec 2026, so its attempt totals can be lower by that many.';
+    }
+    for (const side of ['away', 'home']) {
+      const mine = pool.filter(r => sideOf(r) === side);
+      const cell = rows => { const m = rows.filter(r => r[F.made] === 1).length; const td = el('td', 'n', m + '/' + rows.length); if (rows.length) td.appendChild(el('span', 'pct', Math.round(100 * m / rows.length) + '%')); return td; };
+      const tr = el('tr');
+      const th = el('th'); th.scope = 'row';
+      const name = el('span', 'tname'); name.appendChild(el('i', 'key ' + side)); name.appendChild(document.createTextNode(d[side].abbr)); th.appendChild(name);
+      tr.appendChild(th);
+      tr.appendChild(cell(mine));
+      tr.appendChild(cell(mine.filter(r => r[F.points] === 3)));
+      tr.appendChild(cell(mine.filter(r => r[F.points] === 2)));
+      body.appendChild(tr);
+    }
+  }
+
+  function renderRecent(shots) {
+    const d = state.data, host = $('recent');
+    host.textContent = '';
+    if (!d || !shots.length) { const li = el('li'); li.appendChild(el('p', 'quiet', d && d.shots.length ? 'No attempts match these filters.' : 'No attempts read yet.')); host.appendChild(li); return; }
+    for (const r of shots.slice(-8).reverse()) {
+      const li = el('li'), b = el('button');
+      b.type = 'button';
+      const side = sideOf(r);
+      b.appendChild(el('i', 'key ' + (r[F.made] === 1 ? '' : 'miss ') + (side === 'noteam' ? '' : side)));
+      const what = el('span', 'what');
+      what.appendChild(el('b', null, shooterName(d, r)));
+      const ft = feet(r);
+      what.appendChild(el('span', null, ' ' + resultWord(r).toLowerCase() + ', ' + typeName(d, r).toLowerCase() + (ft == null ? '' : ', ' + ft + ' ft')));
+      b.appendChild(what);
+      b.appendChild(el('span', 'when', teamAbbr(d, r) + ' · ' + periodName(r[F.period]) + ' ' + r[F.clock]));
+      const on = () => { state.focusSeq = r[F.seq]; renderCourt(shownShots()); };
+      const off = () => { if (state.focusSeq === r[F.seq]) { state.focusSeq = null; renderCourt(shownShots()); } };
+      b.addEventListener('pointerenter', on); b.addEventListener('focus', on);
+      b.addEventListener('pointerleave', off); b.addEventListener('blur', off);
+      li.appendChild(b); host.appendChild(li);
+    }
+  }
+
+  function renderTable(shots) {
+    const d = state.data, body = $('rows');
+    $('tableSummary').textContent = 'All attempts as a table (' + shots.length + ')';
+    body.textContent = '';
+    if (!d) return;
+    for (const r of shots.slice().reverse()) {
+      const tr = el('tr');
+      const ft = feet(r);
+      const cells = [[periodName(r[F.period])], [r[F.clock]], [teamAbbr(d, r)], [shooterName(d, r)], [typeName(d, r)], [r[F.points], 'n'], [r[F.made] === 1 ? 'Made' : 'Missed'], [r[F.x] == null ? 'none' : r[F.x], 'n'], [r[F.y] == null ? 'none' : r[F.y], 'n'], [ft == null ? 'none' : ft, 'n']];
+      for (const [text, cls] of cells) tr.appendChild(el('td', cls || null, String(text)));
+      body.appendChild(tr);
+    }
+  }
+
+  function renderFilters() {
+    const d = state.data;
+    chips('fTeam', 'team', [['both', 'Both'], ['away', d ? d.away.abbr : 'Away'], ['home', d ? d.home.abbr : 'Home']]);
+    const periods = d ? [...new Set(d.shots.map(r => r[F.period]))].sort((a, b) => a - b) : [];
+    if (state.filters.period !== 'all' && !periods.includes(state.filters.period)) state.filters.period = 'all';
+    chips('fPeriod', 'period', [['all', 'All']].concat(periods.map(p => [p, periodName(p)])));
+    chips('fResult', 'result', [['all', 'All'], ['made', 'Made'], ['missed', 'Missed']]);
+  }
+
+  function render() {
+    const shots = shownShots();
+    renderBoard(); renderFresh(); renderNotice(); renderFilters(); renderLegend();
+    renderCourt(shots); renderTally(); renderRecent(shots); renderTable(shots);
+  }
+
+  /* ---------- hover ---------- */
+  function wireHover() {
+    const box = $('courtbox'), court = $('court'), tip = $('tip');
+    const hide = () => { tip.hidden = true; if (state.focusSeq != null) { state.focusSeq = null; renderCourt(shownShots()); } };
+    court.addEventListener('pointerleave', hide);
+    const show = ev => {
+      const d = state.data; if (!d) return;
+      const rect = court.getBoundingClientRect();
+      const k = VIEW_W / rect.width;
+      const px = (ev.clientX - rect.left) * k - 6, py = (ev.clientY - rect.top) * k - 6;
+      let best = null, bestD = 16 * k;
+      for (const r of shownShots()) {
+        if (!inFrame(r)) continue;
+        const dist = Math.hypot(X(r[F.x]) - px, Y(r[F.y]) - py);
+        if (dist <= bestD) { best = r; bestD = dist; }
+      }
+      if (!best) { hide(); return; }
+      if (state.focusSeq !== best[F.seq]) { state.focusSeq = best[F.seq]; renderCourt(shownShots()); }
+      tip.textContent = '';
+      tip.appendChild(el('b', null, resultWord(best)));
+      tip.appendChild(el('div', null, shooterName(d, best) + ' · ' + teamAbbr(d, best)));
+      tip.appendChild(el('div', null, typeName(d, best)));
+      const ft = feet(best);
+      tip.appendChild(el('div', null, periodName(best[F.period]) + ' ' + best[F.clock] + (ft == null ? '' : ' · ' + ft + ' ft from the basket')));
+      tip.hidden = false;
+      const bw = box.clientWidth, tw = tip.offsetWidth, th = tip.offsetHeight;
+      let left = ev.clientX - rect.left + 14, top = ev.clientY - rect.top + 14;
+      if (left + tw > bw) left = Math.max(0, ev.clientX - rect.left - tw - 14);
+      if (top + th > box.clientHeight) top = Math.max(0, ev.clientY - rect.top - th - 14);
+      tip.style.left = left + 'px'; tip.style.top = top + 'px';
+    };
+    court.addEventListener('pointermove', show);
+    court.addEventListener('pointerdown', show);
+  }
+
+  /* ---------- games ---------- */
+  function allGames() {
+    const seen = new Set(), out = [];
+    for (const date of Object.keys(state.slate).sort().reverse()) for (const g of state.slate[date]) {
+      if (!g || !g.espnEventId || seen.has(g.espnEventId)) continue;
+      seen.add(g.espnEventId); out.push(Object.assign({ slateDate: date }, g));
+    }
+    return out;
+  }
+  const currentGame = () => allGames().find(g => g.espnEventId === state.event) || null;
+
+  function defaultGame(games) {
+    const byStart = (a, b) => Date.parse(a.start) - Date.parse(b.start);
+    const live = games.filter(g => g.state === 'live').sort(byStart);
+    if (live.length) return live[0];
+    const pre = games.filter(g => g.state === 'pre').sort(byStart);
+    const done = games.filter(g => g.state === 'final').sort(byStart).reverse();
+    if (pre.length && Date.parse(pre[0].start) - Date.now() < 3600000) return pre[0];
+    return done[0] || pre[0] || null;
+  }
+
+  function renderPicker() {
+    const sel = $('game'), games = allGames();
+    sel.textContent = '';
+    if (!games.length) { sel.appendChild(new Option(state.mcp === null ? 'No connector here' : (state.slateError ? 'The game list could not be read' : 'Reading the games…'), '')); return; }
+    const word = { live: 'live', pre: 'not started', final: 'final' };
+    for (const date of [...new Set(games.map(g => g.slateDate))]) {
+      const grp = document.createElement('optgroup');
+      grp.label = new Date(date + 'T12:00:00Z').toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+      for (const g of games.filter(x => x.slateDate === date).sort((a, b) => Date.parse(a.start) - Date.parse(b.start))) {
+        const label = g.away.abbr + ' at ' + g.home.abbr + ' · ' + localTime(g.start) + ' · ' + (word[g.state] || String(g.state));
+        grp.appendChild(new Option(label, g.espnEventId));
+      }
+      sel.appendChild(grp);
+    }
+    if (state.event) sel.value = state.event;
+  }
+
+  function onSlate(date, result) {
+    try {
+      const body = relayBody(result);
+      state.slate[date] = Array.isArray(body.games) ? body.games : [];
+      state.slateError = null;
+    } catch (e) { state.slateError = e; }
+    const games = allGames();
+    if (!state.picked) {
+      const pick = defaultGame(games);
+      if (pick && pick.espnEventId !== state.event) follow(pick.espnEventId);
+    }
+    renderPicker(); render();
+  }
+
+  /* ---------- reading shots ---------- */
+  function follow(event) {
+    if (state.unwatch) { state.unwatch(); state.unwatch = null; }
+    state.event = event; state.data = null; state.receivedAt = null; state.error = null; state.focusSeq = null; state.lastNewest = null;
+    state.filters.period = 'all';
+    if (!event || !state.mcp) { render(); return; }
+    state.unwatch = state.mcp.watchTool(SERVER, TOOL, { route: '/nba/live/shots?event=' + event }, ev => {
+      if (state.event !== event) return;
+      if (ev.type === 'error') { state.error = connectorProblem(ev.error); render(); return; }
+      onShots(event, ev.result);
+    }, { cache: { staleTime: 0, gcTime: 300000 }, refetchInterval: POLL_MS });
+    render();
+  }
+
+  async function onShots(event, result) {
+    let body;
+    try { body = relayBody(result); } catch (e) { state.error = e; render(); return; }
+    if (!body || !Array.isArray(body.shots)) { state.error = problem('The relay reply was not a shots reply.', 'It had no list of shots.'); render(); return; }
+    let shots = body.shots.slice(), more = body.more === true, incomplete = false, pages = 0;
+    while (more && pages++ < 8) {
+      try {
+        const next = relayBody(await state.mcp.callTool(SERVER, TOOL, { route: '/nba/live/shots?event=' + event + '&from=' + shots.length }, { cache: false }));
+        if (state.event !== event) return;
+        if (!Array.isArray(next.shots) || !next.shots.length) { incomplete = next.more === true; break; }
+        shots = shots.concat(next.shots); more = next.more === true;
+      } catch (e) { incomplete = true; break; }
+    }
+    if (more && pages > 8) incomplete = true;
+    if (state.event !== event) return;
+    state.data = Object.assign({}, body, { shots, incomplete });
+    state.receivedAt = performance.now();
+    state.error = null;
+    render();
+  }
+
+  /* A watch never asks the viewer for approval; one callTool behind a click does. */
+  async function readOnce() {
+    if (!state.mcp) return;
+    const dates = [etDate(-1), etDate(0), etDate(1)];
+    try {
+      if (!state.event) { for (const date of dates) onSlate(date, await state.mcp.callTool(SERVER, TOOL, { route: '/v2/games?sport=nba&date=' + date })); }
+      else { const event = state.event; const result = await state.mcp.callTool(SERVER, TOOL, { route: '/nba/live/shots?event=' + event }); if (state.event === event) await onShots(event, result); }
+      state.slateError = null;
+    } catch (e) { const p = connectorProblem(e); if (state.event) state.error = p; else state.slateError = p; }
+    renderPicker(); render();
+  }
+
+  /* ---------- start ---------- */
+  drawCourt();
+  wireHover();
+  $('game').addEventListener('change', ev => { if (ev.target.value) { state.picked = true; follow(ev.target.value); } });
+  $('allow').addEventListener('click', readOnce);
+  setInterval(renderFresh, 1000);
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => renderCourt(shownShots())).observe($('court'));
+  renderPicker(); render();
+
+  const start = async () => {
+    let mcp = null;
+    try { mcp = window.claude && typeof window.claude.use === 'function' ? await window.claude.use('mcp') : null; } catch (e) { mcp = null; }
+    state.mcp = mcp || null;
+    if (!state.mcp) { renderPicker(); render(); return; }
+    for (const date of [etDate(-1), etDate(0), etDate(1)]) {
+      state.mcp.watchTool(SERVER, TOOL, { route: '/v2/games?sport=nba&date=' + date }, ev => {
+        if (ev.type === 'error') { state.slateError = connectorProblem(ev.error); renderPicker(); render(); return; }
+        onSlate(date, ev.result);
+      }, { cache: { staleTime: 0, gcTime: 600000 }, refetchInterval: SLATE_MS });
+    }
+    render();
+  };
+  start();
+})();
+</script>
+</body>
+</html>
