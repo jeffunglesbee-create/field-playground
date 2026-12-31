@@ -308,7 +308,10 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
     catch (e) { throw problem('The relay reply could not be read.', 'It was not JSON.'); }
   }
 
-  function connectorProblem(err) {
+  /* Codes that mean this viewer may not read at all: what was shown as live is taken down. */
+  const DENIED = new Set(['approval_required', 'consent_required', 'not_granted', 'needs_reauth', 'server_not_connected', 'server_not_found', 'selection_required', 'not_in_manifest', 'blocked_by_policy', 'capability_disabled', 'capability_removed', 'user_changed']);
+  function connectorProblem(err) { const e = describeProblem(err); e.denied = DENIED.has(err && err.code); return e; }
+  function describeProblem(err) {
     const code = err && err.code ? err.code : 'unknown';
     const said = err && err.message ? String(err.message).slice(0, 200) : '';
     switch (code) {
@@ -651,7 +654,7 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
     if (!event || !state.mcp) { render(); return; }
     state.unwatch = state.mcp.watchTool(SERVER, TOOL, { route: '/nba/live/shots?event=' + event }, ev => {
       if (state.event !== event) return;
-      if (ev.type === 'error') { state.error = connectorProblem(ev.error); render(); return; }
+      if (ev.type === 'error') { state.error = connectorProblem(ev.error); if (state.error.denied) { state.data = null; state.receivedAt = null; } render(); return; }
       onShots(event, ev.result);
     }, { cache: { staleTime: 0, gcTime: 300000 }, refetchInterval: POLL_MS });
     render();
