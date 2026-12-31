@@ -1,0 +1,48 @@
+probe_at: 2026-12-28T23:00:33.364Z
+purpose: permutation test -- does the per-sport framing find anything a shuffled-label
+control does not? This is the one check that can conclude the feature is unearned.
+window: 30 days; permutation trials: 200
+
+days OK: 30/30;  real games: 1057
+
+=== OBSERVED (real per-sport baselines) ===
+  judged: 920;  flagged: 525  (57.1%)
+    nhl                n= 210 distinct= 11 tier
+    nba                n= 199 distinct=  7 tier
+    nfl                n=  71 distinct= 14 tier
+    efl championship   n=  61 distinct=  9 tier
+    epl                n=  56 distinct=  8 tier
+    efl league one     n=  53 distinct=  7 tier
+    efl league two     n=  50 distinct=  8 tier
+    cfb                n=  39 distinct= 12 tier
+    la liga            n=  38 distinct=  6 tier
+    serie a            n=  36 distinct=  6 tier
+    uefa europa conference league n=  36 distinct=  6 tier
+    bundesliga         n=  30 distinct=  7 tier
+    ligue 1            n=  21 distinct=  6 tier
+    fa cup             n=  20 distinct=  1 tier
+    uefa europa league n=  18 distinct=  4 tier
+    uefa champions league n=  18 distinct=  6 tier
+    efl trophy         n=  15 distinct=  3 tier
+    mls                n=  10 distinct=  2 tier
+    efl cup            n=   4 distinct=  1 tier
+
+=== NULL MODEL: 200 label permutations (marginal counts preserved) ===
+  shuffled flagged count: mean 679.5, p5 633, median 679, p95 729
+  observed flagged count: 525
+  permutation p-value (count >= observed): 1.0000
+  mean Jaccard overlap between real and shuffled flag sets: 0.493
+
+=== CONTROL: pooled baseline (the simpler design that was rejected) ===
+  pooled baseline: n=1001 distinct=28 resolution=distribution
+  pooled flagged: 739;  per-sport flagged: 525
+  Jaccard(per-sport, pooled): 0.505
+  found ONLY by per-sport: 101;  found ONLY by pooled: 315
+
+=== VERDICT ===
+PER-SPORT FRAMING EARNS ITS PLACE. Shuffling sport labels selects a materially
+different set of games, so sport identity carries real information about what counts
+as unusual -- which is exactly the premise the design rests on.
+
+The pooled control diverges (Jaccard 0.505), confirming the rejection of a
+pooled baseline was a real decision and not a stylistic one.

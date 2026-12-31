@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validateGioV1, fetchGioV1, fetchGioSlate, buildEvidenceLedger, buildEvidenceBrief, buildGioComparison } from '../src/gio-client.js'
+import { validateGioV1, fetchGioV1, fetchGioSlate, buildEvidenceLedger, buildEvidenceBrief, buildGioComparison, fetchGioJournalism } from '../src/gio-client.js'
 
 const sample = {
   schema:'field.gio.v1', id:'espn:123', sport:'nba', league:'NBA', state:'final',
@@ -50,6 +50,21 @@ test('reports relay errors and rejects malformed query',async()=>{
 test('fetches a relay slate and validates the games collection',async()=>{ const result=await fetchGioSlate({sport:'nba',date:'2026-12-22',baseUrl:'https://relay.test/',fetchImpl:async url=>{assert.ok(url.includes('/v2/games?'));return new Response(JSON.stringify({games:[{id:'espn:123'}]}),{status:200})}});assert.equal(result.games.length,1);assert.equal(result.games[0].id,'espn:123') })
 test('rejects an invalid relay slate shape',async()=>{await assert.rejects(()=>fetchGioSlate({sport:'nba',date:'2026-12-22',baseUrl:'https://relay.test',fetchImpl:async()=>new Response(JSON.stringify({events:[]}),{status:200})}),/no games array/)})
 
+
+
+test('fetches and validates the relay-owned archive journalism contract',async()=>{
+  const payload={schema:'field.gio.journalism.v1',gameId:'archive:123',sport:'epl',league:'Premier League',date:'2026-12-28',home:'Liverpool',away:'Everton',score:{home:2,away:0},storyShape:{label:'Routine hold'},archiveWindow:{games:40,label:'40 archived Premier League games'},brief:{text:'Liverpool controlled the match.',numeralCount:0,numeralBudget:3,clauses:[{id:'c1',role:'lead',text:'Liverpool controlled the match.',receipt:{claimKind:'measured',facts:[{statement:'Final score',sources:[{provider:'field_archive',from:'D1 regular_season_games',field:'home_score,away_score'}]}],alternatives:[],limits:[]}}]},beatNotebook:[],callback:null,teamCallbacks:[],actorMemory:[],analyses:{outlier:{status:'insufficient'},rematch:{status:'not_found'},delivery:{status:'insufficient'},process:{status:'not_applicable'}},provenance:{assembledAt:'2026-12-29T00:00:00Z',sources:{archive:'ok'}}}
+  let called=''
+  const result=await fetchGioJournalism({sport:'epl',date:'2026-12-28',event:'123',baseUrl:'https://relay.test/',fetchImpl:async url=>{called=url;return new Response(JSON.stringify(payload),{status:200})}})
+  assert.match(called,/\/v2\/gio\/journalism\?/)
+  assert.equal(result.data.schema,'field.gio.journalism.v1')
+  assert.equal(result.data.brief.clauses[0].receipt.facts[0].sources[0].provider,'field_archive')
+})
+test('rejects malformed and non-final archive journalism responses',async()=>{
+  await assert.rejects(()=>fetchGioJournalism({sport:'epl',date:'bad',event:'123'}),/Enter sport/)
+  await assert.rejects(()=>fetchGioJournalism({sport:'epl',date:'2026-12-28',event:'123',baseUrl:'https://relay.test',fetchImpl:async()=>new Response(JSON.stringify({error:'game not finalized in the archive'}),{status:404})}),/game not finalized/)
+  await assert.rejects(()=>fetchGioJournalism({sport:'epl',date:'2026-12-28',event:'123',baseUrl:'https://relay.test',fetchImpl:async()=>new Response(JSON.stringify({schema:'wrong'}),{status:200})}),/Unsupported GIO journalism schema/)
+})
 
 test('compares only same-league records and preserves explicit metric basis',()=>{
   const second={...sample,id:'espn:456',competitors:{away:{name:'Miami Heat',score:91},home:{name:'Boston Celtics',score:108}},leaders:[{category:'points',player:'Player A',displayValue:'31'}]}

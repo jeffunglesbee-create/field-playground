@@ -90,9 +90,9 @@
   <div class="wrap">
     <header>
       <div>
-        <div class="eyebrow">field-playground · review/3d-renders · Babylon.js 9.40 WebGPU + Three.js</div>
+        <div class="eyebrow">field-playground · review/3d-renders · WebGL2 Broadcast PBR + Babylon.js 9.40 WebGPU</div>
         <h1>FIELD 3D Replay Renders — Review Gallery</h1>
-        <p class="sub">Curated set leaning toward the latest WebGPU builds (smoothed pooled rigs, Catmull-Rom 10 Hz splines, kit palettes, honest-absence provenance badges). Click any card to open the standalone HTML replay directly.</p>
+        <p class="sub">Curated set of zero-dependency WebGL2 Broadcast PBR showcases (10 Hz optical + event/ballistics/data-sculpture architectures) and WebGPU full-squad builds with honest-absence provenance badges. Click any card to open directly.</p>
       </div>
       <div class="eyebrow">Docs: <a href="REVIEW.md" style="color:var(--accent);text-decoration:none;">REVIEW.md</a> · <a href="HANDOFF-FRANKENSTEIN-CLAUDE-CODE.md" style="color:var(--accent);text-decoration:none;">Handoff</a></div>
     </header>
@@ -100,12 +100,15 @@
     <div class="filters" role="group" aria-label="Filter by sport">
       <button class="pill active" data-filter="all">All</button>
       <button class="pill" data-filter="soccer">Soccer</button>
-      <button class="pill" data-filter="nhl">NHL</button>
+      <button class="pill" data-filter="mlb">MLB</button>
       <button class="pill" data-filter="nba">NBA</button>
       <button class="pill" data-filter="nfl">NFL</button>
+      <button class="pill" data-filter="nhl">NHL</button>
+      <button class="pill" data-filter="tennis">Tennis</button>
+      <button class="pill" data-filter="golf">Golf</button>
     </div>
 
-    <div class="section-title">Featured — Most Recent WebGPU Renders</div>
+    <div class="section-title">Featured — Broadcast PBR &amp; Latest WebGPU Renders</div>
     <div id="featured" class="grid"></div>
 
     <details>
@@ -121,6 +124,123 @@
 
   <script>
     const FEATURED = [
+      {
+        file: 'nhl_live_relay_pbr.html',
+        sport: 'nhl',
+        badge: 'LIVE RELAY · /nhl/*',
+        badgeCls: 'b-measured',
+        title: 'NHL Live Relay (PHI 4–1 BOS) — Broadcast PBR',
+        desc: 'Routes official api-web.nhle.com play-by-play through field-relay-nba (/nhl/*, solving CORS) with 16-bone GPU-skinned skaters + butterfly goalie, glossy icy rink PBR, TD Garden animated crowd, Telephoto DoF, pptReplayUrl flags, and Direct CORS diagnostic toggle.',
+        engine: 'WebGL2 PBR · 103 KB'
+      },
+      {
+        file: 'nba_live_relay_pbr.html',
+        sport: 'nba',
+        badge: 'LIVE RELAY · ESPN',
+        badgeCls: 'b-measured',
+        title: 'NBA Live Relay (IND @ UTAH 12/26) — Broadcast PBR',
+        desc: '5v5 16-bone GPU-skinned players on reflective varnished maple hardwood wired to Relay /espn-summary (25s TTL), Relay WS, or Direct ESPN. Real Dec 26 shot coords with automatic sentinel filtering (64 period-end coords stripped), Delta Center crowd, and Shot Barrage mode.',
+        engine: 'WebGL2 PBR · 98 KB'
+      },
+      {
+        file: 'nfl_live_relay_pbr.html',
+        sport: 'nfl',
+        badge: 'LIVE RELAY · ESPN',
+        badgeCls: 'b-measured',
+        title: 'NFL Live Relay (CIN @ IND 12/26) — Broadcast PBR',
+        desc: '8 cleanly separated Z-lane drive ribbons with 16-bone GPU-skinned QB/RB/WR/DB skill players (helmets + shoulder pads) wired to Relay /espn-summary (25s TTL), Relay WS, or Direct ESPN. Real Dec 26 live drives with timeout/warning cleanup and night stadium crowd.',
+        engine: 'WebGL2 PBR · 96 KB'
+      },
+      {
+        file: 'mlb_live_statcast_pbr.html',
+        sport: 'mlb',
+        badge: 'STATCAST · v1.1 LIVE',
+        badgeCls: 'b-measured',
+        title: 'MLB Live Statcast v1.1 (MIL @ TB 849804) — Broadcast PBR',
+        desc: '16-bone GPU-skinned pitcher, batter (grip-locked maple bat), catcher & 7 fielders with exact 9-parameter Statcast pitch tunnel (Peralta vs Chourio) and top 6 batted-ball arcs incl. Y. Díaz 413 ft / 111.4 mph Double. Uses Direct statsapi v1.1 (CORS *) + Relay Savant R2, flagging the v1 404 catch.',
+        engine: 'WebGL2 PBR · 97 KB'
+      },
+      {
+        file: 'soccer_live_feed_pbr.html',
+        sport: 'soccer',
+        badge: 'LIVE RELAY · SOCCER',
+        badgeCls: 'b-measured',
+        title: 'Live Soccer Feed (Relay / BSD / ESPN) — Broadcast PBR',
+        desc: 'Zero-dependency WebGL2 Broadcast PBR with 16-bone GPU-skinned players and Relay /espn-summary | Relay /bsd/* (+token) | Relay WS | Direct ESPN transport switcher across 7 leagues. Dynamic team kits, crowd & LED boards, auto-cut to new shots, and baked TOT 1–0 BOU fallback.',
+        engine: 'WebGL2 PBR · 123 KB'
+      },
+      {
+        file: 'tottenham_bournemouth_pbr.html',
+        sport: 'soccer',
+        badge: 'BOXING DAY · 12/26',
+        badgeCls: 'b-measured',
+        title: 'Tottenham 1–0 Bournemouth — Boxing Day 12/26 (Broadcast PBR)',
+        desc: 'Real Dec 26, 2026 PL MW17 events at Tottenham Hotspur Stadium (8°C rain): Maddison 12\' rebound winner, Kinský\'s 3 MOTM saves (8.4), Solanke\'s 90+4\' overhead kick off the post, 16-bone GPU-skinned players, animated South Stand crowd + flashes, Telephoto DoF, and Split A/B.',
+        engine: 'WebGL2 PBR · 109 KB'
+      },
+      {
+        file: 'auckland_jets_broadcast_pbr.html',
+        sport: 'soccer',
+        badge: 'BROADCAST PBR · 10 Hz',
+        badgeCls: 'b-measured',
+        title: 'Auckland FC 2–0 Newcastle Jets — Broadcast PBR (83\')',
+        desc: 'Zero-dependency WebGL2 Broadcast PBR on real 10 Hz SkillCorner optical tracking (161 frames, all 22 16-bone GPU-skinned players + diving GK + 3D ball). Animated Go Media Stadium crowd + HDR camera flashes, Telephoto Depth-of-Field bokeh, GGX + IBL + 2048px PCF shadows, rippling net, and live Split A/B wipe.',
+        engine: 'WebGL2 PBR · 149 KB'
+      },
+      {
+        file: 'mlb_statcast_ballistics_pbr.html',
+        sport: 'mlb',
+        badge: 'STATCAST MODEL',
+        badgeCls: 'b-hybrid',
+        title: 'MLB Statcast Pitch Tunneling & 438ft HR Ballistics — PBR',
+        desc: 'Non-10Hz ballistic theater with 16-bone GPU-skinned pitcher, batter (grip-locked maple bat), catcher & fielders, animated ballpark crowd with camera flashes, Telephoto Depth-of-Field bokeh, 4-pitch simultaneous tunnel (23.8 ft split), 438ft HR arc, and Split A/B.',
+        engine: 'WebGL2 PBR · 103 KB'
+      },
+      {
+        file: 'nba_hardwood_shot_barrage_pbr.html',
+        sport: 'nba',
+        badge: 'SHOTS: MEASURED',
+        badgeCls: 'b-measured',
+        title: 'Knicks @ Cavaliers — Reflective Hardwood Shot Barrage (PBR)',
+        desc: '15 real ESPN shot coordinates (NYK @ CLE) with 10 16-bone GPU-skinned players (shooter jumping at measured ESPN coord + closeout defender), animated Rocket Arena crowd + camera flashes, Telephoto DoF bokeh, varnished maple reflections, and Split A/B.',
+        engine: 'WebGL2 PBR · 103 KB'
+      },
+      {
+        file: 'soccer_goalmouth_xg_telestrator_pbr.html',
+        sport: 'soccer',
+        badge: 'MATCH EVENTS',
+        badgeCls: 'b-measured',
+        title: 'Liverpool 2–1 Tottenham — Goalmouth xG & AR Telestrator (PBR)',
+        desc: 'Broadcast AR telestrator on 10 real Anfield GW16 shot chains with 16-bone GPU-skinned shooter, diving goalkeeper, assister & box defenders, animated Kop End stadium crowd + flashes, Telephoto Depth-of-Field bokeh, volumetric xG cones, and Split A/B.',
+        engine: 'WebGL2 PBR · 101 KB'
+      },
+      {
+        file: 'nfl_drive_weather_twin_pbr.html',
+        sport: 'nfl',
+        badge: 'MEASURED DRIVES',
+        badgeCls: 'b-measured',
+        title: 'NFL 3D Drive/EPA Sculpture & Skycam Weather Twin (PBR)',
+        desc: 'Real nflverse 2022 W2 drives (MIA @ BAL 21 drives, LAC @ KC 23 drives) in separated team-colored lanes with outcome crown rails (TD/FG/TO), team-colored animated stadium crowds + flashes, Telephoto DoF, interactive scrubber, wind-adjusted FG line, and Rain/Snow/Clear presets.',
+        engine: 'WebGL2 PBR · 107 KB'
+      },
+      {
+        file: 'tennis_hawkeye_pbr.html',
+        sport: 'tennis',
+        badge: 'HAWK-EYE MODEL',
+        badgeCls: 'b-hybrid',
+        title: 'Tennis Hawk-Eye Serve & Line-Call Studio (PBR)',
+        desc: 'Broadcast serve cones & line-call theater on Hard, Clay, and Grass PBR courts with 16-bone GPU-skinned Server & Returner (bone-locked rackets), animated championship crowd + flashes, Telephoto DoF macro bokeh on Hawk-Eye skid marks (IN 1.8 cm / OUT 0.9 cm), and Split A/B.',
+        engine: 'WebGL2 PBR · 94 KB'
+      },
+      {
+        file: 'golf_flyover_tracer_pbr.html',
+        sport: 'golf',
+        badge: 'SHOT TRACER',
+        badgeCls: 'b-hybrid',
+        title: 'Golf Par-5 Hole Flyover, Shot Tracer & Green Contour Grid (PBR)',
+        desc: 'Procedural PBR Par-5 18th hole with 16-bone GPU-skinned Golfer (bone-locked driver/iron/putter), animated 18th-green tournament gallery + flashes, Telephoto DoF bokeh, chained live-wind shot tracers over reflective water, glowing green slope contour grid, and Split A/B.',
+        engine: 'WebGL2 PBR · 95 KB'
+      },
       {
         file: 'liverpool_tottenham_frankenstein_90.html',
         sport: 'soccer',

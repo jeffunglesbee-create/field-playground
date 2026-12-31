@@ -48,3 +48,37 @@
   opacity: 0.65;
   font-size: 8px;
 }
+
+/* Larger, higher-contrast navigation styling for the top-level app bar. */
+.topBar {
+  gap: 6px;
+  margin-bottom: 0;
+}
+
+.topTab {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: var(--field-radius-md);
+  color: var(--field-text-secondary);
+  background: var(--field-surface);
+  border-color: var(--field-border);
+  gap: 6px;
+}
+
+.topTab:hover {
+  color: var(--field-text-primary);
+  border-color: var(--field-border-strong);
+  background: var(--field-surface-elevated);
+}
+
+.topTab.tabActive {
+  color: var(--field-text-primary);
+  background: var(--field-accent-soft);
+  border-color: var(--field-accent-border);
+}
+
+.topTab .tabCount {
+  font-size: 10px;
+  opacity: 0.8;
+}

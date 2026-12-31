@@ -1,0 +1,38 @@
+mode: CHECK — re-measure live shape, diff against committed schema
+
+=== context-date-games ===
+  live records: 312  (schema built from 270)
+  new required field(s) in "mls": away_score, bsd_event_id, finalized_at, game_number, home_score, league, round, series_key  (schema is stale, not wrong)
+  VARIANT GONE: "mlb" existed in the schema and produced no records now
+  VARIANT GONE: "wnba" existed in the schema and produced no records now
+  VARIANT GONE: "pga tour" existed in the schema and produced no records now
+  VARIANT GONE: "efl cup" existed in the schema and produced no records now
+  VARIANT GONE: "golf" existed in the schema and produced no records now
+  NEW VARIANT: "nba" (n=73) — unknown to the schema
+  NEW VARIANT: "nfl" (n=31) — unknown to the schema
+  NEW VARIANT: "nhl" (n=64) — unknown to the schema
+  NEW VARIANT: "cfb" (n=23) — unknown to the schema
+  NEW VARIANT: "epl" (n=20) — unknown to the schema
+  NEW VARIANT: "efl championship" (n=23) — unknown to the schema
+  NEW VARIANT: "efl league one" (n=24) — unknown to the schema
+  NEW VARIANT: "efl league two" (n=23) — unknown to the schema
+  NEW VARIANT: "efl trophy" (n=4) — unknown to the schema
+  NEW VARIANT: "la liga" (n=10) — unknown to the schema
+  NEW VARIANT: "serie a" (n=8) — unknown to the schema
+  NEW VARIANT: "bundesliga" (n=8) — unknown to the schema
+
+=== bsd-incidents ===
+  live records: 14  (schema built from 117)
+  DEGRADED SAMPLE: 12% of the records this schema was built from
+  Absence of a field in this run is NOT evidence of drift, and presence is NOT
+  evidence of health. Findings below are advisory for this target.
+  new required field(s) in "goal": assist  (schema is stale, not wrong)
+  new required field(s) in "card": reason  (schema is stale, not wrong)
+
+=== VERDICT ===
+1 target(s) ran on a DEGRADED sample (fetch failures or a much smaller
+corpus than the schema was built from). Those targets are unchecked, whatever
+the per-target lines above say.
+5 drift(s) detected. A field the code treats as guaranteed has stopped being
+guaranteed, or changed type. This is the failure that costs days: it does not throw,
+it produces wrong values downstream. Fix the consumer or regenerate deliberately.

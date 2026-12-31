@@ -1,0 +1,168 @@
+probe_at: 2026-12-29T00:48:31.410Z
+purpose: verify the live weather path end to end -- reachability, FIELDS, UNITS,
+and the shipped modifier running on real returned data.
+
+venue table read from src/data/weather.js: 98 entries
+sampling 5: Chase Field, Coors Field, Oracle Park, Fenway Park, Wrigley Field
+
+=== Chase Field (33.4453, -112.0667, retractable) ===
+  ok    forecast HTTP 200   status 200
+  ok    hourly forecast HTTP 200   status 200
+  ok    field temperature_2m present   = 62.4
+  ok    field apparent_temperature present   = 53.7
+  ok    field rain present   = 0
+  ok    field snowfall present   = 0
+  ok    field wind_speed_10m present   = 6
+  ok    field wind_gusts_10m present   = 12.5
+  ok    field precipitation present   = 0
+  ok    field is_day present   = 0
+  ok    temperature unit is Fahrenheit   got "°F"
+  ok    wind unit is mph   got "mp/h"
+  ok    rain unit is mm   got "mm"
+  ok    snowfall unit is cm (drives the x10 conversion)   got "cm"
+  ok    hourly snowfall unit is cm too   got "cm"
+  ok    hourly series is GMT by default, so a UTC-hour index lines up   got "GMT"
+  ok    hourly.snowfall is an array covering a full day   len 168
+  ok    air-quality HTTP 200   status 200
+  ok    us_aqi present and numeric   = 64
+  ok    pm2_5 present and numeric   = 9.6
+  ok    us_aqi unit is USAQI, not the European scale   got "USAQI"
+  ok    snowfall normalised cm -> mm (x10)   0cm -> 0mm
+  live: 62°F  6mph (gusts 12.5)  rain 0  snow 0  AQI 64  pm2.5 9.6
+  band table -> 0  (no band met)
+  gate       -> SHUT    production applies 0
+  ok    delta is a finite number, never NaN   = 0
+  ok    applied is 0 whenever the gate is shut   gate false, applied 0
+
+=== Coors Field (39.7559, -104.9942, open) ===
+  ok    forecast HTTP 200   status 200
+  ok    hourly forecast HTTP 200   status 200
+  ok    field temperature_2m present   = 39
+  ok    field apparent_temperature present   = 30.4
+  ok    field rain present   = 0
+  ok    field snowfall present   = 0
+  ok    field wind_speed_10m present   = 4.9
+  ok    field wind_gusts_10m present   = 5.4
+  ok    field precipitation present   = 0
+  ok    field is_day present   = 0
+  ok    temperature unit is Fahrenheit   got "°F"
+  ok    wind unit is mph   got "mp/h"
+  ok    rain unit is mm   got "mm"
+  ok    snowfall unit is cm (drives the x10 conversion)   got "cm"
+  ok    hourly snowfall unit is cm too   got "cm"
+  ok    hourly series is GMT by default, so a UTC-hour index lines up   got "GMT"
+  ok    hourly.snowfall is an array covering a full day   len 168
+  ok    air-quality HTTP 200   status 200
+  ok    us_aqi present and numeric   = 61
+  ok    pm2_5 present and numeric   = 15.8
+  ok    us_aqi unit is USAQI, not the European scale   got "USAQI"
+  ok    snowfall normalised cm -> mm (x10)   0cm -> 0mm
+  live: 39°F  4.9mph (gusts 5.4)  rain 0  snow 0  AQI 61  pm2.5 15.8
+  band table -> 0  (no band met)
+  gate       -> SHUT    production applies 0
+  ok    delta is a finite number, never NaN   = 0
+  ok    applied is 0 whenever the gate is shut   gate false, applied 0
+
+=== Oracle Park (37.7786, -122.3893, open) ===
+  ok    forecast HTTP 200   status 200
+  ok    hourly forecast HTTP 200   status 200
+  ok    field temperature_2m present   = 51.7
+  ok    field apparent_temperature present   = 46.9
+  ok    field rain present   = 0
+  ok    field snowfall present   = 0
+  ok    field wind_speed_10m present   = 10.5
+  ok    field wind_gusts_10m present   = 24.2
+  ok    field precipitation present   = 0
+  ok    field is_day present   = 1
+  ok    temperature unit is Fahrenheit   got "°F"
+  ok    wind unit is mph   got "mp/h"
+  ok    rain unit is mm   got "mm"
+  ok    snowfall unit is cm (drives the x10 conversion)   got "cm"
+  ok    hourly snowfall unit is cm too   got "cm"
+  ok    hourly series is GMT by default, so a UTC-hour index lines up   got "GMT"
+  ok    hourly.snowfall is an array covering a full day   len 168
+  ok    air-quality HTTP 200   status 200
+  ok    us_aqi present and numeric   = 37
+  ok    pm2_5 present and numeric   = 4.4
+  ok    us_aqi unit is USAQI, not the European scale   got "USAQI"
+  ok    snowfall normalised cm -> mm (x10)   0cm -> 0mm
+  live: 52°F  10.5mph (gusts 24.2)  rain 0  snow 0  AQI 37  pm2.5 4.4
+  band table -> +6  (gusts (24mph))
+  gate       -> SHUT    production applies 0
+  ok    delta is a finite number, never NaN   = 6
+  ok    applied is 0 whenever the gate is shut   gate false, applied 0
+
+=== Fenway Park (42.3467, -71.0972, open) ===
+  ok    forecast HTTP 200   status 200
+  ok    hourly forecast HTTP 200   status 200
+  ok    field temperature_2m present   = 48
+  ok    field apparent_temperature present   = 37.6
+  ok    field rain present   = 0.1
+  ok    field snowfall present   = 0
+  ok    field wind_speed_10m present   = 22.9
+  ok    field wind_gusts_10m present   = 46.5
+  ok    field precipitation present   = 0.1
+  ok    field is_day present   = 0
+  ok    temperature unit is Fahrenheit   got "°F"
+  ok    wind unit is mph   got "mp/h"
+  ok    rain unit is mm   got "mm"
+  ok    snowfall unit is cm (drives the x10 conversion)   got "cm"
+  ok    hourly snowfall unit is cm too   got "cm"
+  ok    hourly series is GMT by default, so a UTC-hour index lines up   got "GMT"
+  ok    hourly.snowfall is an array covering a full day   len 168
+  ok    air-quality HTTP 200   status 200
+  ok    us_aqi present and numeric   = 55
+  ok    pm2_5 present and numeric   = 2.8
+  ok    us_aqi unit is USAQI, not the European scale   got "USAQI"
+  ok    snowfall normalised cm -> mm (x10)   0cm -> 0mm
+  live: 48°F  22.9mph (gusts 46.5)  rain 0.1  snow 0  AQI 55  pm2.5 2.8
+  band table -> +10  (gusts (47mph), high gusts (over 30mph))
+  gate       -> OPEN via wxAlert    production applies +10
+  ok    delta is a finite number, never NaN   = 10
+  ok    applied is 0 whenever the gate is shut   gate true, applied 10
+
+=== Wrigley Field (41.9484, -87.6553, open) ===
+  ok    forecast HTTP 200   status 200
+  ok    hourly forecast HTTP 200   status 200
+  ok    field temperature_2m present   = 35.9
+  ok    field apparent_temperature present   = 29.7
+  ok    field rain present   = 0
+  ok    field snowfall present   = 0
+  ok    field wind_speed_10m present   = 4.6
+  ok    field wind_gusts_10m present   = 8.1
+  ok    field precipitation present   = 0
+  ok    field is_day present   = 0
+  ok    temperature unit is Fahrenheit   got "°F"
+  ok    wind unit is mph   got "mp/h"
+  ok    rain unit is mm   got "mm"
+  ok    snowfall unit is cm (drives the x10 conversion)   got "cm"
+  ok    hourly snowfall unit is cm too   got "cm"
+  ok    hourly series is GMT by default, so a UTC-hour index lines up   got "GMT"
+  ok    hourly.snowfall is an array covering a full day   len 168
+  ok    air-quality HTTP 200   status 200
+  ok    us_aqi present and numeric   = 54
+  ok    pm2_5 present and numeric   = 13.6
+  ok    us_aqi unit is USAQI, not the European scale   got "USAQI"
+  ok    snowfall normalised cm -> mm (x10)   0cm -> 0mm
+  live: 36°F  4.6mph (gusts 8.1)  rain 0  snow 0  AQI 54  pm2.5 13.6
+  band table -> 0  (no band met)
+  gate       -> SHUT    production applies 0
+  ok    delta is a finite number, never NaN   = 0
+  ok    applied is 0 whenever the gate is shut   gate false, applied 0
+
+=== SUMMARY ===
+  venue            band   gate                applied
+  Chase Field      0      shut                0   (none)
+  Coors Field      0      shut                0   (none)
+  Oracle Park      +6     shut                0   gusts (24mph)
+  Fenway Park      +10    wxAlert             +10   gusts (47mph), high gusts (over 30mph)
+  Wrigley Field    0      shut                0   (none)
+
+  At least one venue met a band, so the positive path is exercised on real data.
+
+  DEAD ZONE OBSERVED ON REAL DATA: 1 venue(s) scored non-zero on the
+  band table with the gate shut, so production would apply nothing there:
+    Oracle Park: +6 (gusts (24mph))
+  This is the case the app used to render as a live "+N drama" chip.
+
+Open-Meteo end-to-end verified.

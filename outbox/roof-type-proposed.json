@@ -92,11 +92,11 @@
   {
     "name": "Kauffman Stadium",
     "currentRoofType": "open",
-    "wikipediaRoofType": "open",
-    "leadSentence": "Kauffman Stadium is a ballpark located in Kansas City, Missouri, and the home of Major League Baseball's Kansas City Royals.",
-    "agree": true,
+    "wikipediaRoofType": null,
+    "leadSentence": null,
+    "agree": null,
     "knownUnfixable": false,
-    "note": null
+    "note": "no Wikipedia data resolved (no title variant resolved)"
   },
   {
     "name": "Comerica Park",
@@ -182,20 +182,20 @@
   {
     "name": "Citi Field",
     "currentRoofType": "open",
+    "wikipediaRoofType": "open",
+    "leadSentence": "Citi Field is a baseball stadium located in Flushing Meadows–Corona Park, in the borough of Queens, New York City, United States.",
+    "agree": true,
+    "knownUnfixable": false,
+    "note": null
+  },
+  {
+    "name": "Sutter Health Park",
+    "currentRoofType": "open",
     "wikipediaRoofType": null,
     "leadSentence": null,
     "agree": null,
     "knownUnfixable": false,
     "note": "no Wikipedia data resolved (no title variant resolved)"
-  },
-  {
-    "name": "Sutter Health Park",
-    "currentRoofType": "open",
-    "wikipediaRoofType": "open",
-    "leadSentence": "Sutter Health Park is a ballpark in West Sacramento, California, directly adjacent to downtown Sacramento.",
-    "agree": true,
-    "knownUnfixable": false,
-    "note": null
   },
   {
     "name": "Globe Life Field",
@@ -285,7 +285,7 @@
     "leadSentence": null,
     "agree": null,
     "knownUnfixable": false,
-    "note": "no Wikipedia data resolved (no title variant resolved)"
+    "note": "no Wikipedia data resolved (disambiguation)"
   },
   {
     "name": "CityPark",
@@ -299,11 +299,11 @@
   {
     "name": "America First Field",
     "currentRoofType": "open",
-    "wikipediaRoofType": "open",
-    "leadSentence": "America First Field is a soccer-specific stadium in Sandy, Utah, United States.",
-    "agree": true,
+    "wikipediaRoofType": null,
+    "leadSentence": null,
+    "agree": null,
     "knownUnfixable": false,
-    "note": null
+    "note": "no Wikipedia data resolved (no title variant resolved)"
   },
   {
     "name": "Snapdragon Stadium",
@@ -776,11 +776,11 @@
   {
     "name": "TPC Sawgrass",
     "currentRoofType": "open",
-    "wikipediaRoofType": "open",
-    "leadSentence": "The Tournament Players Club at Sawgrass is a golf course in the southeastern United States, located in Ponte Vedra Beach, Florida, southeast of Jacksonville.",
-    "agree": true,
+    "wikipediaRoofType": null,
+    "leadSentence": null,
+    "agree": null,
     "knownUnfixable": false,
-    "note": null
+    "note": "no Wikipedia data resolved (no title variant resolved)"
   },
   {
     "name": "Riviera Country Club",

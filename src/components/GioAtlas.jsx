@@ -1,6 +1,6 @@
 import { createMemo, createSignal, onMount, onCleanup, Show, For } from 'solid-js'
 import styles from './GioAtlas.module.css'
-import { fetchGioV1, fetchGioSlate, buildEvidenceLedger, buildEvidenceBrief, buildGioComparison, DEFAULT_GIO_API_BASE } from '../gio-client.js'
+import { fetchGioV1, fetchGioSlate, fetchGioJournalism, buildEvidenceLedger, buildEvidenceBrief, buildGioComparison, DEFAULT_GIO_API_BASE } from '../gio-client.js'
 
 const teams = [
   {name:'Liverpool FC',sport:'Football',league:'Premier League',season:'2025–26',kind:'club'},
@@ -51,6 +51,10 @@ export default function GioAtlas() {
   const [gioReceived,setGioReceived]=createSignal('')
   const [gioCopied,setGioCopied]=createSignal(false)
   const [gioSaved,setGioSaved]=createSignal([])
+  const [journalismBusy,setJournalismBusy]=createSignal(false)
+  const [journalismError,setJournalismError]=createSignal('')
+  const [journalismResult,setJournalismResult]=createSignal(null)
+  const [journalismReceived,setJournalismReceived]=createSignal('')
   let canvas,raf=0,frame=0,animateFrame
   const addLog = message => setLog(old=>[message,...old].slice(0,7))
   async function loadGioSlate(){
@@ -58,7 +62,7 @@ export default function GioAtlas() {
     try {
       const result=await fetchGioSlate({sport:gioSport(),date:gioDate()})
       setGioGames(result.games)
-      if(result.games.length){const first=result.games[0];setGioEvent(String(first.espnEventId||first.nhleGameId||first.id||''));addLog('Loaded '+result.games.length+' games from FIELD relay slate')}
+      if(result.games.length){setGioEvent('');addLog('Loaded '+result.games.length+' games from FIELD relay slate · choose an event ID')}
       else addLog('Relay returned an empty slate for '+gioSport()+' · '+gioDate())
     } catch(error){setGioError(error?.message||'Slate request failed');addLog('GIO slate read failed: '+(error?.message||'unknown error'))}
     finally{setGioSlateBusy(false)}
@@ -68,6 +72,17 @@ export default function GioAtlas() {
     try { const result=await fetchGioV1({sport:gioSport(),date:gioDate(),event:gioEvent()});const ledger=buildEvidenceLedger(result.data,{requestUrl:result.requestUrl,receivedAt:result.receivedAt});setGioResult(result.data);setGioLedger(ledger);setGioReceived(result.receivedAt);addLog('Loaded live GIO record '+result.data.id+' · '+ledger.length+' evidence rows') }
     catch(error){setGioError(error?.message||'GIO request failed');addLog('GIO read failed: '+(error?.message||'unknown error'))}
     finally{setGioBusy(false)}
+  }
+  async function loadGioJournalism(){
+    setJournalismBusy(true);setJournalismError('');setJournalismResult(null)
+    try {
+      const result=await fetchGioJournalism({sport:gioSport(),date:gioDate(),event:gioEvent()})
+      setJournalismResult(result.data);setJournalismReceived(result.receivedAt)
+      addLog('Loaded relay-owned archive intelligence · '+result.data.brief.clauses.length+' claim receipts')
+    } catch(error) {
+      setJournalismError(error?.message||'Archive journalism request failed')
+      addLog('Archive intelligence unavailable: '+(error?.message||'unknown error'))
+    } finally { setJournalismBusy(false) }
   }
   function saveGioRecord(){
     if(!gioResult())return
@@ -132,8 +147,7 @@ export default function GioAtlas() {
         <div class={styles.gioForm}>
           <label>SPORT<select value={gioSport()} onChange={e=>setGioSport(e.currentTarget.value)}>{['nba','nhl','mlb','wnba','epl','mls','ucl','europa','conference','uclqual','europaqual','conferencequal','eflchamp','eflone','efltwo','eflcup','efltrophy','facup','laliga','seriea','bundesliga','ligue1','wc26','pga','afl','aflw','atp','wta','nfl','cfb','cbb'].map(x=><option value={x}>{x.toUpperCase()}</option>)}</select></label>
           <label>GAME DATE<input type="date" value={gioDate()} onInput={e=>setGioDate(e.currentTarget.value)}/></label>
-          <label>EVENT ID<input value={gioEvent()} onInput={e=>setGioEvent(e.currentTarget.value)} placeholder="ESPN event / slate ID / NHL game ID"/></label>
-          <label>SELECT FROM LOADED SLATE<select value={gioEvent()} onChange={e=>setGioEvent(e.currentTarget.value)}><option value="">Choose a game</option><For each={gioGames()}>{g=>{const id=String(g.espnEventId||g.nhleGameId||g.id||'');return <option value={id}>{g.away||g.awayTeam||'Away'} at {g.home||g.homeTeam||'Home'} · {g.score||g.status||id}</option>}}</For></select></label>
+          <label>EVENT ID · SELECT A GAME<select aria-label="Event ID" value={gioEvent()} onChange={e=>setGioEvent(e.currentTarget.value)} disabled={!gioGames().length}><option value="">{gioGames().length?'Choose an event ID':'Load relay slate first'}</option><For each={gioGames()}>{g=>{const id=String(g.espnEventId||g.nhleGameId||g.id||'');return <option value={id}>{id} · {g.away||g.awayTeam||'Away'} at {g.home||g.homeTeam||'Home'} · {g.score||g.status||'status unavailable'}</option>}}</For></select></label>
           <button class={styles.secondary} disabled={gioSlateBusy()} onClick={loadGioSlate}>{gioSlateBusy()?'Loading slate…':'Load relay slate'}</button>
           <button class={styles.primary} disabled={gioBusy()} onClick={loadGio}>{gioBusy()?'Reading relay…':'Fetch GIO ↗'}</button>
         </div>
@@ -201,11 +215,52 @@ export default function GioAtlas() {
         <button class={styles.secondary} onClick={exportScene}>Export Blender scene brief (.json) ↗</button>
       </div>
       <Show when={tab()==='journalism'}>
-        <div class={styles.sectionHead}><div><span class={styles.eyebrow}>05 / ALWAYS-ON OUTPUT</span><h2>Turn discovery into journalism.</h2></div><span class={styles.status}>EDITORIAL DESTINATION</span></div>
-        <div class={styles.storyCard}><span class={styles.eyebrow}>WORKING HEADLINE</span><h2>The geometry of pressure: what different sports reveal about controlling space</h2><p>A cross-sport investigation into how teams organize pressure, deny options and preserve identity as coaches, players and competitive environments change.</p><div class={styles.chips}><span>Analysis</span><span>Cross-sport</span><span>Historical</span><span>Visual feature</span></div></div>
-        <div class={styles.editorialSteps}>{[['01','Evidence','Source observations, statistics, tracking and provenance.'],['02','Interpretation','What the evidence supports — and what it does not.'],['03','Narrative','Lead, context, analysis, counterarguments and implications.'],['04','Publication','FIELD article, match analysis, visual explainer or research note.']].map(([n,t,d])=><div><b>{n}</b><span><strong>{t}</strong><small>{d}</small></span></div>)}</div>
-        <div class={styles.actions}><button class={styles.primary} onClick={()=>{setStory(true);addLog('Editorial brief assembled')}}>Build editorial brief ↗</button><button class={styles.secondary} onClick={copyBrief}>{copied()?'Copied':'Copy brief'}</button></div>
-        <Show when={story()}><pre class={styles.brief}>{gioResult()?buildEvidenceBrief(gioResult(),gioLedger()):brief()}</pre></Show>
+        <div class={styles.sectionHead}><div><span class={styles.eyebrow}>05 / FIELD ARCHIVE INTELLIGENCE</span><h2>Inspect the evidence behind the story.</h2></div><span class={styles.status}>RELAY-OWNED ANALYSIS</span></div>
+        <p class={styles.gioIntro}>This page reads <code>/v2/gio/journalism</code>. Relay owns archive analysis, story-shape classification, team callbacks, beat threads, alternatives and claim receipts. ATLAS does not recompute or embellish those findings.</p>
+        <div class={styles.journalismControls}>
+          <div><b>Selected archive target</b><span>{gioSport().toUpperCase()} · {gioDate()} · {gioEvent()||'No event selected'}</span></div>
+          <button class={styles.primary} disabled={journalismBusy||!gioSport()||!gioDate()||!gioEvent()} onClick={loadGioJournalism}>{journalismBusy?'Loading archive…':'Load archive intelligence ↗'}</button>
+          <button class={styles.secondary} onClick={()=>setTab('gio')}>Choose game in Live GIO</button>
+        </div>
+        <Show when={journalismError()}><div class={styles.journalismError}><b>Archive intelligence not available</b><span>{journalismError()}</span><small>The relay requires a matching finalized archive record. Live and pre-game records are not eligible.</small></div></Show>
+        <Show when={!journalismResult()&&!journalismError()}>
+          <div class={styles.journalismEmpty}><b>No archive record loaded.</b><p>Choose a sport, date and event in Live GIO, then load its archive intelligence here. The relay returns a finalized-game editorial record only.</p></div>
+        </Show>
+        <Show when={journalismResult()}>
+          <div class={styles.journalismHero}>
+            <span class={styles.eyebrow}>{journalismResult().storyShape?.label||'ARCHIVE STORY SHAPE'} · {journalismResult().league} · {journalismResult().date}</span>
+            <h3>{journalismResult().away} at {journalismResult().home}</h3>
+            <strong>{journalismResult().score?.away??'—'} – {journalismResult().score?.home??'—'}</strong>
+            <p>{journalismResult().brief.text}</p>
+            <small>{journalismResult().archiveWindow?.label||'Archive window unavailable'} · {journalismResult().brief.numeralCount}/{journalismResult().brief.numeralBudget} numerals · assembled {journalismResult().provenance?.assembledAt||'time not supplied'}</small>
+          </div>
+          <div class={styles.journalismSubhead}><b>Claim receipts</b><span>{journalismResult().brief.clauses.length} relay-approved clauses · click-through evidence preserved</span></div>
+          <div class={styles.journalismClaims}>
+            <For each={journalismResult().brief.clauses}>{clause=><article class={styles.journalismClaim}>
+              <div><span class={styles.factTag}>{clause.role?.toUpperCase()||'CLAIM'} · {clause.receipt?.claimKind||'UNCLASSIFIED'}</span><p>{clause.text}</p></div>
+              <div class={styles.claimReceipt}>
+                <b>{clause.receipt?.standing||'Standing not supplied'}</b>
+                <small>Method: {clause.receipt?.method?.name||'not supplied'} · sample {clause.receipt?.sample??'—'} · window {clause.receipt?.window||'—'} · as of {clause.receipt?.asOf||'—'}</small>
+                <For each={clause.receipt?.facts||[]}>{fact=><div class={styles.receiptFact}><span>{fact.statement}</span><For each={fact.sources||[]}>{source=><small>{source.provider||'source'} · {source.from||'record'} · {source.field||'field'} · {source.fetchedAt||'fetch time not supplied'}</small>}</For></div>}</For>
+                <For each={clause.receipt?.alternatives||[]}>{alt=><div class={styles.receiptAlternative}>Alternative ({alt.status||'unclassified'}): {alt.explanation||'No explanation supplied'}</div>}</For>
+                <For each={clause.receipt?.limits||[]}>{limit=><small class={styles.receiptLimit}>Limit: {limit}</small>}</For>
+              </div>
+            </article>}</For>
+          </div>
+          <div class={styles.journalismSubhead}><b>Connected intelligence</b><span>Empty, unavailable and not-applicable remain distinct.</span></div>
+          <div class={styles.intelligenceGrid}>
+            <article><b>Team callbacks</b><strong>{journalismResult().teamCallbacks?.length??0}</strong><small>Prior FIELD briefs linked to either team.</small></article>
+            <article><b>Beat notebook</b><strong>{journalismResult().beatNotebook?.length??0}</strong><small>Longer-running team patterns with sample windows.</small></article>
+            <article><b>Player memory</b><strong>{journalismResult().actorMemory?.length??0}</strong><small>Archive-backed player notes. Empty does not mean no player history exists.</small></article>
+            <article><b>R2 process</b><strong>{journalismResult().analyses?.process?.status||'not supplied'}</strong><small>{journalismResult().analyses?.process?.why||'No additional process explanation supplied.'}</small></article>
+          </div>
+          <div class={styles.journalismSubhead}><b>Analysis gates</b><span>Statuses from the relay; no client-side inference.</span></div>
+          <div class={styles.analysisGrid}>
+            <For each={Object.entries(journalismResult().analyses||{})}>{([key,value])=><article><b>{key}</b><strong>{value?.status||'not supplied'}</strong><small>{value?.statement||value?.why||((value?.have!=null||value?.need!=null)?'Sample '+value.have+' / '+value.need:'No further detail supplied.')}</small></article>}</For>
+          </div>
+          <div class={styles.note}><b>Provenance</b><span>Archive: {journalismResult().provenance?.sources?.archive||'not supplied'} · Briefs: {journalismResult().provenance?.sources?.briefs||'not supplied'} · R2: {journalismResult().provenance?.sources?.r2||'not supplied'} · response received {journalismReceived()}</span></div>
+          <div class={styles.actions}><button class={styles.secondary} onClick={async()=>{try{await navigator.clipboard.writeText(journalismResult().brief.text);addLog('Copied relay-owned archive brief')}catch{setJournalismError('Clipboard access was blocked. The brief remains visible above.')}}}>Copy relay brief</button><button class={styles.secondary} onClick={loadGioJournalism} disabled={journalismBusy}>Refresh archive intelligence</button></div>
+        </Show>
       </Show>
     </div>
     <footer class={styles.footer}><div><b>GIO ATLAS</b><span>Sport is the subject. Intelligence is the connective tissue. Journalism is the output.</span></div><div class={styles.log}><b>RESEARCH TRAIL</b><For each={log()}>{x=><span>· {x}</span>}</For></div></footer>

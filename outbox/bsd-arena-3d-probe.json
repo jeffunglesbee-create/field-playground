@@ -1,0 +1,1014 @@
+{
+  "probed_at": "2026-12-28T21:05:47.508Z",
+  "http": {
+    "arena": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://arena.bzzoiro.com/",
+      "bytes": 20063,
+      "headers": {
+        "content-type": "text/html; charset=utf-8",
+        "x-frame-options": "DENY",
+        "server": "nginx"
+      },
+      "title": "Arena3D — the 3D football match viewer, included with BSD",
+      "links": [
+        "https://fonts.googleapis.com/",
+        "https://fonts.gstatic.com/",
+        "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap",
+        "https://arena.bzzoiro.com/",
+        "https://arena.bzzoiro.com/docs/",
+        "https://discord.gg/SSyMbaCG9g",
+        "https://arena.bzzoiro.com/login/",
+        "https://sports.bzzoiro.com/addons/",
+        "https://arena.bzzoiro.com/embed/demo/8385/",
+        "https://static.cloudflareinsights.com/beacon.min.js"
+      ],
+      "htmlHead": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>Arena3D — the 3D football match viewer, included with BSD</title>\n<meta name=\"description\" content=\"Watch any covered football match rebuilt from the real on-pitch events, in 3D or 2D, live or as a replay. Included with the BSD Live WebSocket plan — embed it on your own site with one iframe.\">\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<style>\n  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}\n  :root{\n    --green:#2ee06b; --blue:#3b93ff; --ink:#e8edf4; --muted:#93a1b8;\n    --bg:#080b12; --bg2:#0d1220; --panel:#111827; --line:rgba(255,255,255,.09);\n    --radius:14px; --wrap:1120px;\n  }\n  html{scroll-behavior:smooth}\n  body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}\n  a{color:inherit;text-decoration:none}\n  .wrap{max-width:var(--wrap);margin:0 auto;padding:0 22px}\n  h1,h2,h3{font-family:'Barlow Condensed',sans-serif;line-height:1.05;letter-spacing:.4px}\n  h1{font-size:clamp(2.4rem,6vw,4.4rem);text-transform:uppercase}\n  h2{font-size:clamp(1.8rem,4vw,2.9rem);text-transform:uppercase}\n  h3{font-size:1.35rem}\n  p{color:var(--muted)}\n  .accent{color:var(--green)}\n  .accent-b{color:var(--blue)}\n  /* buttons */\n  .btn{display:inline-flex;align-items:center;gap:.5em;padding:.85em 1.5em;border-radius:999px;font-weight:600;font-size:.98rem;cursor:pointer;border:0;transition:transform .12s ease,box-shadow .12s ease;white-space:nowrap}\n  .btn:hover{transform:translateY(-2px)}\n  .btn-primary{background:linear-gradient(120deg,var(--green),#12b455);color:#04120a;box-shadow:0 8px 26px rgba(46,224,107,.28)}\n  .btn-ghost{background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--line)}\n  .btn-blue{background:linear-gradient(120deg,var(--blue),#1f6fe0);color:#02101f;box-shadow:0 8px 26px rgba(59,147,255,.28)}\n  .btn-lg{padding:1.05em 2em;font-size:1.05rem}\n  /* nav */\n  header.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px);background:rgba(8,11,18,.82);border-bottom:1px solid var(--line)}\n  .nav-in{display:flex;align-items:center;justify-content:space-between;height:66px}\n  .logo{font-family:'Barlow Condensed',sans-serif;font-size:1.5rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;display:flex;align-items:center;gap:.4em}\n  .logo b{color:var(--green)}\n  .logo .dot{width:10px;height:10px;border-radius:50%;background:var(--blue);box-shadow:0 0 12px var(--blue)}\n  nav.links{display:flex;align-items:center;gap:26px}\n  nav.links a{color:var(--muted);font-weight:500;font-size:.95rem}\n  nav.links a:hover{color:var(--ink)}\n  @media(max-width:760px){nav.links a.hide-sm{display:none}}\n  /* On a phone the bar has room for the logo and one call to action. Docs and\n     Discord are a tap away in the footer; the CTA is the thing that must not\n     be the item that gets squeezed off. */\n  @media(max-width:560px){\n    .nav-in{gap:10px}\n    nav.links{gap:13px}\n    nav.links .btn-discord{display:none}\n    nav.links a:not(.btn){font-size:.88rem}\n    .logo{font-size:1.25rem}\n    .btn{padding:.7em 1.05em;font-size:.88rem}\n  }\n  .btn-discord{display:inline-flex;align-items:center;gap:7px;padding:.5em 1em;border-radius:999px;background:#5865F2;color:#fff!important;font-weight:600;font-size:.9rem}\n  .btn-discord:hover{background:#4a56d6;transform:translateY(-1px)}\n  .btn-discord svg{width:18px;height:18px;fill:currentColor}\n  .ft-discord{display:inline-flex;align-items:center;gap:6px;color:#8ea0ff!important}\n  /* sections */\n  section{padding:76px 0}\n  .eyebrow{text-transform:uppercase;letter-spacing:2.5px;font-size:.8rem;font-weight:600;color:var(--green)"
+    },
+    "sports": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://sports.bzzoiro.com/",
+      "bytes": 117767,
+      "headers": {
+        "content-type": "text/html; charset=utf-8",
+        "x-frame-options": "DENY",
+        "server": "cloudflare",
+        "cf-ray": "a7138673996feb1f-DFW"
+      },
+      "arenaMentions": [
+        ".arena{display:flex;align-items:center;gap:16px;margin:0 0 18px;padding:9px 14px;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);background:var(--sheet);color:var(--ink);text-decoration:",
+        ".arena:hover{background:#fff}",
+        ".arena .k{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mute);white-space:nowrap}",
+        ".arena .t{flex:1;min-width:0}.arena .up{color:var(--up);font:600 13px var(--mono)}",
+        ".arena .go{font-weight:600;white-space:nowrap}",
+        "@media (max-width:760px){.arena{flex-wrap:wrap;gap:4px 10px}.arena .t{flex-basis:100%;order:2}.arena .go{order:3}}",
+        "\"/pricing/#websocket\"> WSK Live WebSocket $7/mo Goals, momentum, positions pushed; Arena 3D",
+        "",
+        "Signals arena",
+        "This match streams ball positions: Arena 3D renders it live. 85 live streams on the socket right now.",
+        "Live WebSocket Push, not polling. Arena 3D included.",
+        "Live WebSocket Push, not polling. Arena 3D included.",
+        ", cards and momentum the second they happen No request budget burned on refresh loops Ball positions and situations Arena 3D live match visualisation included",
+        "Signals arena 33 models, picks logged before kickoff 7,132 43.8% —",
+        "okmaker's price already knows most of the gap: a call can be right and still lose money at short odds. Only the Signals arena is graded in money, in units at the price taken before kickoff."
+      ],
+      "arenaLinks": [
+        "https://discord.gg/tgAuP8u3dH",
+        "https://sports.bzzoiro.com/docs/",
+        "https://sports.bzzoiro.com/news/",
+        "https://sports.bzzoiro.com/docs/football/",
+        "https://sports.bzzoiro.com/docs/websocket/",
+        "https://sports.bzzoiro.com/docs/odds-pro/",
+        "https://sports.bzzoiro.com/docs/wom/",
+        "https://sports.bzzoiro.com/docs/tennis/",
+        "https://sports.bzzoiro.com/docs/static-data/",
+        "https://sports.bzzoiro.com/api/docs/",
+        "https://sports.bzzoiro.com/docs/api-license/"
+      ]
+    },
+    "https://sports.bzzoiro.com/openapi.json": {
+      "ok": true,
+      "status": 200,
+      "bytes": 1354148,
+      "contentType": "application/vnd.oai.openapi+json",
+      "error": null
+    },
+    "https://sports.bzzoiro.com/api/schema/": {
+      "ok": true,
+      "status": 200,
+      "bytes": 766212,
+      "contentType": "application/vnd.oai.openapi; charset=utf-8",
+      "error": null
+    },
+    "https://sports.bzzoiro.com/docs/arena/": {
+      "ok": false,
+      "status": 404,
+      "bytes": 53,
+      "contentType": "application/json",
+      "error": null
+    },
+    "https://arena.bzzoiro.com/docs/": {
+      "ok": true,
+      "status": 200,
+      "bytes": 15785,
+      "contentType": "text/html; charset=utf-8",
+      "error": null,
+      "title": "Documentation — Arena3D",
+      "textSample": "Documentation — Arena3D ARENA 3D Features Get it Docs Discord Log in Get it on BSD Docs Quick start Token &amp; domains Finding matches (BSD API) Embed replay Embed live Limits Troubleshooting Billing Documentation Embed Arena3D Show broadcast-quality 3D football on your site with a single &lt;iframe&gt; . Copy, paste, done. Quick start Subscribe to the 3€/month plan. In your dashboard , create an embed key, add your website's domain, and copy the token. Find a match ID (see Finding matches ) and paste the iframe: Copy &lt;iframe src=\"https://arena.bzzoiro.com/embed/replay/8385/?key=YOUR_TOKEN\" width=\"800\" height=\"500\" frameborder=\"0\" allowfullscreen&gt;&lt;/iframe&gt; Get your token &amp; register domains Every embed is protected by a token tied to a domain allowlist you control. This is what stops your token from being copied and reused on other sites. Create a key in the dashboard and give it a label (e.g. My blog ). Add the domains allowed to display the widget, one per line — e.g. example.com . Subdomains like www.example.com or blog.example.com are allowed automatically. Up to 3 domains per token. If the widget is loaded on a domain that isn't on the list, it shows an “unlicensed” message instead of the match. Add the domain in your dashboard to fix it. Finding matches — the free BSD Sports API Arena3D covers matches that have 3D pitch tracking . To discover which matches are available and get their event_id , use the free BSD Sports API . Register for a free API token at sports.bzzoiro.com/register . List live or upcoming events: Copy curl -H \"Authorization: Token YOUR_BSD_TOKEN\" \\ \"https://sports.bzzoiro.com/api/v2/events/live/\" Each event has a websocket_plus field. When it is true , the match has 3D tracking coverage and works in Arena3D. Use that event's id as the &lt;event_id&gt; in your embed URL. Copy { \"id\": 8385, \"home_team\": \"Norway\", \"away_team\": \"England\", \"websocket_plus\": true // ← has 3D tracking → embeddable in Arena3D } Tip: /api/v2/events/live/ returns matches happening now (best for live embeds). Use /api/v2/events/ to browse past matches for replay embeds. Embed a replay A full 3D replay of a finished (or in-progress) match, driven by the real event stream: Copy &lt;iframe src=\"https://arena.bzzoiro.com/embed/replay/&lt;event_id&gt;/?key=YOUR_TOKEN\" width=\"800\" height=\"500\" frameborder=\"0\" allowfullscreen&gt; &lt;/iframe&gt; Recommended aspect ratio is 16:10. For a responsive full-width embed, wrap it: Copy &lt;div style=\"positio"
+    },
+    "https://arena.bzzoiro.com/demo/": {
+      "ok": false,
+      "status": 404,
+      "bytes": 7640,
+      "contentType": "text/html; charset=utf-8",
+      "error": null
+    }
+  },
+  "relay_bsd_contract": {
+    "ok": true,
+    "coordinateSystem": {
+      "space": "normalized-pitch-per-team",
+      "xRange": [
+        0,
+        100
+      ],
+      "yRange": [
+        0,
+        100
+      ],
+      "origin": "each team's OWN defending goal-line — not a shared pitch",
+      "axes": {
+        "x": "horizontal, 0 = the goal this team DEFENDS, 100 = the goal it ATTACKS. Per team.",
+        "y": "lateral, 0-100, expressed in each team's own attacking direction with the same handedness"
+      },
+      "sampleRate": {
+        "ball": "~5s",
+        "stats": "~30s"
+      },
+      "corrected": {
+        "on": "2026-10-10",
+        "was": {
+          "origin": "home-team-defending-goal-line, bottom-left corner",
+          "x": "horizontal, 0 = home goal-line, 100 = away goal-line"
+        },
+        "why": "Under the old wording an AWAY goalkeeper belongs at x ~ 90. Six keepers across three events, probed via /bsd/events/{id}/average-positions on 2026-10-10, all sit between 9.4 and 12.8. Not one is near 90.",
+        "keepers": [
+          {
+            "event": 223324,
+            "side": "away",
+            "name": "Everson",
+            "x": 10.4,
+            "y": 50.4
+          },
+          {
+            "event": 223324,
+            "side": "home",
+            "name": "Cleiton",
+            "x": 10.6,
+            "y": 49
+          },
+          {
+            "event": 207987,
+            "side": "away",
+            "name": "F. Torgnascioli",
+            "x": 9.4,
+            "y": 52.7
+          },
+          {
+            "event": 207987,
+            "side": "home",
+            "name": "F. Zenobio",
+            "x": 12.8,
+            "y": 49.8
+          },
+          {
+            "event": 213708,
+            "side": "away",
+            "name": "M. Neuer",
+            "x": 11.5,
+            "y": 50.9
+          },
+          {
+            "event": 213708,
+            "side": "home",
+            "name": "F. Dahmen",
+            "x": 9.4,
+            "y": 49.5
+          }
+        ],
+        "outfieldGradient": "Both sides of 213708 run low-defence to high-attack from their OWN keeper — Augsburg 9.4/12.0/22.3/26.2/40.2/48.9/65.9, Bayern 11.5/42.8/47.0/57.6/69.5/84.2 — which a shared axis cannot produce for both.",
+        "verifier": "scripts/bsd-coordinate-check.mjs, over scripts/fixtures/bsd-223324-coordinates.json"
+      }
+    },
+    "frames": {
+      "average_positions[]": {
+        "frame": "own-goal-relative",
+        "xZero": "the goal this team DEFENDS",
+        "perTeam": true,
+        "note": "Keepers read x ~ 10 on BOTH sides. See coordinateSystem.corrected.keepers."
+      },
+      "shotmap[].pos": {
+        "frame": "target-goal-relative",
+        "xZero": "the goal this team ATTACKS",
+        "perTeam": true,
+        "note": "OPPOSITE ORIGIN to average_positions[]. All 24 shots in 223324 fall between x 2.3 and 30.8 for both teams — distance from the goal attacked. The same event's keeper averages read 10.4 and 10.6 under the other convention."
+      },
+      "incidents[].sequence[].pos": {
+        "frame": "shared-pitch",
+        "xZero": "the goal the HOME team defends: home attacks toward x = 100, away toward x = 0",
+        "perTeam": false,
+        "note": "ONE pitch for both sides, so NOT the frame of shotmap[].pos, though the key shape is identical; `.end` and `.gk` are in it too. Mixing the two mirrors the away team silently. Measured 2026-10-16 by scripts/check-bsd-frame-contract.mjs (run 38984129822) over 791 non-shell R2 captures, 74 own goals excluded: home scorers at x >= 50 1212/1212, away scorers at x >= 50 0/969. A field-laboratory census over 427 non-own goals read 246/246 home high and 181/181 away low (docs/BSD-FRAME-DIAGNOSTIC-2026-10-15.md, 2026-10-15). Only a HOME goal discriminates: a shared pitch puts a home scorer near 88 and his keeper near 99, a per-team frame near 12 and 2. For an away goal both frames predict the same numbers.",
+        "ownGoal": "A FRAME DISCONTINUITY. `is_home` marks the team CREDITED with the goal; the sequence records the ATTACKING move, by the other team, so its coordinates belong to the side `is_home` does not name. Exclude goal_type \"ownGoal\" from any side-split reading of these coordinates. field-laboratory docs/BSD-FRAME-DIAGNOSTIC-2026-10-15.md: 8344 min 3, the only ownGoal in its sample, is the only row that broke the pattern.",
+        "corrected": {
+          "on": "2026-10-16",
+          "was": {
+            "frame": "target-goal-relative",
+            "xZero": "the goal this team ATTACKS",
+            "perTeam": true
+          },
+          "why": "The prior revision cited one goal: the 73' goal in 223324 (gk.x 5.4, pos.x 7.3). It is an AWAY goal, the only goal sequence in that capture, and for the away side the two frames are numerically identical. That sample could not test perTeam."
+        }
+      },
+      "shotmap[].gm": {
+        "frame": "goal-plane",
+        "xZero": "always 0 — this is NOT a pitch axis",
+        "perTeam": false,
+        "note": "{x: 0, y: across the mouth, z: height}. `gml` labels it in words, and is the one field in the feed that describes its own number."
+      },
+      "incidents[] goal .gm": {
+        "frame": "goal-mouth-2d",
+        "xZero": "horizontal % across the mouth",
+        "perTeam": false,
+        "note": "y is measured DOWNWARD. Same goal as shotmap[].gm, described twice under the same key name with an inverted vertical axis: shotmap {x: 0, y: 49.3, z: 2.5} \"low-centre\" is the incident's {x: 55.38, y: 94.67}."
+      }
+    },
+    "frameShapes": {
+      "livedata": {
+        "example": {
+          "type": "bsd:ball",
+          "id": "602352",
+          "uts": 1793208042,
+          "coords": {
+            "x": 72,
+            "y": 47
+          },
+          "situation": "dangerous",
+          "side": "home",
+          "time": {
+            "minute": 18,
+            "second": 38,
+            "display": "18:38",
+            "period": 1,
+            "injury_time": 0,
+            "period_started_at_uts": 1793206979
+          },
+          "commentary": "Dresden on the edge of something!"
+        },
+        "exampleWithoutCoordinates": {
+          "type": "bsd:ball",
+          "id": "602466",
+          "uts": 1793153961,
+          "coords": null,
+          "situation": "freekick",
+          "side": "away",
+          "time": {
+            "minute": 45,
+            "second": 0,
+            "display": "45:00",
+            "period": 2,
+            "injury_time": 2,
+            "period_started_at_uts": 1793153529
+          },
+          "commentary": "Junior Barranquilla send another in."
+        },
+        "note": "A livedata frame is an INCIDENT (uts epoch seconds, side home|away, situation, time, commentary, coordinates). side is null on the dead-time markers temporary_interruption and gameon (3 of 3 seen: event 602347 at 38:04 and 39:18, 2026-10-28; event 7314 at 57:47, 2026-10-29). frame.coordinates is a SLIDING WINDOW of up to four {x, y} points, NEWEST FIRST (216 of 233 consecutive pairs: the next frame is the previous one with new points prepended, 0 appended, 17 gaps); coords is its first element, or null when the window is empty. Elements carry x and y and nothing else (1014 of 1014), integers (x 5 to 95, y 0 to 100), and no player or team identifier. They are positions at incidents, not a continuous track (frames as often as every second, and six in ten minutes in one match). Frame of reference: ONE shared pitch, and the same in the one second half measured (event 602352): the home side defends x=0 and attacks toward x=100 (home goal kicks at x=5, away goal kicks at x=95, away shots at x=10 to 20, a home goal at x=93 in the second half), so BSD does not flip the frame at half time in that match. Only one second half has been measured. Coverage varies by match: event 602466 (Categoria Primera A, both flags true) had an empty window on 14 of 14 frames and time.second 0 on all 14; events 210143 (Serie A), 602352 and 602347 (DFB Pokal) carried one to four points on 306 of 378. Situations over 392 frames in four matches: safe 95, attack 78, dangerous 63, possession 57, freekick 26, shotontarget 17, throwin 12, shotofftarget 11, goal_kick 7, goalkeeper_saved 7, substitution 5, goal 5, card 3, corner 3, temporary_interruption 1, gameon 1, possible_event 1. Evidence: four matches, one evening (2026-10-28); see docs/CC-CMD-2026-10-28-bsd-ws-top-flight-sample.md."
+      },
+      "stats": {
+        "example": {
+          "type": "bsd:stats",
+          "id": "602466",
+          "time": {
+            "minute": 47,
+            "second": 11,
+            "display": "47:11",
+            "period": 2,
+            "injury_time": null,
+            "period_started_at_uts": 1793153529,
+            "status": "2nd_half",
+            "kickoff_at": "2026-10-28T01:05:00+00:00"
+          },
+          "score": {
+            "home": 0,
+            "away": 0
+          },
+          "stats": {
+            "home": {
+              "fouls": 6,
+              "throw_ins": 12,
+              "xg": 0.3,
+              "ball_possession": 43
+            },
+            "away": {
+              "fouls": 4,
+              "throw_ins": 5,
+              "xg": 0.2,
+              "ball_possession": 57
+            }
+          },
+          "shotmap": null,
+          "momentum": null
+        },
+        "note": "Of 170 recorded event frames (4 matches, 2026-10-28): time.period is a string on 97 (\"1T\" 47, \"2T\" 49, \"HT\" 1) with second and display null; the number 1 or 2 on 72 (40 and 32), with a real second and display; the number 31 on 1, with second null. A reader must accept both types. shotmap and momentum are null: none of the 170 carries either key. AmbientDO now fills shotmap itself from the vendor's REST /stats/ (2026-10-29: polled once a minute per activated match, capped at 600 a day): an ARRAY on the first bsd:stats after each poll and null otherwise, [] meaning no shots yet; momentum stays null. stats is nested per side and its key count differs by match and grows within one: 43 per side on event 602466, 36 to 41 on the other three. Do not read it as a fixed key set. Every event frame also carries websocket_plus."
+      },
+      "shot": {
+        "example": {
+          "gm": {
+            "x": 0,
+            "y": 49.7,
+            "z": 32.3
+          },
+          "xg": 0.0161,
+          "gml": "high-centre",
+          "min": 90,
+          "pos": {
+            "x": 30.8,
+            "y": 71.4,
+            "z": 0
+          },
+          "sit": "assisted",
+          "body": "left-foot",
+          "home": true,
+          "type": "save",
+          "xgot": 0.0119,
+          "added": 5,
+          "block": {
+            "x": 1.1,
+            "y": 53.1,
+            "z": 0
+          },
+          "player_id": 3953,
+          "xg_estimated": false
+        },
+        "keys": "gm{x,y,z}, pos{x,y,z}, block{x,y,z}?, xg, xgot, gml, min, sit, body, home, type, gtype?, added?, player_id, xg_estimated",
+        "frames": "pos -> shotmap[].pos (target-goal-relative); gm -> shotmap[].gm (goal plane)",
+        "source": "/bsd/events/{id}/shotmap"
+      },
+      "avgPosition": {
+        "example": {
+          "n": 46,
+          "x": 10.6,
+          "y": 49,
+          "pos": "G",
+          "name": "Cleiton",
+          "player_id": 276
+        },
+        "keys": "n, x, y, pos, name, player_id",
+        "n": "A COUNT, exact definition UNCONFIRMED. It is NOT a shirt number: 207987's home side carries two players at n: 32, and 223324's away side two at n: 55 and two at n: 64, which is impossible on one team. It behaves like a touch count; it is not documented as one.",
+        "frames": "own-goal-relative, per team",
+        "source": "/bsd/events/{id}/average-positions"
+      },
+      "incidentSequence": {
+        "example": {
+          "gk": {
+            "x": 5.4,
+            "y": 48.4
+          },
+          "gm": {
+            "x": 55.38,
+            "y": 94.67
+          },
+          "pid": 4723,
+          "pos": {
+            "x": 7.3,
+            "y": 48
+          },
+          "body": "left-foot",
+          "event": "goal",
+          "player": "T. Cuello"
+        },
+        "keys": "event, pid, player, pos{x,y}, end{x,y}?, gk{x,y}?, gm{x,y}?, body?, assist?",
+        "frames": "pos/end/gk -> shared-pitch (home attacks x = 100); gm -> goal-mouth-2d, y DOWNWARD",
+        "source": "/bsd/events/{id}/incidents"
+      }
+    },
+    "transformReference": {
+      "toScreenSVG": "cx = x * width / 100; cy = (100 - y) * height / 100  (invert y for screen coords)",
+      "mirrorAway": "x = 100 - x; y = 100 - y",
+      "mirrorAwayRequired": true,
+      "mirrorAwayAppliesTo": "the away side only, for any single-pitch render, of a perTeam: true frame",
+      "mirrorAwayNotFor": [
+        "incidents[].sequence[].pos — already one shared pitch; mirroring it moves the away build-up into the wrong half"
+      ],
+      "sharedPitch": {
+        "for": "placing shotmap[].pos on the pitch the ball (livedata coordinates) and incidents[].sequence[].pos are on, where the home side attacks x = 100",
+        "home": "x = 100 - x; y = 100 - y",
+        "away": "x = x; y = y",
+        "note": "mirrorAway above is the OTHER orientation: it leaves the home side raw, so home attacks x = 0. A pitch takes one orientation, never both, and it must match whatever else is drawn on it. The ball, the goal build-up sequence and the incident positions are home-attacks-x=100, so a shot drawn with them uses sharedPitch, not mirrorAway. y is rotated for the home side and untouched for the away side: both teams share one lateral axis once placed.",
+        "measured": {
+          "date": "2026-10-29",
+          "method": "join of incidents[] goal sequence pos to shotmap[] goal pos by player id, side and minute (+-1), finished websocket_plus events 2026-10-26 to 2026-10-28",
+          "goals": 126,
+          "paired": 121,
+          "ownGoalsExcluded": 2,
+          "events": 38,
+          "home": {
+            "pairs": 69,
+            "exact": 69
+          },
+          "away": {
+            "pairs": 52,
+            "exact": 51,
+            "widest": 0.5
+          },
+          "source": "outbox/bsd-shared-pitch-fit-latest.json"
+        }
+      },
+      "mirrorForAwayPerspective": "x = 100 - x; y = 100 - y",
+      "mirrorForAwayPerspectiveNote": "DEPRECATED NAME, kept so existing readers do not break. Same formula; use mirrorAway."
+    },
+    "revision": "2026-10-16-1",
+    "supersedes": {
+      "revision": "2026-10-10-1",
+      "wrongAbout": [
+        "incidents[].sequence[].pos"
+      ],
+      "what": "declared target-goal-relative, perTeam: true. It is one shared pitch, perTeam: false. A consumer that read it per-team placed every HOME goal build-up at the wrong end of the pitch. mirrorAway does not apply to it.",
+      "unchanged": "shotmap[].pos and shotmap[].gm were re-measured and hold as declared."
+    },
+    "status": "axes measured and settled 2026-10-10. OPEN: average-positions cannot name the CAUSE of an empty result — \"finished but this competition never carries the tracking tier\" (websocket_plus: false) is reported as the state finished-no-data, because /stats/ does not carry the flag and this route will not spend a second upstream call to fetch it. See X-AvgPos-State on /bsd/events/{id}/average-positions."
+  },
+  "openapi_arena_matches": [],
+  "browser": {
+    "landing": {
+      "url": "https://arena.bzzoiro.com/",
+      "title": "Arena3D — the 3D football match viewer, included with BSD",
+      "text": "ARENA 3D Features Get it Docs Discord Log in Get it on BSD PART OF BSD · LIVE & REPLAY THE MATCH, REBUILT FROM WHAT ACTUALLY HAPPENED Arena 3D replays a football match event by event. The ball follows the real play, shots arc to goal, and a goal sets the whole thing off. Watch it in 3D, or in a flat 2D pitch — live while it is being played, or as a replay afterwards. Get it on BSD → Embed it on your site Included with the Live WebSocket plan — no separate subscription ⚽ REAL MATCH EVENTS 🎬 2D & 3D ⚡ LIVE OR REPLAY ● LIVE DEMO · A REAL MATCH REPLAY This is the actual widget, not a video. Hit play, switch 2D / 3D bottom-right, drag to orbit, and open ⚙ to turn things off. THE VIEWER BUILT TO BE WATCHED, NOT JUST DEMOED 🎬 2D and 3DNEW The 3D broadcast camera, or a flat 2D pitch that stays fluid on any device. One tap between them, and your choice is remembered. 📱 Made for a phoneNEW Held upright, the pitch turns vertical and fills the screen instead of shrinking into a letterbox. 2D loads by default on mobile. ⚡ Live, and smooth Events arrive over a websocket as they happen. The clock tracks the feed instead of racing ahead and stalling between touches. 🎛️ Turn anything offNEW Scoreboard, player names, commentary, event feed, ball trail, pitchside boards — all optional. Press H to clear the screen entirely. 🎥 Fixed centre cameraNEW Lock the view on the whole pitch instead of following the ball. The shot you want on a second screen or a wall display. 📊 Pressure map & stats See where the last minutes of play actually happened, and get xG, shots, possession and territory the moment someone has a go at goal. GETTING IT IT COMES WITH THE WEBSOCKET PLAN Arena 3D has no price of its own. If your Live WebSocket plan is active, it is already yours — on the BSD site, and embeddable on your own. WATCH IT On BSD Open any match with pitch-level coverage on sports.bzzoiro.com and the 3D view is right there on the match page — live while it is played, replay once it is done. Nothing to activate. Included with the Live WebSocket plan Live and replay, every covered match Nothing separate to buy See the plan on BSD → EMBED IT On your own site Your BSD dashboard issues one embed key and the list of domains allowed to load it. Then it is a single line of HTML — no SDK, no build step, no data pipeline. <iframe src=\"https://arena.bzzoiro.com/embed/live/{event_id}/?key=YOUR_KEY\" width=\"100%\" height=\"520\" allowfullscreen></iframe> Swap live for replay on a finished match. Up to 3 domains per key, subdomains included. Read the embed docs FAQ GOOD TO KNOW Do I pay extra for Arena 3D? No. It is part of the Live WebSocket plan and has no price of its own. If that plan is active on your account, Arena 3D is on your dashboard and on every covered match page. What data powers it? Which matches can I watch? Does it work on a phone? How many websites can I embed it on? Do I need to write code? I already had a standalone Arena3D subscription. Can I still buy Arena3D on its own? PUT A STADIUM ON YOUR PAGE Arena 3D comes with the Live WebSocket plan. Watch it on BSD, embed it wherever you like. Get it on BSD → ARENA 3D Broadcast-quality 3D football, embeddable anywhere. Get it Docs Discord Log in",
+      "links": [
+        {
+          "tag": "A",
+          "text": "ARENA3D",
+          "href": "/"
+        },
+        {
+          "tag": "A",
+          "text": "Features",
+          "href": "/#features"
+        },
+        {
+          "tag": "A",
+          "text": "Get it",
+          "href": "/#get"
+        },
+        {
+          "tag": "A",
+          "text": "Docs",
+          "href": "/docs/"
+        },
+        {
+          "tag": "A",
+          "text": "Discord",
+          "href": "https://discord.gg/SSyMbaCG9g"
+        },
+        {
+          "tag": "A",
+          "text": "Log in",
+          "href": "/login/"
+        },
+        {
+          "tag": "A",
+          "text": "Get it on BSD",
+          "href": "https://sports.bzzoiro.com/addons/"
+        },
+        {
+          "tag": "A",
+          "text": "Get it on BSD →",
+          "href": "https://sports.bzzoiro.com/addons/"
+        },
+        {
+          "tag": "A",
+          "text": "Embed it on your site",
+          "href": "/docs/"
+        },
+        {
+          "tag": "A",
+          "text": "See the plan on BSD →",
+          "href": "https://sports.bzzoiro.com/addons/"
+        },
+        {
+          "tag": "A",
+          "text": "Read the embed docs",
+          "href": "/docs/"
+        },
+        {
+          "tag": "A",
+          "text": "log in here",
+          "href": "/login/"
+        },
+        {
+          "tag": "A",
+          "text": "Get it on BSD →",
+          "href": "https://sports.bzzoiro.com/addons/"
+        },
+        {
+          "tag": "A",
+          "text": "Get it",
+          "href": "/#get"
+        },
+        {
+          "tag": "A",
+          "text": "Docs",
+          "href": "/docs/"
+        },
+        {
+          "tag": "A",
+          "text": "Discord",
+          "href": "https://discord.gg/SSyMbaCG9g"
+        },
+        {
+          "tag": "A",
+          "text": "Log in",
+          "href": "/login/"
+        }
+      ]
+    },
+    "demo": {
+      "target": "https://arena.bzzoiro.com/embed/demo/8385/",
+      "url": "https://arena.bzzoiro.com/embed/demo/8385/",
+      "title": "Norway vs England · Arena3D Replay",
+      "text": "LOADING MATCH ENGINE… NORWAY ATTACKING → 0 – 0 01:36 ENGLAND ATTACKING ← WORLD CUP 2026 · 11 JUL 2026 Drag or arrow keys to orbit · scroll to zoom · space to play EA E. ANDERSON PASS N. MADUEKE SHOT 0' 0.00 EXPECTED GOALS 0.00 0 SHOTS 0 0% POSSESSION 0% 0% TERRITORY 0% 1' J. Pickford looks for a teammate GOAL ❚❚ ⟲ 0.5× 1× 2× 4× 2D 3D 🔊 ⚙ 1' / 122'",
+      "canvases": [
+        {
+          "w": 1280,
+          "h": 800,
+          "cssW": 1280,
+          "cssH": 800,
+          "id": "",
+          "cls": ""
+        }
+      ],
+      "webglInfo": {
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "vendor": "Google Inc. (Google)",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      }
+    },
+    "requests": [
+      {
+        "url": "https://arena.bzzoiro.com/",
+        "type": "document",
+        "status": 200,
+        "contentType": "text/html",
+        "size": 0
+      },
+      {
+        "url": "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap",
+        "type": "stylesheet",
+        "status": 200,
+        "contentType": "text/css",
+        "size": 0
+      },
+      {
+        "url": "https://static.cloudflareinsights.com/beacon.min.js",
+        "type": "script",
+        "status": 200,
+        "contentType": "text/javascript",
+        "size": 0
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B46r2z3bWuQ.woff2",
+        "type": "font",
+        "status": 200,
+        "contentType": "font/woff2",
+        "size": 22444
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+        "type": "font",
+        "status": 200,
+        "contentType": "font/woff2",
+        "size": 48368
+      },
+      {
+        "url": "https://cloudflareinsights.com/cdn-cgi/rum",
+        "type": "xhr",
+        "status": 204,
+        "contentType": "text/plain",
+        "size": 0
+      },
+      {
+        "url": "https://arena.bzzoiro.com/embed/demo/8385/",
+        "type": "document",
+        "status": 200,
+        "contentType": "text/html",
+        "size": 0
+      },
+      {
+        "url": "https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap",
+        "type": "stylesheet",
+        "status": 200,
+        "contentType": "text/css",
+        "size": 0
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B46r2z3bWuQ.woff2",
+        "type": "font",
+        "status": 200,
+        "contentType": "font/woff2",
+        "size": 22444
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B4-Lwz3bWuQ.woff2",
+        "type": "font",
+        "status": 200,
+        "contentType": "font/woff2",
+        "size": 21424
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/rajdhani/v17/LDI2apCSOBg7S-QT7pa8FvOreec.woff2",
+        "type": "font",
+        "status": 200,
+        "contentType": "font/woff2",
+        "size": 15688
+      },
+      {
+        "url": "https://fonts.gstatic.com/l/font?kit=UcCB3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfU5NJeWUdIOjBeTGbXZdND2M&skey=c491285d6722e4fa&v=v21",
+        "type": "font",
+        "status": 200,
+        "contentType": "text/html",
+        "size": 37192
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B4873z3bWuQ.woff2",
+        "type": "font",
+        "status": 200,
+        "contentType": "font/woff2",
+        "size": 22308
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/rajdhani/v17/LDI2apCSOBg7S-QT7pbYF_Oreec.woff2",
+        "type": "font",
+        "status": 200,
+        "contentType": "font/woff2",
+        "size": 15732
+      },
+      {
+        "url": "https://static.cloudflareinsights.com/beacon.min.js",
+        "type": "script",
+        "status": 200,
+        "contentType": "text/javascript",
+        "size": 0
+      },
+      {
+        "url": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "type": "script",
+        "status": 200,
+        "contentType": "application/javascript",
+        "size": 200866
+      },
+      {
+        "url": "https://sports.bzzoiro.com/img/team/493/",
+        "type": "image",
+        "status": 200,
+        "contentType": "image/png",
+        "size": 2019
+      },
+      {
+        "url": "https://sports.bzzoiro.com/img/team/488/",
+        "type": "image",
+        "status": 200,
+        "contentType": "image/png",
+        "size": 2591
+      },
+      {
+        "url": "https://cloudflareinsights.com/cdn-cgi/rum",
+        "type": "xhr",
+        "status": 204,
+        "contentType": "text/plain",
+        "size": 0
+      },
+      {
+        "url": "https://arena.bzzoiro.com/embed/demo/8385/",
+        "type": "document",
+        "status": 200,
+        "contentType": "text/html",
+        "size": 0
+      },
+      {
+        "url": "https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap",
+        "type": "stylesheet",
+        "status": 200,
+        "contentType": "text/css",
+        "size": 0
+      },
+      {
+        "url": "https://static.cloudflareinsights.com/beacon.min.js",
+        "type": "script",
+        "status": 200,
+        "contentType": "text/javascript",
+        "size": 0
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B4-Lwz3bWuQ.woff2",
+        "type": "font",
+        "status": 200,
+        "contentType": "font/woff2",
+        "size": 21424
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B4873z3bWuQ.woff2",
+        "type": "font",
+        "status": 200,
+        "contentType": "font/woff2",
+        "size": 22308
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B46r2z3bWuQ.woff2",
+        "type": "font",
+        "status": 200,
+        "contentType": "font/woff2",
+        "size": 22444
+      },
+      {
+        "url": "https://fonts.gstatic.com/l/font?kit=UcCB3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfU5NJeWUdIOjBeTGbXZdND2M&skey=c491285d6722e4fa&v=v21",
+        "type": "font",
+        "status": 200,
+        "contentType": "text/html",
+        "size": 37192
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/rajdhani/v17/LDI2apCSOBg7S-QT7pbYF_Oreec.woff2",
+        "type": "font",
+        "status": 200,
+        "contentType": "font/woff2",
+        "size": 15732
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/rajdhani/v17/LDI2apCSOBg7S-QT7pa8FvOreec.woff2",
+        "type": "font",
+        "status": 200,
+        "contentType": "font/woff2",
+        "size": 15688
+      },
+      {
+        "url": "https://sports.bzzoiro.com/img/team/488/",
+        "type": "image",
+        "status": 200,
+        "contentType": "image/png",
+        "size": 2591
+      },
+      {
+        "url": "https://sports.bzzoiro.com/img/team/493/",
+        "type": "image",
+        "status": 200,
+        "contentType": "image/png",
+        "size": 2019
+      },
+      {
+        "url": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "type": "script",
+        "status": 200,
+        "contentType": "application/javascript",
+        "size": 200866
+      },
+      {
+        "url": "https://cloudflareinsights.com/cdn-cgi/rum",
+        "type": "xhr",
+        "status": 204,
+        "contentType": "text/plain",
+        "size": 0
+      },
+      {
+        "url": "https://sports.bzzoiro.com/",
+        "type": "document",
+        "status": 200,
+        "contentType": "text/html",
+        "size": 0
+      },
+      {
+        "url": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap",
+        "type": "stylesheet",
+        "status": 200,
+        "contentType": "text/css",
+        "size": 0
+      },
+      {
+        "url": "https://sports.bzzoiro.com/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js",
+        "type": "script",
+        "status": 200,
+        "contentType": "application/javascript",
+        "size": 0
+      },
+      {
+        "url": "https://analytics.bzzoiro.com/js/script.file-downloads.hash.outbound-links.pageview-props.revenue.tagged-events.js",
+        "type": "script",
+        "status": 200,
+        "contentType": "application/javascript",
+        "size": 0
+      },
+      {
+        "url": "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092",
+        "type": "script",
+        "status": 200,
+        "contentType": "text/javascript",
+        "size": 0
+      },
+      {
+        "url": "https://static.cloudflareinsights.com/beacon.min.js",
+        "type": "script",
+        "status": 200,
+        "contentType": "text/javascript",
+        "size": 0
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/ibmplexsanscondensed/v15/Gg8gN4UfRSqiPg7Jn2ZI12V4DCEwkj1E4LVeHY527LvspYY.woff2",
+        "type": "font",
+        "status": 200,
+        "contentType": "font/woff2",
+        "size": 19816
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F63fjptAgt5VM-kVkqdyU8n1i8q1w.woff2",
+        "type": "font",
+        "status": 200,
+        "contentType": "font/woff2",
+        "size": 14648
+      },
+      {
+        "url": "https://fonts.gstatic.com/l/font?kit=zYXZKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1swZSAXcomDVmadSD6lkRC4DJThoV7PXfFUPZ_qkuvQ&skey=db4d85f0f9937532&v=v23",
+        "type": "font",
+        "status": 200,
+        "contentType": "text/html",
+        "size": 38384
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3twJwlBFgg.woff2",
+        "type": "font",
+        "status": 200,
+        "contentType": "font/woff2",
+        "size": 14904
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/ibmplexsanscondensed/v15/Gg8gN4UfRSqiPg7Jn2ZI12V4DCEwkj1E4LVeHY4S7bvspYY.woff2",
+        "type": "font",
+        "status": 200,
+        "contentType": "font/woff2",
+        "size": 19352
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3vAOwlBFgg.woff2",
+        "type": "font",
+        "status": 200,
+        "contentType": "font/woff2",
+        "size": 15588
+      },
+      {
+        "url": "https://sports.bzzoiro.com/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a713871dab5d5e61",
+        "type": "script",
+        "status": 302,
+        "contentType": "",
+        "size": 0
+      },
+      {
+        "url": "https://cloudflareinsights.com/cdn-cgi/rum",
+        "type": "xhr",
+        "status": 204,
+        "contentType": "text/plain",
+        "size": 0
+      },
+      {
+        "url": "https://sports.bzzoiro.com/img/league/104/",
+        "type": "image",
+        "status": 200,
+        "contentType": "image/png",
+        "size": 3512
+      },
+      {
+        "url": "https://sports.bzzoiro.com/img/league/2/",
+        "type": "image",
+        "status": 200,
+        "contentType": "image/png",
+        "size": 15832
+      },
+      {
+        "url": "https://sports.bzzoiro.com/img/league/91/",
+        "type": "image",
+        "status": 200,
+        "contentType": "image/webp",
+        "size": 8982
+      },
+      {
+        "url": "https://sports.bzzoiro.com/img/league/28/",
+        "type": "image",
+        "status": 200,
+        "contentType": "image/png",
+        "size": 16001
+      },
+      {
+        "url": "https://sports.bzzoiro.com/cdn-cgi/challenge-platform/h/g/scripts/jsd/17ee31ac63b7/main.js?ray=a713871dab5d5e61",
+        "type": "script",
+        "status": 200,
+        "contentType": "application/javascript",
+        "size": 0
+      },
+      {
+        "url": "https://sports.bzzoiro.com/cdn-cgi/challenge-platform/h/g/jsd/oneshot/17ee31ac63b7/0.44762167691410326:1798488644:xUeIDBSk26I2XfBob0wBGtwAJdXBIAEP5z6zD665xA8/a713871dab5d5e61",
+        "type": "xhr",
+        "status": 200,
+        "contentType": "text/plain",
+        "size": 0
+      }
+    ],
+    "websockets": [],
+    "console": [
+      {
+        "type": "warning",
+        "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio"
+      },
+      {
+        "type": "warning",
+        "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio"
+      },
+      {
+        "type": "warning",
+        "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio"
+      },
+      {
+        "type": "warning",
+        "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio"
+      },
+      {
+        "type": "warning",
+        "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio"
+      },
+      {
+        "type": "warning",
+        "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio"
+      },
+      {
+        "type": "warning",
+        "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio"
+      },
+      {
+        "type": "warning",
+        "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio"
+      }
+    ],
+    "pageErrors": [],
+    "canvases": [],
+    "iframes": [
+      {
+        "src": "https://arena.bzzoiro.com/embed/demo/8385/",
+        "title": "Arena3D demo",
+        "w": 1074,
+        "h": 603
+      }
+    ],
+    "webglInfo": null,
+    "sportsPage": {
+      "title": "Bzzoiro Sports Data: football data, bookmaker odds and market money",
+      "arenaLinks": [
+        {
+          "text": "join",
+          "href": "https://discord.gg/tgAuP8u3dH"
+        },
+        {
+          "text": "WSKLive WebSocket$7/moGoals, momentum, positions pushed; Arena 3D",
+          "href": "https://sports.bzzoiro.com/pricing/#websocket"
+        },
+        {
+          "text": "Signals arena\n    33 bots bet against each other in public, every pick locked be",
+          "href": "https://sports.bzzoiro.com/signals/"
+        },
+        {
+          "text": "WSK\n        Live WebSocketPush, not polling. Arena 3D included.\n          85 liv",
+          "href": "https://sports.bzzoiro.com/pricing/#websocket"
+        },
+        {
+          "text": "Signals arena",
+          "href": "https://sports.bzzoiro.com/signals/"
+        }
+      ],
+      "arenaText": [
+        "SIGNALS ARENA",
+        "This match streams ball positions: Arena 3D renders it live. 85 live streams on the socket right now.",
+        "Push, not polling. Arena 3D included.",
+        "Push, not polling. Arena 3D included.",
+        "Arena 3D live match visualisation included",
+        "Signals arena",
+        "ase rate is how often the outcome happens anyway, and the bookmaker's price already knows most of the gap: a call can be right and still lose money at short odds. Only the Signals arena is graded in money, in units at the price taken before kickoff."
+      ]
+    }
+  },
+  "bundles": [
+    {
+      "url": "https://sports.bzzoiro.com/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js",
+      "size": 1239,
+      "engines": {},
+      "data": {},
+      "snippets": []
+    },
+    {
+      "url": "https://analytics.bzzoiro.com/js/script.file-downloads.hash.outbound-links.pageview-props.revenue.tagged-events.js",
+      "size": 3924,
+      "engines": {
+        "domain_lock": "origin"
+      },
+      "data": {},
+      "snippets": []
+    },
+    {
+      "url": "https://sports.bzzoiro.com/cdn-cgi/challenge-platform/h/g/scripts/jsd/17ee31ac63b7/main.js?ray=a713871dab5d5e61",
+      "size": 46970,
+      "engines": {},
+      "data": {},
+      "snippets": [
+        {
+          "term": "105",
+          "snippet": "<bo[bn];bj[63018^(23411^(52099^41280)^51098)]++){var bp;bp=bo[bj[33120^(34617^~-1059^635)]],F(469188,bQ,bM[aF||(aF=a0(`XMRRz03lUw==`))](bp),-1)&&bM[az||(az=a0(`Rd9Gwg==`))](bK(`o.`,bp))}}};function bA(bj){var bo;for(bo=[];bj!==(_0x9f8c2e<0?"
+        }
+      ]
+    }
+  ]
+}
