@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NBA live shots</title>
-<meta name="claude:search" content="A shot chart of one NBA game that fills in while the game is played: every field goal attempt is drawn on a half court where ESPN's play-by-play puts it, filled for a make and hollow for a miss, with the shooter, the shot type, the period and the clock. Read through your FIELD Handoff connector from the relay route /nba/live/shots about every 30 seconds; pick any game of yesterday, today or tomorrow.">
+<meta name="claude:search" content="A shot chart of one NBA game that fills in while the game is played: every field goal attempt is drawn on a half court where the play-by-play puts it, filled for a make and hollow for a miss, with the shooter, the shot type, the period and the clock. Two sources, named on the page: NBA.com for a game in play (read about every 15 seconds) and ESPN for any game of yesterday, today or tomorrow (about every 30 seconds). Read through your FIELD Handoff connector from the FIELD relay.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -88,6 +88,11 @@ select:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px
 .pill.live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--live); }
 #detail { font-weight: 500; font-variant-numeric: tabular-nums; }
 #fresh { margin: 0; color: var(--dim); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+#fresh.late { color: var(--warn); font-weight: 500; }
+.credit { margin: 0; font-size: 13px; }
+.credit b { font-weight: 600; }
+.chip:disabled { color: var(--dim); cursor: not-allowed; border-style: dashed; }
+.chip:disabled:hover { border-color: var(--line); }
 
 .notice { border: 1px solid var(--warn); border-left-width: 4px; border-radius: 6px; background: var(--panel); padding: 10px 12px; }
 .notice strong { display: block; }
@@ -128,6 +133,8 @@ figure { margin: 0; }
 figcaption { color: var(--dim); font-size: 12.5px; margin-top: 8px; }
 
 .side { display: flex; flex-direction: column; gap: 14px; }
+/* A game with three-digit attempt counts makes the tally wider than a phone: the card scrolls, the page does not. */
+.side .card { overflow-x: auto; }
 h2 { margin: 0 0 8px; font: 600 18px/1.1 var(--display); letter-spacing: .05em; text-transform: uppercase; }
 h2 small { font: 400 12.5px var(--body); letter-spacing: 0; text-transform: none; color: var(--dim); margin-left: 6px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
@@ -171,7 +178,7 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
   <header class="top">
     <div>
       <h1>NBA live shots</h1>
-      <p class="sub">Every field goal attempt of one game, drawn where ESPN's play-by-play puts it. The page reads again about every 30 seconds.</p>
+      <p class="sub">Every field goal attempt of one game, drawn where the play-by-play puts it. A game in play is read from NBA.com; any game can be read from ESPN.</p>
     </div>
     <label class="pick" for="game">Game
       <select id="game"><option value="">Reading the games…</option></select>
@@ -183,11 +190,14 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
     <div class="mid"><span class="pill" id="pill">Waiting</span><span id="detail"></span></div>
     <div class="team home"><div class="score" id="homeScore">–</div><div style="text-align:right"><div class="abbr" id="homeAbbr">Home</div><div class="where">Home</div></div><span class="key home"></span></div>
   </section>
+  <p class="credit" id="credit">Source: <b id="creditName">none yet</b><span id="creditHow"></span></p>
   <p id="fresh" role="status">Nothing read yet.</p>
 
   <div class="notice" id="notice" role="alert" hidden><strong id="noticeHead"></strong><span id="noticeBody"></span> <button type="button" class="chip" id="allow" hidden>Allow and read</button></div>
 
   <div class="filters" aria-label="Filters">
+    <div class="fgroup" id="fSource"><span>Source</span></div>
+    <span class="quiet" id="sourceNote" role="status"></span>
     <div class="fgroup" id="fTeam"><span>Team</span></div>
     <div class="fgroup" id="fPeriod"><span>Period</span></div>
     <div class="fgroup" id="fResult"><span>Result</span></div>
@@ -236,8 +246,9 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
   </details>
 
   <footer class="about">
-    <p><strong>Where the data comes from.</strong> ESPN's game summary, read by the FIELD relay route <code>/nba/live/shots</code> through your FIELD Handoff connector. The relay keeps ESPN's reply for 25 seconds, and this page asks again about every 30 seconds while it is visible.</p>
-    <p><strong>What is drawn.</strong> Field goal attempts only. ESPN gives free throws no court position, so they are not here. Both teams are drawn on one half court, with the basket at x 25, y 0, in feet. Which sideline is on the left is ESPN's choice and has not been checked against video. "Feet from basket" is worked out on this page from x and y.</p>
+    <p><strong>Where the data comes from.</strong> Two sources, and the line under the score says which one is drawn. <b>NBA.com</b>: the play-by-play of a game in play, read from NBA.com about every 10 seconds by a FIELD runner and served by the relay route <code>/nba/cdn/shots</code>; this page asks about every 15 seconds. It holds a game only while it is in play. <b>ESPN</b>: the game summary, served by the relay route <code>/nba/live/shots</code> for any game; the relay keeps ESPN's reply for 25 seconds and this page asks about every 30. Both are read through your FIELD Handoff connector.</p>
+    <p><strong>Which one you get.</strong> NBA.com while it holds the game you picked, ESPN otherwise, unless you choose one under Source. On the one game measured (1 Jan 2027, 10 minutes), NBA.com showed each new attempt about 20 seconds before ESPN did. The two do not always list the same attempts: on that game each had one the other did not.</p>
+    <p><strong>What is drawn.</strong> Field goal attempts only; free throws have no court position. Both teams are drawn on one half court, with the basket at x 25, y 0, in feet. NBA.com's positions are converted to that frame on the relay. Which sideline is on the left has not been checked against video. "Feet from basket" is worked out on this page from x and y.</p>
   </footer>
 </div>
 
@@ -247,8 +258,14 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
 
   const SERVER = 'FIELD Handoff';
   const TOOL = 'probe_relay_route';
-  const POLL_MS = 30000;
   const SLATE_MS = 300000;
+  const MIRROR_MS = 60000;
+  const LATE_MS = 90000;       // a mirror read older than this is shown as late
+  /* The two sources. `nba` is the runner mirror of NBA.com's play-by-play, which holds a game only while it is in play. */
+  const SRC = {
+    espn: { name: 'ESPN', route: '/nba/live/shots', poll: 30000, how: ' play-by-play, through the FIELD relay.' },
+    nba: { name: 'NBA.com', route: '/nba/cdn/shots', poll: 15000, how: ' play-by-play, read by a FIELD runner and served by the FIELD relay.' },
+  };
   const RIM_X = 25, BASELINE_Y = -5.25, HALF_Y = 41.75, VIEW_W = 512;
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const F = { seq: 0, period: 1, clock: 2, home: 3, x: 4, y: 5, made: 6, points: 7, type: 8, shooter: 9 };
@@ -260,6 +277,12 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
     slateError: null,
     event: null,
     picked: false,
+    mirror: null,              // the games the NBA.com mirror holds now; null until its list is read
+    mirrorError: null,
+    sourcePick: null,          // 'espn' or 'nba' once the viewer chooses; null: NBA.com while it holds the game, ESPN otherwise
+    source: null,              // the source being read for this game
+    gid: null,                 // the NBA.com game id being read, when the source is nba
+    watchKey: null,
     data: null,                // the relay body, all pages joined
     receivedAt: null,          // performance.now() when data arrived
     error: null,
@@ -333,9 +356,9 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
       case 'not_in_manifest':
         return problem('Connector calls are switched off for this page.', said || code);
       case 'rate_limited':
-        return problem('Too many reads just now.', 'The page will try again at the next 30 second read.');
+        return problem('Too many reads just now.', 'The page will try again at its next read.');
       case 'tool_error':
-        return problem('The connector refused the read.', /allow-list/i.test(said) ? 'The route /nba/live/shots is not on the relay\'s allow-list yet, which means the relay version that adds it is not deployed.' : (said || 'No reason was given.'));
+        return problem('The connector refused the read.', /allow-list/i.test(said) ? 'A route this page reads is not on the relay\'s allow-list yet, which means the relay version that adds it is not deployed.' : (said || 'No reason was given.'));
       case 'user_changed':
         return problem('A different account is signed in.', 'Reload this page.');
       default:
@@ -372,7 +395,7 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
   const shooterName = (d, r) => { const p = r[F.shooter] == null ? null : d.players[r[F.shooter]]; return p && p.name ? p.name : 'Shooter not named'; };
   const typeName = (d, r) => { const t = r[F.type] == null ? null : d.types[r[F.type]]; return t || 'Shot'; };
   const teamAbbr = (d, r) => r[F.home] === 1 ? d.home.abbr : (r[F.home] === 0 ? d.away.abbr : 'Team not given');
-  const resultWord = r => (r[F.made] === 1 ? 'Made' : 'Missed') + ' ' + r[F.points] + '-pointer';
+  const resultWord = r => (r[F.made] === 1 ? 'Made' : 'Missed') + (r[F.points] == null ? ' attempt' : ' ' + r[F.points] + '-pointer');
 
   /* ---------- rendering ---------- */
   function chips(hostId, key, options) {
@@ -398,6 +421,9 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
     const st = d ? d.state : null;
     pill.className = 'pill' + (st === 'in' ? ' live' : '');
     pill.textContent = st === 'in' ? 'Live' : st === 'post' ? 'Final' : st === 'pre' ? 'Not started' : (d ? String(d.status || 'Unknown') : 'Waiting');
+    const src = state.source ? SRC[state.source] : null;
+    $('creditName').textContent = d && src ? (d.attribution || src.name) : (src ? src.name + ' (nothing read yet)' : 'none yet');
+    $('creditHow').textContent = d && src ? src.how : '';
     let detail = '';
     if (d) detail = st === 'pre' && game ? 'Tip-off ' + localTime(game.start) + ' your time' : (st === 'post' ? '' : String(d.detail || ''));
     $('detail').textContent = detail;
@@ -406,13 +432,22 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
   function renderFresh() {
     const d = state.data, node = $('fresh');
     if (state.mcp === null) { node.textContent = 'Not reading: the connector is not available here.'; return; }
-    if (!d || state.receivedAt == null) { node.textContent = state.event ? 'Reading the relay…' : 'Nothing read yet.'; return; }
+    node.className = '';
+    if (!d || state.receivedAt == null) { node.textContent = state.event && !state.error ? 'Reading the relay…' : 'Nothing read yet.'; return; }
     const since = performance.now() - state.receivedAt;
+    const who = SRC[state.source].name;
     const parts = ['Read ' + span(since) + ' ago'];
+    if (d.mirroredAt) {
+      const age = Date.parse(d.servedAt) - Date.parse(d.mirroredAt);
+      if (Number.isFinite(age)) {
+        parts.push('the runner read ' + who + ' ' + span(age + since) + ' ago');
+        if (age + since > LATE_MS) node.className = 'late';
+      }
+    }
     if (d.latest && d.latest.wallclock) {
       const lag = Date.parse(d.servedAt) - Date.parse(d.latest.wallclock);
-      if (Number.isFinite(lag)) parts.push((d.state === 'in' ? 'ESPN\'s newest play was ' : 'ESPN\'s last play was ') + span(lag + since) + ' ago');
-    } else if (d.state === 'pre') parts.push('ESPN has no plays for this game yet');
+      if (Number.isFinite(lag)) parts.push(who + (d.state === 'in' ? '\'s newest play was ' : '\'s last play was ') + span(lag + since) + ' ago');
+    } else if (d.state === 'pre') parts.push(who + ' has no plays for this game yet');
     parts.push(d.shotsInFeed + ' field goal attempt' + (d.shotsInFeed === 1 ? '' : 's') + ' in the feed');
     node.textContent = parts.join(' · ') + '.';
   }
@@ -456,8 +491,8 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
     if (state.mcp === null) msg = 'Open this page in claude.ai with the FIELD Handoff connector to see shots.';
     else if (!state.event) msg = state.mcp === undefined ? 'Waiting for the connector…' : 'Pick a game.';
     else if (!d) msg = state.error ? 'No shots to show. The reason is above the court.' : 'Reading the relay…';
-    else if (d.state === 'pre' && !d.shots.length) msg = 'The game has not started. Attempts appear here once ESPN reports them.';
-    else if (!d.shots.length) msg = 'ESPN reports no field goal attempts for this game.';
+    else if (d.state === 'pre' && !d.shots.length) msg = 'The game has not started. Attempts appear here once ' + SRC[state.source].name + ' reports them.';
+    else if (!d.shots.length) msg = SRC[state.source].name + ' reports no field goal attempts for this game.';
     else if (!drawn.length) msg = 'No attempts match these filters.';
     empty.hidden = !msg;
     $('emptyText').textContent = msg;
@@ -466,7 +501,7 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
     const noPos = shots.filter(r => r[F.x] == null || r[F.y] == null).length;
     const bits = ['Basket at the top. ' + drawn.length + ' of ' + shots.length + ' attempts drawn.'];
     if (out - noPos > 0) bits.push((out - noPos) + ' from beyond half court ' + (out - noPos === 1 ? 'is' : 'are') + ' in the table only.');
-    if (noPos > 0) bits.push(noPos + ' with no position from ESPN ' + (noPos === 1 ? 'is' : 'are') + ' in the table only.');
+    if (noPos > 0) bits.push(noPos + ' with no position from ' + (state.source ? SRC[state.source].name : 'the source') + ' ' + (noPos === 1 ? 'is' : 'are') + ' in the table only.');
     if (d && d.incomplete) bits.push('Not every page of attempts could be read this time.');
     $('courtNote').textContent = bits.join(' ');
   }
@@ -488,7 +523,7 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
     $('tallyNote').hidden = true;
     if (!d || !d.shots.length) { const tr = el('tr'); const td = el('td', 'quiet', 'No attempts read yet.'); td.colSpan = 4; tr.appendChild(td); body.appendChild(tr); return; }
     const pool = d.shots.filter(r => p === 'all' || r[F.period] === p);
-    const heaves = pool.filter(r => r[F.made] === 0 && /heave/i.test(typeName(d, r))).length;
+    const heaves = state.source === 'espn' ? pool.filter(r => r[F.made] === 0 && /heave/i.test(typeName(d, r))).length : 0;
     if (heaves) {
       $('tallyNote').hidden = false;
       $('tallyNote').textContent = 'Counts every attempt in ESPN\'s play-by-play, including ' + heaves + ' missed heave' + (heaves === 1 ? '' : 's') + '. ESPN\'s box score left missed heaves out in the 6 finished games checked on 31 Dec 2026, so its attempt totals can be lower by that many.';
@@ -544,6 +579,29 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
     }
   }
 
+  function renderSource() {
+    const host = $('fSource');
+    while (host.children.length > 1) host.removeChild(host.lastChild);
+    const held = !!mirrorFor(currentGame());
+    for (const key of ['nba', 'espn']) {
+      const b = el('button', 'chip', SRC[key].name);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(state.source === key));
+      if (key === 'nba' && !held && state.source !== 'nba') { b.disabled = true; b.title = state.mirror === null ? 'The list of games NBA.com\'s mirror holds has not been read yet.' : 'NBA.com\'s mirror holds a game only while it is in play, and it does not hold this one now.'; }
+      b.addEventListener('click', () => { if (state.source === key && state.sourcePick === key) return; state.sourcePick = key; watchShots(); });
+      host.appendChild(b);
+    }
+    /* Why NBA.com is or is not on offer for this game, in words a touch screen shows too. */
+    let note = '';
+    if (state.mcp && state.event) {
+      if (state.mirrorError) note = 'The list of games NBA.com holds could not be read: ' + (state.mirrorError.message || state.mirrorError.head || 'no reason given');
+      else if (state.mirror === null) note = 'Reading which games NBA.com holds…';
+      else if (!held) note = 'NBA.com holds a game only while it is in play; it does not hold this one now.';
+      else if (state.source === 'espn') note = 'NBA.com holds this game too.';
+    }
+    $('sourceNote').textContent = note;
+  }
+
   function renderFilters() {
     const d = state.data;
     chips('fTeam', 'team', [['both', 'Both'], ['away', d ? d.away.abbr : 'Away'], ['home', d ? d.home.abbr : 'Home']]);
@@ -555,7 +613,7 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
 
   function render() {
     const shots = shownShots();
-    renderBoard(); renderFresh(); renderNotice(); renderFilters(); renderLegend();
+    renderBoard(); renderFresh(); renderNotice(); renderSource(); renderFilters(); renderLegend();
     renderCourt(shots); renderTally(); renderRecent(shots); renderTable(shots);
   }
 
@@ -604,6 +662,14 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
     return out;
   }
   const currentGame = () => allGames().find(g => g.espnEventId === state.event) || null;
+  /* The two sources share no game id and abbreviate teams differently (SA and SAS). The mirror carries NBA.com's team name
+     ("Spurs") and the slate ESPN's full one ("San Antonio Spurs"): a game matches when both of its teams do. */
+  const sameTeam = (full, short) => typeof full === 'string' && typeof short === 'string' && short.length > 0 && (full === short || full.endsWith(' ' + short));
+  function mirrorFor(game) {
+    if (!game || !Array.isArray(state.mirror)) return null;
+    return state.mirror.find(m => m && m.away && m.home && sameTeam(game.away && game.away.name, m.away.name) && sameTeam(game.home && game.home.name, m.home.name)) || null;
+  }
+  const wantedSource = () => state.sourcePick || (mirrorFor(currentGame()) ? 'nba' : 'espn');
 
   function defaultGame(games) {
     const byStart = (a, b) => Date.parse(a.start) - Date.parse(b.start);
@@ -643,42 +709,75 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
       const pick = defaultGame(games);
       if (pick && pick.espnEventId !== state.event) follow(pick.espnEventId);
     }
-    renderPicker(); render();
+    renderPicker(); onMirrorChange();
   }
 
   /* ---------- reading shots ---------- */
   function follow(event) {
-    if (state.unwatch) { state.unwatch(); state.unwatch = null; }
-    state.event = event; state.data = null; state.receivedAt = null; state.error = null; state.focusSeq = null; state.lastNewest = null;
-    state.filters.period = 'all';
-    if (!event || !state.mcp) { render(); return; }
-    state.unwatch = state.mcp.watchTool(SERVER, TOOL, { route: '/nba/live/shots?event=' + event }, ev => {
-      if (state.event !== event) return;
-      if (ev.type === 'error') { state.error = connectorProblem(ev.error); if (state.error.denied) { state.data = null; state.receivedAt = null; } render(); return; }
-      onShots(event, ev.result);
-    }, { cache: { staleTime: 0, gcTime: 300000 }, refetchInterval: POLL_MS });
-    render();
+    state.event = event; state.filters.period = 'all';
+    state.sourcePick = null;   // a choice of source is for one game
+    watchShots();
   }
 
-  async function onShots(event, result) {
+  /* Start reading the picked game from the source it should be read from. Called when the game, the viewer's choice of
+     source, or what the mirror holds changes. Nothing is carried from one source to the other: the rows differ. */
+  function watchShots() {
+    if (state.unwatch) { state.unwatch(); state.unwatch = null; }
+    state.data = null; state.receivedAt = null; state.error = null; state.focusSeq = null; state.lastNewest = null;
+    const event = state.event;
+    if (!event || !state.mcp) { state.source = null; state.gid = null; state.watchKey = null; render(); return; }
+    const source = wantedSource(), held = source === 'nba' ? mirrorFor(currentGame()) : null;
+    state.source = source; state.gid = held ? held.game : null;
+    const key = state.watchKey = event + '|' + source + '|' + (state.gid || '');
+    if (source === 'nba' && !held) {
+      state.error = problem('NBA.com\'s mirror does not hold this game now.', state.mirror === null ? 'Its list of games has not been read yet.' : 'It holds a game only while it is in play. Choose ESPN under Source to see this game.');
+      render(); return;
+    }
+    state.unwatch = state.mcp.watchTool(SERVER, TOOL, { route: shotsRoute() }, ev => {
+      if (state.watchKey !== key) return;
+      if (ev.type === 'error') { state.error = connectorProblem(ev.error); if (state.error.denied) { state.data = null; state.receivedAt = null; } render(); return; }
+      onShots(key, ev.result);
+    }, { cache: { staleTime: 0, gcTime: 300000 }, refetchInterval: SRC[source].poll });
+    render();
+  }
+  const shotsRoute = () => state.source === 'nba' ? SRC.nba.route + '?game=' + state.gid : SRC.espn.route + '?event=' + state.event;
+
+  async function onShots(key, result) {
     let body;
-    try { body = relayBody(result); } catch (e) { state.error = e; render(); return; }
+    try { body = relayBody(result); }
+    catch (e) {
+      /* The mirror let go of the game (it ended) between its list and this read. */
+      if (state.source === 'nba' && /answered 404/.test(e.head || '')) { state.mirror = (state.mirror || []).filter(m => m.game !== state.gid); onMirrorChange(); return; }
+      state.error = e; render(); return;
+    }
     if (!body || !Array.isArray(body.shots)) { state.error = problem('The relay reply was not a shots reply.', 'It had no list of shots.'); render(); return; }
+    const route = shotsRoute();
     let shots = body.shots.slice(), more = body.more === true, incomplete = false, pages = 0;
     while (more && pages++ < 8) {
       try {
-        const next = relayBody(await state.mcp.callTool(SERVER, TOOL, { route: '/nba/live/shots?event=' + event + '&from=' + shots.length }, { cache: false }));
-        if (state.event !== event) return;
+        const next = relayBody(await state.mcp.callTool(SERVER, TOOL, { route: route + '&from=' + shots.length }, { cache: false }));
+        if (state.watchKey !== key) return;
         if (!Array.isArray(next.shots) || !next.shots.length) { incomplete = next.more === true; break; }
         shots = shots.concat(next.shots); more = next.more === true;
       } catch (e) { incomplete = true; break; }
     }
     if (more && pages > 8) incomplete = true;
-    if (state.event !== event) return;
+    if (state.watchKey !== key) return;
     state.data = Object.assign({}, body, { shots, incomplete });
     state.receivedAt = performance.now();
     state.error = null;
     render();
+  }
+
+  /* What the mirror holds changed. Re-read only when that changes which source, or which NBA.com game, this game is read from. */
+  function onMirrorChange() {
+    const source = wantedSource(), held = source === 'nba' ? mirrorFor(currentGame()) : null;
+    if (state.event && state.mcp && (source !== state.source || (held ? held.game : null) !== state.gid)) watchShots(); else render();
+  }
+  function onMirror(result) {
+    try { const body = relayBody(result); state.mirror = Array.isArray(body.games) ? body.games : []; state.mirrorError = null; }
+    catch (e) { state.mirrorError = e; }
+    onMirrorChange();
   }
 
   /* A watch never asks the viewer for approval; one callTool behind a click does. */
@@ -686,8 +785,8 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
     if (!state.mcp) return;
     const dates = [etDate(-1), etDate(0), etDate(1)];
     try {
-      if (!state.event) { for (const date of dates) onSlate(date, await state.mcp.callTool(SERVER, TOOL, { route: '/v2/games?sport=nba&date=' + date })); }
-      else { const event = state.event; const result = await state.mcp.callTool(SERVER, TOOL, { route: '/nba/live/shots?event=' + event }); if (state.event === event) await onShots(event, result); }
+      if (!state.event) { for (const date of dates) onSlate(date, await state.mcp.callTool(SERVER, TOOL, { route: '/v2/games?sport=nba&date=' + date })); onMirror(await state.mcp.callTool(SERVER, TOOL, { route: SRC.nba.route })); }
+      else if (state.source && !(state.source === 'nba' && !state.gid)) { const key = state.watchKey; const result = await state.mcp.callTool(SERVER, TOOL, { route: shotsRoute() }); if (state.watchKey === key) await onShots(key, result); }
       state.slateError = null;
     } catch (e) { const p = connectorProblem(e); if (state.event) state.error = p; else state.slateError = p; }
     renderPicker(); render();
@@ -713,6 +812,10 @@ details.card > summary { cursor: pointer; font: 600 18px/1.1 var(--display); let
         onSlate(date, ev.result);
       }, { cache: { staleTime: 0, gcTime: 600000 }, refetchInterval: SLATE_MS });
     }
+    state.mcp.watchTool(SERVER, TOOL, { route: SRC.nba.route }, ev => {
+      if (ev.type === 'error') { state.mirrorError = connectorProblem(ev.error); render(); return; }
+      onMirror(ev.result);
+    }, { cache: { staleTime: 0, gcTime: 600000 }, refetchInterval: MIRROR_MS });
     render();
   };
   start();
